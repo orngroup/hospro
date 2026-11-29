@@ -345,7 +345,7 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
     <div class="hd2-i" data-sec="hostv" onclick="hd2Go('hostv')"><span class="ic">📺</span>HosTV</div>
     <div class="hd2-grp">Team</div>
     <div class="hd2-i" data-sec="__rota" onclick="hd2Close();rotaOpen()"><span class="ic">👥</span>Staff Rota</div>
-    <div class="hd2-i" data-sec="directory" onclick="hd2Go('directory')"><span class="ic">📇</span>Staff Search</div>
+    <div class="hd2-i" data-sec="directory" onclick="hd2Go('directory')"><span class="ic">📇</span>Staff Directory</div>
     <div class="hd2-i" data-sec="keys" onclick="hd2Go('keys')"><span class="ic">🔑</span>HosKEY</div>
     <div class="hd2-i" data-sec="handover" onclick="hd2Go('handover')"><span class="ic">🔄</span>HosSHIFT</div>
     <div class="hd2-grp">Desk</div>
@@ -671,16 +671,14 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
 
     <!-- Staff Directory: by department, with phone numbers -->
     <div class="pane" id="pane-directory">
-      <div class="pane-form">
-        <div class="card">
-          <label class="fl">Find someone</label>
-          <input id="dir-search" type="text" placeholder="Name, role or department…" oninput="renderDirectory()">
-          <label class="fl" style="margin-top:12px">Department</label>
-          <select id="dir-dept" onchange="renderDirectory()"><option value="">All departments</option></select>
-          <div class="muted" style="font-size:12px;margin-top:12px">Tap a phone number to call. Tap ✎ to add or update a number — it's saved for everyone on HosDesk.</div>
+      <div class="d2card" style="margin-bottom:14px">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+          <input id="dir-search" type="text" placeholder="🔍 Search name, role or department…" oninput="renderDirectory()" style="flex:1;min-width:240px">
+          <span id="dir-total" class="muted" style="font-size:12px;font-weight:700;white-space:nowrap"></span>
         </div>
+        <div class="chips" id="dir-chips" style="margin-top:12px"></div>
       </div>
-      <div class="pane-list"><div class="sechd" style="margin-top:0">Staff directory</div><div id="dir-out"></div></div>
+      <div id="dir-out"></div>
     </div>
 
     <!-- HosTV: bedroom TV audit -->
@@ -883,6 +881,28 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
       </div>
     </div>
 
+    <!-- ===== v2 Staff Rota (in-page, not a popup) ===== -->
+    <div class="pane" id="pane-rota">
+      <div class="d2card" style="padding:0;overflow:hidden">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);background:#fbfcfe">
+          <select id="rota-dept" onchange="rotaRender()" style="width:auto;min-width:170px"><option value="all">All departments</option></select>
+          <div style="display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden">
+            <button id="rota-vd" onclick="rotaView('day')" style="border:none;padding:9px 16px;font:800 13px Lato;cursor:pointer;background:#1a2b3a;color:#fff">Day</button>
+            <button id="rota-vw" onclick="rotaView('week')" style="border:none;padding:9px 16px;font:800 13px Lato;cursor:pointer;background:#fff;color:var(--navy)">Week</button>
+            <button id="rota-vm" onclick="rotaView('month')" style="border:none;padding:9px 16px;font:800 13px Lato;cursor:pointer;background:#fff;color:var(--navy)">Month</button>
+          </div>
+          <span id="rota-upd" class="muted" style="font-size:12px"></span>
+          <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
+            <button onclick="rotaNav(-1)" style="background:#f3f5f8;border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;font:700 13px Lato">←</button>
+            <div id="rota-period" style="font:800 14px Lato;color:var(--navy);min-width:140px;text-align:center"></div>
+            <button onclick="rotaNav(1)" style="background:#f3f5f8;border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;font:700 13px Lato">→</button>
+            <button onclick="rotaToday()" style="background:#f3efe7;border:1px solid #e4d8c4;color:#7a5a2a;border-radius:9px;padding:8px 12px;cursor:pointer;font:800 13px Lato">Today</button>
+          </div>
+        </div>
+        <div id="rota-body" style="padding:18px"><div class="muted" style="text-align:center;padding:30px">Loading rota…</div></div>
+      </div>
+    </div>
+
   </div>
 
 </div>
@@ -922,30 +942,6 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
   </div>
 </div>
 <!-- Staff Rota viewer -->
-<div id="rota-ov" style="display:none;position:fixed;inset:0;background:rgba(8,12,18,.5);z-index:1300;align-items:flex-start;justify-content:center;padding:24px;overflow:auto">
-  <div style="background:#fff;border-radius:16px;max-width:1000px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden">
-    <div style="display:flex;align-items:center;gap:10px;padding:15px 20px;background:#1a2b3a;color:#fff">
-      <span style="font:900 17px Lato">👥 Staff Rota</span>
-      <span id="rota-upd" style="font-size:12px;opacity:.8"></span>
-      <button onclick="rotaClose()" style="margin-left:auto;background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:9px;width:34px;height:34px;font-size:16px;cursor:pointer">✕</button>
-    </div>
-    <div style="padding:13px 20px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)">
-      <select id="rota-dept" onchange="rotaRender()" style="width:auto;min-width:170px"><option value="all">All departments</option></select>
-      <div style="display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden">
-        <button id="rota-vd" onclick="rotaView('day')" style="border:none;padding:9px 16px;font:800 13px Lato;cursor:pointer;background:#1a2b3a;color:#fff">Day</button>
-        <button id="rota-vw" onclick="rotaView('week')" style="border:none;padding:9px 16px;font:800 13px Lato;cursor:pointer;background:#fff;color:var(--navy)">Week</button>
-        <button id="rota-vm" onclick="rotaView('month')" style="border:none;padding:9px 16px;font:800 13px Lato;cursor:pointer;background:#fff;color:var(--navy)">Month</button>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
-        <button onclick="rotaNav(-1)" style="background:#f3f5f8;border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;font:700 13px Lato">←</button>
-        <div id="rota-period" style="font:800 14px Lato;color:var(--navy);min-width:140px;text-align:center"></div>
-        <button onclick="rotaNav(1)" style="background:#f3f5f8;border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;font:700 13px Lato">→</button>
-        <button onclick="rotaToday()" style="background:#eef2f7;border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;font:700 13px Lato">Today</button>
-      </div>
-    </div>
-    <div id="rota-body" style="padding:16px 20px;max-height:66vh;overflow:auto"><div class="muted" style="text-align:center;padding:30px">Loading rota…</div></div>
-  </div>
-</div>
 <!-- Image lightbox (HosNOTES attachments) -->
 <div id="img-ov" style="display:none;position:fixed;inset:0;background:rgba(8,12,18,.86);z-index:1400;align-items:center;justify-content:center;padding:20px" onclick="ntCloseLightbox()">
   <img id="img-ov-img" src="" style="max-width:96%;max-height:92vh;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5)">
@@ -1036,7 +1032,16 @@ body.console #scr-board{padding-left:248px;transition:padding .18s}
 .d2kpi .k{font:700 12px Lato;color:#5b6b7b;margin-top:5px}
 .d2card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 1px 4px rgba(16,32,48,.05)}
 .d2h{font:800 14px Lato;color:var(--navy);margin:0 0 10px}
-#pane-dashboard.on,#pane-keys.on{display:block}
+#pane-dashboard.on,#pane-keys.on,#pane-rota.on,#pane-directory.on{display:block}
+.staffgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.staffcard{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px;cursor:pointer;box-shadow:0 1px 3px rgba(16,32,48,.05);transition:transform .08s,box-shadow .12s}
+.staffcard:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(16,32,48,.12);border-color:#d9c7ad}
+.stav{width:44px;height:44px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:#fff;font:900 15px Lato;letter-spacing:.5px}
+.stnm{font:800 14px Lato;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strole{font:600 12px Lato;color:#7b8794;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stcall{flex:0 0 auto;width:40px;height:40px;border-radius:11px;background:#e8f6ee;border:1px solid #bfe3cd;display:flex;align-items:center;justify-content:center;font-size:17px;text-decoration:none}
+.stcall:hover{background:#d7eede}
+.stnonum{flex:0 0 auto;width:40px;text-align:center;color:#c2ccd6;font-weight:800}
 /* ---- v2 app frame: drop old chrome, full-width content, slim top bar ---- */
 body.console .top{display:none}
 body.console .wrap{max-width:none;margin:0;padding:0}
@@ -1253,7 +1258,7 @@ async function startBoard(){
 function stopBoard(){ if(B_UNSUB){ B_UNSUB(); B_UNSUB=null; } if(H_UNSUB){ H_UNSUB(); H_UNSUB=null; } stopVD(); B_READY=false; M_READY=false; }
 function bSetFilter(f){ B_FILTER=f; $('b-chips').innerHTML=B_FILTERS.map(([ff,l])=>`<button class="chip ${B_FILTER===ff?'on':''}" onclick="bSetFilter('${ff}')">${l}</button>`).join(''); bRender(); }
 // Maintenance and Shift Handover are gated by a staff code (remove a name from GATED to open that section to all).
-const SECTIONS=['dashboard','rooms','requests','deliveries','maintenance','handover','directory','hostv','priority','notes','info','firelog','procedures','keys'];
+const SECTIONS=['dashboard','rooms','requests','deliveries','maintenance','handover','directory','hostv','priority','notes','info','firelog','procedures','keys','rota'];
 const GATED={keys:true};  // HosFIX now open (3132 removed); HosKEY stays code-protected (2222)
 const UNLOCKED={};
 let GATE_TARGET=null;
@@ -1264,11 +1269,12 @@ function checkCode(){ const v=($('cg-in').value||'').trim(); const code=(GATE_TA
 function openFire(){ $('ovl-fire').classList.add('on'); }
 function closeFire(){ $('ovl-fire').classList.remove('on'); }
 // Tap a big card → that section takes over the whole page. goHome() returns to the cards.
-const SEC_TITLES={dashboard:'📊 Dashboard — Reception overview', keys:'🔑 HosKEY — Master-key register', rooms:'🛏️ HosROOMS — Rooms today & room check', requests:'🧹 HosGUEST — Guest requests', deliveries:'📦 HosPARCEL — Deliveries', maintenance:'🔧 HosFIX — Maintenance', handover:'🔄 HosSHIFT — Handover', directory:'📇 HosSTAFF — Directory', hostv:'📺 HosTV — TV audit', priority:'⚡ HosPRIORITY', notes:'📝 HosNOTES — Reception notes', info:'ℹ️ Information for Reception', firelog:'🔥 HosFIRE Log — Fire alarms & drills', procedures:'📘 Procedures — guides & documents'};
+const SEC_TITLES={dashboard:'📊 Dashboard — Reception overview', keys:'🔑 HosKEY — Master-key register', rota:'👥 Staff Rota — who’s on today', rooms:'🛏️ HosROOMS — Rooms today & room check', requests:'🧹 HosGUEST — Guest requests', deliveries:'📦 HosPARCEL — Deliveries', maintenance:'🔧 HosFIX — Maintenance', handover:'🔄 HosSHIFT — Handover', directory:'👥 Staff Directory — phone & roles', hostv:'📺 HosTV — TV audit', priority:'⚡ HosPRIORITY', notes:'📝 HosNOTES — Reception notes', info:'ℹ️ Information for Reception', firelog:'🔥 HosFIRE Log — Fire alarms & drills', procedures:'📘 Procedures — guides & documents'};
 function showSection(x){
   if(GATED[x] && !UNLOCKED[x]){ openCodeGate(x); return; }
   if(x==='dashboard'){ try{ dashInit(); }catch(e){} }
   if(x==='keys'){ try{ keysInit(); }catch(e){} }
+  if(x==='rota'){ try{ rotaInit(); }catch(e){} }
   if(x==='handover'){ try{ soInit(); clInit(); }catch(e){} }
   if(x==='directory'){ try{ dirInit(); }catch(e){} }
   if(x==='rooms'){ try{ rmInit(); }catch(e){} }
@@ -2533,8 +2539,9 @@ function infoDelete(id){ if(!infoAuth()) return; if(!confirm('Delete this inform
 let ROTA=null, ROTA_VIEW='day', ROTA_OFF=0, ROTA_DEPTF='all';
 const RT_DEPT_FALLBACK={admin:'Admin / Events',reception:'Reception',nights:'Nights',maintenance:'Maintenance',kitchen:'Kitchen',bar:'Bar',restaurant:'Restaurant F&B',housekeeping:'Housekeeping'};
 const RT_DEPT_COL={admin:'#be185d',reception:'#4a86c7',nights:'#1a2b3a',maintenance:'#b8860b',kitchen:'#c45c00',bar:'#8b5c8f',restaurant:'#4a9d7f',housekeeping:'#2a6a4a'};
-function rotaOpen(){ var o=$('rota-ov'); if(!o) return; o.style.display='flex'; if(!ROTA) rotaLoad(); else rotaRender(); }
-function rotaClose(){ var o=$('rota-ov'); if(o) o.style.display='none'; }
+function rotaOpen(){ try{ showSection('rota'); }catch(e){} }
+function rotaInit(){ if(!ROTA) rotaLoad(); else rotaRender(); }
+function rotaClose(){ try{ goHome(); }catch(e){} }
 async function rotaLoad(){
   var body=$('rota-body');
   if(!db){ if(body) body.innerHTML='<div class="muted" style="text-align:center;padding:30px">Offline — cannot load the rota.</div>'; return; }
@@ -2982,57 +2989,87 @@ function rrRender(){
 
 /* ===================== Staff Directory — by department, with phone numbers ===================== */
 const STAFF_REG=[{"id":"aghil_joy_8","n":"Aghil Joy","d":"reception","r":"Receptionist"},{"id":"alice_asumeng_7","n":"Alice Asumeng","d":"reception","r":"Receptionist"},{"id":"manjusha_ushadevi_6","n":"Manjusha Ushadevi","d":"reception","r":"Reception Supervisor"},{"id":"patrik_vlach_5","n":"Patrik Vlach","d":"reception","r":"Front Office Manager"},{"id":"alan_wilkins_9","n":"Alan Wilkins","d":"nights","r":"Nights Supervisor"},{"id":"amal_premkumar_10","n":"Amal Premkumar","d":"nights","r":"Night Porter"},{"id":"allen_37","n":"Allen Thomas","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"anisha_54","n":"Anisha","d":"housekeeping","r":"Housekeeping"},{"id":"aryan_31","n":"Aryan","d":"housekeeping","r":"Housekeeping"},{"id":"ayomidipupo_yoemi_46","n":"Ayomidipupo Yoemi","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"becky_57","n":"Becky","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"christopher_62","n":"Christopher","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"chutharat_59","n":"Chutharat","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"dushyanth_39","n":"Dushyanth Vuyyuru","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"edwin_53","n":"Edwin","d":"housekeeping","r":"Housekeeping"},{"id":"hassen_38","n":"Haseen Muskaan","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"jitendra_34","n":"Jitendra Dasnur","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"laith_hardy_55","n":"Laith Hardy","d":"housekeeping","r":"Manager — covering Housekeeping"},{"id":"lara_jervis_32","n":"Lara Jervis","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"manoj_35","n":"Mani Sonti","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"marie_61","n":"Marie","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"rahul_reghunath_33","n":"Rahul Reghunath","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"ruth_addison_30","n":"Ruth Addison","d":"housekeeping","r":"Head Housekeeper"},{"id":"satya_51","n":"Satya","d":"housekeeping","r":"Housekeeping (training)"},{"id":"tushar_ambekar_36","n":"Tushar Ambekar","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"yaya_52","n":"Yaya","d":"housekeeping","r":"Housekeeping"},{"id":"yeswanth_58","n":"Yeswanth","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"glenn_randell_11","n":"Glenn Randell","d":"maintenance","r":"Maintenance Manager"},{"id":"herman_charles_13","n":"Herman Charles","d":"maintenance","r":"Multi-trader"},{"id":"pete_12","n":"Pete","d":"maintenance","r":"Multi-trader (Elec)"},{"id":"ashleigh_49","n":"Ashleigh","d":"kitchen","r":"Chef"},{"id":"david_head_chef_47","n":"David (Head Chef)","d":"kitchen","r":"Head Chef"},{"id":"david_marshall_16","n":"David Marshall","d":"kitchen","r":"Kitchen Porter"},{"id":"devendra_subedi_14","n":"Devendra Subedi","d":"kitchen","r":"Junior Sous Chef"},{"id":"matt_48","n":"Matt","d":"kitchen","r":"Chef"},{"id":"nathan_field_17","n":"Nathan Field","d":"kitchen","r":"Kitchen Porter"},{"id":"noah_50","n":"Noah","d":"kitchen","r":"Kitchen Team"},{"id":"sajeed_15","n":"Sajeed","d":"kitchen","r":"Breakfast Team"},{"id":"stelios_60","n":"Stelios","d":"kitchen","r":"Chef"},{"id":"anael_nkunga_22","n":"Anael Nkunga","d":"restaurant","r":"F&B Team Member"},{"id":"arthur_27","n":"Arthur Bennett","d":"restaurant","r":"F&B Team Member"},{"id":"betel_elias_44","n":"Betel Elias","d":"restaurant","r":"F&B Team Member"},{"id":"caitlin_playdon_40","n":"Caitlin Playdon","d":"restaurant","r":"F&B Team Member"},{"id":"cameron_mcgregor_42","n":"Cameron McGregor","d":"restaurant","r":"F&B Team Member"},{"id":"catarina_li_20","n":"Catarina Li","d":"restaurant","r":"Assistant Manager"},{"id":"darren_28","n":"Darren Younge","d":"restaurant","r":"F&B Team Member"},{"id":"dhruvilsinh_chauhan_24","n":"Dhruvilsinh Chauhan","d":"restaurant","r":"Breakfast Team Member"},{"id":"jaimie_leigh_watts_41","n":"Jaimie-Leigh Watts","d":"restaurant","r":"F&B Team Member"},{"id":"jayan_26","n":"Jayan Gerget","d":"restaurant","r":"F&B Team Member"},{"id":"lily_mae_mcdonald_43","n":"Lily-Mae Mcdonald","d":"restaurant","r":"F&B Team Member"},{"id":"manjinder_shergill_21","n":"Manjinder Kaur Shergill","d":"restaurant","r":"F&B Supervisor"},{"id":"nevin_29","n":"Nevin Babu","d":"restaurant","r":"F&B Team Member"},{"id":"olivia_hale_45","n":"Olivia Hale","d":"restaurant","r":"F&B Team Member"},{"id":"reuven_25","n":"Reuven Shergill","d":"restaurant","r":"F&B Team Member"},{"id":"sheba_tychicus_23","n":"Sheba Tychicus","d":"restaurant","r":"F&B Team Member"},{"id":"jomy_mathai_joy_18","n":"Jomy Mathai Joy","d":"bar","r":"Bar Supervisor"},{"id":"rowan_wilkins_19","n":"Rowan Wilkins","d":"bar","r":"Bar Team Member"},{"id":"lauren_damms_ingla_56","n":"Lauren Damms-Ingla","d":"admin","r":"Admin / Reception"},{"id":"natalie_freeman_4","n":"Natalie Freeman","d":"admin","r":"Event Executive"},{"id":"nicola_3","n":"Nicola Cartwright","d":"admin","r":"Sales Manager"},{"id":"veronica_webb_2","n":"Veronica Webb","d":"admin","r":"Finance Assistant"}];
-const DEPT_ORDER=['reception','nights','housekeeping','maintenance','kitchen','restaurant','bar','admin'];
-const DEPT_LABELS={reception:'Reception',nights:'Nights',housekeeping:'Housekeeping',maintenance:'Maintenance',kitchen:'Kitchen',restaurant:'Food & Beverage',bar:'Bar',admin:'Admin & Management'};
-let DIR_PHONES={}, DIR_READY=false;
+const DEPT_ORDER=['reception','nights','housekeeping','kitchen','restaurant','bar','sales','maintenance','admin'];
+const DEPT_LABELS={reception:'Reception',nights:'Nights',housekeeping:'Housekeeping',kitchen:'Kitchen',restaurant:'Restaurant & F&B',bar:'Bar',sales:'Sales & Events',maintenance:'Maintenance',admin:'Admin & Finance'};
+const DEPT_COL={reception:'#1a2b3a',nights:'#3b2f63',housekeeping:'#1f6f54',kitchen:'#9a4a1f',restaurant:'#8a5a2a',bar:'#7a2f4a',sales:'#1d4ed8',maintenance:'#b06a00',admin:'#5a4a33'};
+const STAFF_TEAM=[{"id":"veronica_webb","n":"Veronica Webb","r":"Finance","d":"admin","m":"07460726601"},{"id":"jomy_mathai_joy","n":"Jomy Mathai Joy","r":"Bar Supervisor","d":"bar","m":"07436401901"},{"id":"manjusha_ushadevi","n":"Manjusha Ushadevi","r":"Reception Supervisor","d":"reception","m":"07767182364"},{"id":"manjinder_kaur_shergill","n":"Manjinder Kaur Shergill","r":"F&B Supervisor","d":"restaurant","m":""},{"id":"ruth_addison","n":"Ruth Addison","r":"Head Housekeeper","d":"housekeeping","m":"07810171310"},{"id":"anael_nkunga","n":"Anael Nkunga","r":"F&B Team Member","d":"restaurant","m":""},{"id":"aghil_joy","n":"Aghil Joy","r":"Receptionist","d":"reception","m":"07747031186"},{"id":"devendra_subedi","n":"Devendra Subedi","r":"Junior Sous Chef","d":"kitchen","m":"07552947573"},{"id":"amal_premkumar","n":"Amal Premkumar","r":"Night Porter","d":"nights","m":"07533525998"},{"id":"caitlin_playdon","n":"Caitlin Playdon","r":"F&B Team Member","d":"restaurant","m":"07828252950"},{"id":"dhruvilsinh_chauhan","n":"Dhruvilsinh Chauhan","r":"Breakfast Team Mbr","d":"restaurant","m":"07721156723"},{"id":"alan_wilkins","n":"Alan Wilkins","r":"Nights Supervisor","d":"nights","m":"07517990341"},{"id":"alice_asumeng","n":"Alice Asumeng","r":"Receptionist","d":"reception","m":"07909012237"},{"id":"lara_jervis","n":"Lara Jervis","r":"Housekeeping Team Mb","d":"housekeeping","m":"07392008946"},{"id":"david_marshall","n":"David Marshall","r":"Kitchen Porter","d":"kitchen","m":"07716606648"},{"id":"natalie_freeman","n":"Natalie Freeman","r":"Event Executive","d":"sales","m":"07588252859"},{"id":"nevin_babu","n":"Nevin Babu","r":"F&B Team Member","d":"restaurant","m":"07768366903"},{"id":"jaimie_leigh_watts","n":"Jaimie-Leigh Watts","r":"F&B Team Member","d":"restaurant","m":"07517794696"},{"id":"cameron_mcgregor","n":"Cameron McGregor","r":"F&B Team Member","d":"restaurant","m":"07533343030"},{"id":"nathan_field","n":"Nathan Field","r":"Kitchen Porter","d":"kitchen","m":"07724376321"},{"id":"haseen_muskaan","n":"Haseen Muskaan","r":"Housekeeping Team Mb","d":"housekeeping","m":"07901126949"},{"id":"patrik_vlach","n":"Patrik Vlach","r":"Front Office Manager","d":"reception","m":"07777622638"},{"id":"dushyanth_vuyyuru","n":"Dushyanth Vuyyuru","r":"Housekeeping Team Mb","d":"housekeeping","m":"07721433150"},{"id":"mani_sonti","n":"Mani Sonti","r":"Housekeeping Team Mb","d":"housekeeping","m":"07818377437"},{"id":"lily_mae_mcdonald","n":"Lily-Mae Mcdonald","r":"F&B Team Member","d":"restaurant","m":"07898884465"},{"id":"betel_elias","n":"Betel Elias","r":"F&B Team Member","d":"restaurant","m":"07877749782"},{"id":"olivia_hale","n":"Olivia Hale","r":"F&B Team Member","d":"restaurant","m":"07752741260"},{"id":"darren_younge","n":"Darren Younge","r":"F&B Team Member","d":"restaurant","m":"07466012129"},{"id":"reuven_shergill","n":"Reuven Shergill","r":"F&B Team Member","d":"restaurant","m":"07932321662"},{"id":"ayomidipupo_yoemi","n":"Ayomidipupo Yoemi","r":"Housekeeping Team Mb","d":"housekeeping","m":"07455833191"},{"id":"arthur_bennett","n":"Arthur Bennett","r":"Housekeeping Team Mb","d":"housekeeping","m":"07908841126"},{"id":"jitendra_dasnur","n":"Jitendra Dasnur","r":"Housekeeping Team Mb","d":"housekeeping","m":"07405042399"},{"id":"jayan_gerget","n":"Jayan Gerget","r":"F&B Team Member","d":"restaurant","m":"07308231841"},{"id":"aryant_yeole","n":"Aryant Yeole","r":"Housekeeping Team Mb","d":"housekeeping","m":"07500151917"},{"id":"satya_patsamatla","n":"Satya Patsamatla","r":"Housekeeping Team Mb","d":"housekeeping","m":"07468516881"},{"id":"ayanda_adeleke","n":"Ayanda Adeleke","r":"Housekeeping Team Mb","d":"housekeeping","m":"07713279592"},{"id":"gracineti_mudzingwa","n":"Gracineti Mudzingwa","r":"Housekeeping Team Mb","d":"housekeeping","m":"07471639406"},{"id":"david_damms_ingle","n":"David Damms-Ingle","r":"Head Chef","d":"kitchen","m":"07710521559"},{"id":"lauren_damms_ingle","n":"Lauren Damms-Ingle","r":"Sales Coordinator","d":"sales","m":"07860612788"},{"id":"ashleigh_weston","n":"Ashleigh Weston","r":"Chef de Partie","d":"kitchen","m":""},{"id":"noah_morgan_fisher","n":"Noah Morgan-Fisher","r":"Kitchen Porter","d":"kitchen","m":"07359284567"},{"id":"laith_hardy","n":"Laith Hardy","r":"Receptionist","d":"reception","m":"07771801100"},{"id":"glenn_tarry","n":"Glenn Tarry","r":"F&B Manager","d":"admin","m":"0730501560"},{"id":"chutharat_crewgee","n":"Chutharat Crewgee","r":"Housekeeping Team Mb","d":"housekeeping","m":"07359316492"},{"id":"stylianos_panouchos","n":"Stylianos Panouchos","r":"Sous Chef","d":"kitchen","m":"07436419588"},{"id":"marie_lindsay","n":"Marie Lindsay","r":"Housekeeping Team Mb","d":"housekeeping","m":"07956003781"},{"id":"dorian_walker","n":"Dorian Walker","r":"Housekeeping Team Mb","d":"housekeeping","m":"07514445731"},{"id":"adam_saillogest","n":"Adam Saillogest","r":"Kitchen Porter","d":"kitchen","m":"07916978344"},{"id":"ellie_bessant","n":"Ellie Bessant","r":"Bar Team Member","d":"bar","m":"07507726932"},{"id":"sarah_odell","n":"Sarah Odell","r":"Bar Team Member","d":"bar","m":"07904345266"},{"id":"paige_gardner","n":"Paige Gardner","r":"Housekeeping Team Mb","d":"housekeeping","m":"07936800492"},{"id":"yaswanth_tirumalasetti","n":"Yaswanth Tirumalasetti","r":"Housekeeping Team Mb","d":"housekeeping","m":"07903195534"},{"id":"glenn_randell","n":"Glenn Randell","r":"Maintenance Manager","d":"maintenance","m":""},{"id":"herman_charles","n":"Herman Charles","r":"Maintenance (multi-trade)","d":"maintenance","m":""},{"id":"pete_maint","n":"Pete","r":"Maintenance (electrical)","d":"maintenance","m":""}];
+let DIR_PHONES={}, DIR_READY=false, DIR_DEPTF='';
 async function dirInit(){
-  // populate dept filter once
-  const sel=$('dir-dept');
-  if(sel && sel.options.length<=1){ DEPT_ORDER.forEach(d=>{ const o=document.createElement('option'); o.value=d; o.textContent=DEPT_LABELS[d]; sel.appendChild(o); }); }
   if(!DIR_READY){
-    renderDirectory(); // show names straight away
+    renderDirectory(); // show the roster straight away
     try{ if(db){ const snap=await db.collection('hoshouse_staffdir').get(); snap.forEach(doc=>{ const p=(doc.data()||{}).phone; if(p) DIR_PHONES[doc.id]=p; }); } }catch(e){}
     DIR_READY=true;
   }
   renderDirectory();
 }
 function dirTel(p){ return String(p||'').replace(/[^0-9+]/g,''); }
+function dirPhone(s){ return DIR_PHONES[s.id]||s.m||''; }
+function dirFmt(p){ p=String(p||'').replace(/\s+/g,''); if(/^0\d{10}$/.test(p)) return p.slice(0,5)+' '+p.slice(5); return p; }
+function dirInit2(name){ const parts=String(name||'').replace(/[^A-Za-z \-]/g,'').trim().split(/[ \-]+/); const a=(parts[0]||'')[0]||''; const b=(parts.length>1?parts[parts.length-1][0]:'')||''; return (a+b).toUpperCase(); }
+function dirSetDept(d){ DIR_DEPTF=d; renderDirectory(); }
 function renderDirectory(){
   const out=$('dir-out'); if(!out) return;
   const q=(($('dir-search')&&$('dir-search').value)||'').trim().toLowerCase();
-  const dept=($('dir-dept')&&$('dir-dept').value)||'';
-  let html='';
+  // dept chips
+  const chips=$('dir-chips');
+  if(chips){ const counts={}; STAFF_TEAM.forEach(s=>counts[s.d]=(counts[s.d]||0)+1);
+    let c=`<button class="chip ${DIR_DEPTF===''?'on':''}" onclick="dirSetDept('')">All · ${STAFF_TEAM.length}</button>`;
+    DEPT_ORDER.forEach(d=>{ if(!counts[d]) return; c+=`<button class="chip ${DIR_DEPTF===d?'on':''}" onclick="dirSetDept('${d}')"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${DEPT_COL[d]||'#8794a1'};margin-right:6px;vertical-align:middle"></span>${esc(DEPT_LABELS[d])} · ${counts[d]}</button>`; });
+    chips.innerHTML=c;
+  }
+  let shown=0, html='';
   DEPT_ORDER.forEach(d=>{
-    if(dept && d!==dept) return;
-    let people=STAFF_REG.filter(s=>s.d===d);
-    if(q) people=people.filter(s=>(s.n.toLowerCase().includes(q)||(s.r||'').toLowerCase().includes(q)||DEPT_LABELS[d].toLowerCase().includes(q)));
+    if(DIR_DEPTF && d!==DIR_DEPTF) return;
+    let people=STAFF_TEAM.filter(s=>s.d===d);
+    if(q) people=people.filter(s=>(s.n.toLowerCase().includes(q)||(s.r||'').toLowerCase().includes(q)||(DEPT_LABELS[d]||'').toLowerCase().includes(q)));
     if(!people.length) return;
-    people.sort((a,b)=>a.n.localeCompare(b.n));
-    html+=`<div class="sechd" style="margin:16px 0 8px;color:var(--navy)">${DEPT_LABELS[d]} <span class="muted" style="font-weight:600;font-size:12px">· ${people.length}</span></div>`;
-    people.forEach(s=>{
-      const ph=DIR_PHONES[s.id]||'';
-      const phHtml=ph
-        ? `<a href="tel:${dirTel(ph)}" style="font:800 14px Lato;color:#1d7a4d;text-decoration:none;white-space:nowrap">📞 ${esc(ph)}</a>`
-        : `<span class="muted" style="font-size:12px">No number</span>`;
-      html+=`<div class="card" style="display:flex;align-items:center;gap:12px;margin-bottom:8px;padding:12px 14px">
-        <div style="flex:1;min-width:0"><div style="font:800 14px Lato;color:var(--navy)">${esc(s.n)}</div><div class="muted" style="font-size:12px">${esc(s.r||'')}</div></div>
-        <div style="text-align:right">${phHtml}</div>
-        <button onclick="dirEditPhone('${s.id}')" title="Add or edit number" style="flex:0 0 auto;width:34px;height:34px;border:1px solid var(--line);background:#f3f5f8;border-radius:9px;font-size:15px;cursor:pointer">✎</button>
-      </div>`;
-    });
+    people.sort((a,b)=>a.n.localeCompare(b.n)); shown+=people.length;
+    html+=`<div style="display:flex;align-items:center;gap:9px;margin:18px 2px 10px"><span style="width:11px;height:11px;border-radius:50%;background:${DEPT_COL[d]||'#8794a1'}"></span><span style="font:900 15px Lato;color:var(--navy)">${esc(DEPT_LABELS[d])}</span><span style="background:#eef1f5;color:#5b6b7b;border-radius:999px;padding:1px 9px;font:800 11px Lato">${people.length}</span></div>`;
+    html+='<div class="staffgrid">'+people.map(s=>{ const ph=dirPhone(s); const col=DEPT_COL[s.d]||'#1a2b3a';
+      return `<div class="staffcard" onclick="dirProfile('${s.id}')">
+        <div class="stav" style="background:${col}">${dirInit2(s.n)}</div>
+        <div style="flex:1;min-width:0"><div class="stnm">${esc(s.n)}</div><div class="strole">${esc(s.r||'')}</div></div>
+        ${ph?`<a href="tel:${dirTel(ph)}" onclick="event.stopPropagation()" class="stcall" title="Call ${esc(s.n)}">📞</a>`:'<span class="stnonum">—</span>'}
+      </div>`; }).join('')+'</div>';
   });
-  if(!html) html='<div class="muted" style="padding:10px 2px">No one matches that search.</div>';
+  const tot=$('dir-total'); if(tot) tot.textContent=shown+' of '+STAFF_TEAM.length+' shown';
+  if(!html) html='<div class="muted" style="padding:16px 2px">No one matches that search.</div>';
   out.innerHTML=html;
 }
+function dirProfile(id){
+  const s=STAFF_TEAM.find(x=>x.id===id); if(!s) return;
+  const ph=dirPhone(s), col=DEPT_COL[s.d]||'#1a2b3a';
+  let ov=$('ovl-staff');
+  if(!ov){ ov=document.createElement('div'); ov.id='ovl-staff'; ov.style.cssText='position:fixed;inset:0;background:rgba(10,18,26,.55);display:flex;align-items:center;justify-content:center;z-index:150;padding:16px'; ov.onclick=function(e){ if(e.target===ov) ov.style.display='none'; }; document.body.appendChild(ov); }
+  ov.innerHTML=`<div style="background:#fff;border-radius:18px;max-width:380px;width:94%;overflow:hidden;box-shadow:0 20px 60px rgba(10,18,26,.4)">
+    <div style="background:linear-gradient(135deg,${col},#0e1b29);color:#fff;padding:24px 22px;text-align:center">
+      <div style="width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.35);margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font:900 28px Lato;color:#fff">${dirInit2(s.n)}</div>
+      <div style="font:900 20px Lato">${esc(s.n)}</div>
+      <div style="font-size:13px;opacity:.9;margin-top:3px">${esc(s.r||'')}</div>
+      <div style="display:inline-block;margin-top:10px;background:rgba(255,255,255,.18);border-radius:999px;padding:4px 13px;font:800 11px Lato;letter-spacing:.3px">${esc(DEPT_LABELS[s.d]||'')}</div>
+    </div>
+    <div style="padding:18px 20px">
+      ${ph?`<div style="display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px"><span style="font-size:18px">📱</span><div style="flex:1"><div class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">Mobile</div><div style="font:800 16px Lato;color:var(--navy)">${esc(dirFmt(ph))}</div></div></div>
+      <div style="display:flex;gap:9px"><a href="tel:${dirTel(ph)}" class="btn btn-go" style="flex:1;background:#1d7a4d;text-decoration:none;text-align:center">📞 Call</a><button onclick="dirCopy('${dirTel(ph)}')" class="btn" style="flex:0 0 auto;background:#eef1f5;color:#1a2b3a">⧉ Copy</button></div>`
+      :'<div class="muted" style="text-align:center;padding:6px 0 10px">No mobile number on file.</div>'}
+      <div style="display:flex;gap:9px;margin-top:12px">
+        <button onclick="dirEditPhone('${s.id}')" class="btn" style="flex:1;background:#f3efe7;color:#7a5a2a;border:1px solid #e4d8c4">✎ Edit number</button>
+        <button onclick="document.getElementById('ovl-staff').style.display='none'" class="btn" style="flex:0 0 auto;background:#1a2b3a;color:#fff">Close</button>
+      </div>
+    </div>
+  </div>`;
+  ov.style.display='flex';
+}
+function dirCopy(t){ try{ navigator.clipboard.writeText(t); toast('Number copied'); }catch(e){ toast(t); } }
 async function dirEditPhone(id){
-  const s=STAFF_REG.find(x=>x.id===id); if(!s) return;
-  const cur=DIR_PHONES[id]||'';
-  const v=prompt('Phone number for '+s.n+':', cur);
+  const s=STAFF_TEAM.find(x=>x.id===id); if(!s) return;
+  const cur=DIR_PHONES[id]||s.m||'';
+  const v=prompt('Mobile number for '+s.n+':', cur);
   if(v===null) return;
   const phone=v.trim();
   if(phone) DIR_PHONES[id]=phone; else delete DIR_PHONES[id];
-  renderDirectory();
-  try{ if(db){ await db.collection('hoshouse_staffdir').doc(id).set({phone:phone, name:s.n, dept:s.d, updatedAt:new Date().toISOString()},{merge:true}); toast(phone?'✓ Number saved':'Number removed'); } else { toast('Offline — number not saved'); } }
+  renderDirectory(); try{ if($('ovl-staff')) dirProfile(id); }catch(e){}
+  try{ if(db){ await db.collection('hoshouse_staffdir').doc(id).set({phone:phone, name:s.n, dept:s.d, updatedAt:new Date().toISOString()},{merge:true}); toast(phone?'✓ Number saved':'Number removed'); } else { toast('Saved on this device'); } }
   catch(e){ toast('Could not save number'); }
 }
 
