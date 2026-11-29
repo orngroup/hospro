@@ -219,6 +219,7 @@ body.talking #mic{box-shadow:0 0 0 4px rgba(91,140,255,.45);animation:talkpulse 
       </div>
       <button class="sbi" data-k="memory"><span class="ic">🧠</span><span class="t">What ARIA remembers</span></button>
       <button class="sbi" data-k="canva"><span class="ic">🎨</span><span class="t" id="canvaLbl">Connect Canva</span></button>
+      <button class="sbi" data-k="testVoice"><span class="ic">🔈</span><span class="t">Test ARIA's voice</span></button>
       <button class="sbi" data-k="speakToggle"><span class="ic">🔊</span><span class="t" id="speakLbl">ARIA speaks: off</span></button>
       <div class="sbh">Recent</div><div id="sbRecent"></div>
     </div>
@@ -613,7 +614,7 @@ async function deleteReport() {
 /* ---------- voice ---------- */
 let rec = null, recChunks = [], recTimer = null, recStart = 0, recCancel = false, speech = null;
 async function toggleMic() {
-  stopSpeaking();
+  unlockAudio(); stopSpeaking();
   if (rec) { stopRec(false); return; }
   if (!LIVE || !navigator.mediaDevices || !window.MediaRecorder) return browserSpeech();
   if (!getToken()) return needSignIn();
@@ -671,7 +672,29 @@ function browserSpeech() {
 }
 
 /* ---------- ARIA speaks (v12): a natural British voice from the server; the phone's own en-GB voice if that is not set up ---------- */
-let speakAudio = null;
+let speakAudio = null, audioEl = null, voiceInfo = '';
+const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+/* phones only allow sound that starts from a tap: the first tap unlocks one audio player and the speech engine, then ARIA reuses them */
+function unlockAudio() {
+  try { if (!audioEl) { audioEl = new Audio(); audioEl.setAttribute('playsinline', ''); } if (!audioEl._unlocked) { audioEl.src = SILENT; const pr = audioEl.play(); if (pr && pr.then) pr.then(() => { audioEl._unlocked = true; }).catch(() => {}); } } catch (e) {}
+  try { if (window.speechSynthesis && !window._ttsUnlocked) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); window._ttsUnlocked = true; } } catch (e) {}
+}
+['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, unlockAudio, { passive: true }));
+function tapToHear(text) {
+  let b = $('hearBtn');
+  if (!b) { b = document.createElement('button'); b.id = 'hearBtn'; b.textContent = '🔊 Tap to hear the answer'; b.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;padding:12px 18px;border-radius:999px;border:0;background:#5b8cff;color:#fff;font:600 15px system-ui;box-shadow:0 6px 24px rgba(0,0,0,.35)'; document.body.appendChild(b); }
+  b.onclick = () => { b.remove(); unlockAudio(); speakOut(text); };
+  b.style.display = 'block';
+}
+async function testVoice() {
+  unlockAudio(); closeSide && closeSide();
+  if (!getToken()) return needSignIn();
+  let msg = '';
+  try { const j = await api({ action: 'speak', text: 'Hello, this is ARIA. You should hear me clearly.' }); msg = 'Server voice: ' + (j.voice || 'none') + (j.note ? ' (' + j.note + ')' : ''); }
+  catch (e) { msg = 'Server voice failed: ' + e.message + '. Using the phone voice instead.'; }
+  await speakOut('Hello, this is ARIA. You should hear me clearly.');
+  alert(msg + (voiceInfo ? '\nPlayed: ' + voiceInfo : ''));
+}
 function speakOn() { try { return localStorage.getItem('aria_speak') === '1'; } catch (e) { return false; } }
 function paintSpeak() { const el = $('speakLbl'); if (el) el.textContent = 'ARIA speaks: ' + (speakOn() ? 'on' : 'off'); }
 function toggleSpeak() { try { localStorage.setItem('aria_speak', speakOn() ? '0' : '1'); } catch (e) {} paintSpeak(); if (!speakOn()) stopSpeaking(); else speakOut('Hello, I will read my answers out loud from now on.'); }
@@ -687,8 +710,18 @@ function phoneVoice(text, done) {
 async function speakOut(text) {
   text = String(text || '').trim(); if (!text) return; stopSpeaking();
   if (LIVE && getToken()) {
-    try { const j = await api({ action: 'speak', text }); if (j.audio) { speakAudio = new Audio('data:' + (j.mime || 'audio/mpeg') + ';base64,' + j.audio); speakAudio.onended = afterSpeak; await speakAudio.play(); return; } } catch (e) { /* fall back */ }
+    try {
+      const j = await api({ action: 'speak', text });
+      if (j.audio) {
+        if (!audioEl) { audioEl = new Audio(); audioEl.setAttribute('playsinline', ''); }
+        speakAudio = audioEl; audioEl.onended = afterSpeak; audioEl.src = 'data:' + (j.mime || 'audio/mpeg') + ';base64,' + j.audio;
+        try { await audioEl.play(); voiceInfo = j.voice || 'server voice'; return; }
+        catch (e) { if (e && e.name === 'NotAllowedError') { voiceInfo = 'blocked by the browser'; tapToHear(text); return; } }
+      }
+    } catch (e) { voiceInfo = 'phone voice (' + (e.message || 'server voice unavailable') + ')'; }
   }
+  if (!window.speechSynthesis) { tapToHear(text); return; }
+  voiceInfo = voiceInfo || 'phone voice';
   phoneVoice(text, afterSpeak);
 }
 /* ---------- Canva (v14): a director connects the hotel's Canva account once (OAuth with PKCE) ---------- */
@@ -713,6 +746,7 @@ let talkMode = false, talkMisses = 0;
 const END_WORDS = /^(stop|cancel|that'?s (all|it)|thanks?( you)?( aria)?|cheers( aria)?|goodbye|bye( aria)?|no thanks|nothing else|i'?m done)[.!]*$/i;
 function afterSpeak() { if (talkMode && !busy) setTimeout(() => { if (talkMode && !rec) toggleMic(); }, 450); }
 function startTalk() {
+  unlockAudio();
   if (!getToken()) return needSignIn();
   talkMode = true; talkMisses = 0; closeSide && closeSide();
   document.body.classList.add('talking');
@@ -791,6 +825,7 @@ document.addEventListener('click', e => {
   const k = t.dataset.k;
   if (k === 'compset') return openComp(); if (k === 'compRun') return runComp();
   if (k === 'speakToggle') return toggleSpeak();
+  if (k === 'testVoice') return testVoice();
   if (k === 'canva') return connectCanva();
   if (k === 'talk') return startTalk();
   if (k === 'brief') return briefMe();
