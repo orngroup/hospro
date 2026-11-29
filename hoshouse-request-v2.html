@@ -357,6 +357,21 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
   </nav>
   <div id="scr-board" class="hide">
 
+    <!-- v2 slim top bar — section title + quick shortcuts -->
+    <header id="hd2-top">
+      <button id="hd2-top-burger" onclick="hd2Toggle()">☰</button>
+      <div id="hd2-title">Dashboard</div>
+      <div class="hd2-t-right">
+        <a class="hd2-sc opt" title="Hotel Information" href="https://www.brandonhallhotelandspa.com/information" target="_blank" rel="noopener">ℹ️</a>
+        <a class="hd2-sc opt" title="Hotel Website" href="https://www.brandonhallhotelandspa.com" target="_blank" rel="noopener">🌐</a>
+        <a class="hd2-sc opt" title="Google Maps" href="https://www.google.com/maps/search/?api=1&amp;query=Brandon%20Hall%20Hotel%20%26%20Spa%2C%20Main%20Street%2C%20Brandon%2C%20Coventry%20CV8%203FW" target="_blank" rel="noopener">📍</a>
+        <a class="hd2-sc opt" title="Local Information" href="https://shakespeares-england.co.uk/places/" target="_blank" rel="noopener">🗺️</a>
+        <a class="hd2-sc" title="Guestline (PMS)" href="https://guestline.eu.auth0.com/login?state=hKFo2SB1Tm10UXUtUGIxdWZ2OGIwakFRVnhvQmtkTE41ZmxIWKFupWxvZ2luo3RpZNkgNmdrV2N4UE5ua05kOEsxeE5PWGNGNHk3cno1Zks2Zm-jY2lk2SBhM1RTRmg3OVpzWXBFcnZFSU5Pa2VvekhiSVBZUTNvYw&amp;client=a3TSFh79ZsYpErvEINOkeozHbIPYQ3oc&amp;protocol=oauth2&amp;useRefreshTokensFallback=true&amp;issuer=https%3A%2F%2Fguestline.eu.auth0.com%2F&amp;scope=openid%20profile%20email%20offline_access&amp;audience=https%3A%2F%2Fguestline.app&amp;redirect_uri=https%3A%2F%2Fpms.eu.guestline.net%2Frezlynx%2FRLXWebForms%2Fsys%2Fwfrm_sys_LogOn.aspx%3Fsso_autoLogon%3Dtrue%26siteId%3DBRANDHALL&amp;siteid=BRANDHALL&amp;rezlynxlogin=true&amp;siteidrequired=true&amp;sso_autologon=true&amp;siteId=BRANDHALL&amp;siteIdRequired=true&amp;response_type=code&amp;response_mode=query&amp;nonce=cXZySlRLMHR1Rl9PRlFiYlpZcW9paGFLcHN4QVNTZlZMbkJGNk9KTWpmRA%3D%3D&amp;code_challenge=fIHeDxFIfh5Ktjczx3JfxWSJ4zUdsTicSZyN6-DMPvs&amp;code_challenge_method=S256&amp;auth0Client=eyJuYW1lIjoiYXV0aDAtc3BhLWpzIiwidmVyc2lvbiI6IjEuMjIuNiJ9" target="_blank" rel="noopener">🛎️</a>
+        <button class="hd2-sc fire" title="HosFIRE" onclick="openFire()">🔥</button>
+        <div id="hd2-clock">—</div>
+      </div>
+    </header>
+
     <!-- Quick links — hotel info, maps, local area, fire -->
     <div class="qlinks">
       <a class="ql" href="https://www.brandonhallhotelandspa.com/information" target="_blank" rel="noopener"><span class="qi">ℹ️</span>Hotel Information</a>
@@ -390,7 +405,7 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
       <div class="bigcards">
         <div class="bigcard" id="card-requests" onclick="showSection('requests')"><div class="bc-n" id="bc-req-n">0</div><div class="bc-banner"><div class="bc-t">HosGUEST</div><div class="bc-s">Guest requests · housekeeping</div></div></div>
         <div class="bigcard" id="card-deliveries" onclick="showSection('deliveries')"><div class="bc-n" id="bc-del-n">0</div><div class="bc-banner"><div class="bc-t">HosPARCEL</div><div class="bc-s">Parcels in</div></div></div>
-        <div class="bigcard" id="card-maintenance" onclick="showSection('maintenance')"><div class="bc-n" id="bc-mnt-n">0</div><div class="bc-banner"><div class="bc-t">HosFIX 🔒</div><div class="bc-s">Repairs &amp; faults · code needed</div></div></div>
+        <div class="bigcard" id="card-maintenance" onclick="showSection('maintenance')"><div class="bc-n" id="bc-mnt-n">0</div><div class="bc-banner"><div class="bc-t">HosFIX</div><div class="bc-s">Repairs &amp; faults</div></div></div>
         <div class="bigcard" id="card-handover" onclick="showSection('handover')"><div class="bc-n" id="bc-hand-n">0</div><div class="bc-banner"><div class="bc-t">HosSHIFT</div><div class="bc-s">Reception · code needed</div></div></div>
         <div class="bigcard" id="card-rooms" onclick="showSection('rooms')"><div class="bc-n" id="bc-rooms-n">—</div><div class="bc-banner"><div class="bc-t">HosROOMS</div><div class="bc-s">Today's rooms · status &amp; room check</div></div></div>
         <div class="bigcard" id="card-directory" onclick="showSection('directory')"><div class="bc-banner"><div class="bc-t">HosSTAFF</div><div class="bc-s">By department · phone numbers</div></div></div>
@@ -530,8 +545,10 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
             <button type="button" class="szb on" onclick="setSize('medium')">Medium</button>
             <button type="button" class="szb" onclick="setSize('large')">Large</button>
           </div>
-          <label class="fl" style="margin-top:12px">Who it's for</label>
-          <input id="d-for" type="text" list="staff-list" placeholder="Name or department">
+          <label class="fl" style="margin-top:12px">Department</label>
+          <select id="d-dept"><option value="">Select department…</option><option>Reception</option><option>Housekeeping</option><option>Maintenance</option><option>Kitchen</option><option>Restaurant / F&amp;B</option><option>Bar</option><option>Spa</option><option>Events &amp; Sales</option><option>Admin / Management</option><option>Guest</option></select>
+          <label class="fl" style="margin-top:12px">Who it's for <span style="font-weight:400;text-transform:none;color:#9aa7b5">(person's name)</span></label>
+          <input id="d-for" type="text" list="staff-list" placeholder="Name of the person">
           <label class="fl" style="margin-top:12px">Where left</label>
           <input id="d-loc" type="text" placeholder="e.g. Reception, back office, kitchen">
           <label class="fl" style="margin-top:12px">Delivery ref <span style="font-weight:400;text-transform:none;color:#9aa7b5">(optional)</span></label>
@@ -540,7 +557,7 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
           <button class="btn btn-go" style="margin-top:12px" onclick="logDelivery()">Log delivery →</button>
         </div>
       </div>
-      <div class="pane-list"><div class="sechd" style="margin-top:0">Deliveries</div><div id="d-list"></div></div>
+      <div class="pane-list"><div class="sechd" style="margin-top:0">Deliveries</div><div class="chips" id="d-chips" style="margin:4px 0 12px"></div><div id="d-list"></div></div>
     </div>
 
     <!-- Maintenance: log (left) · all jobs (right). Logs straight to the HosFIX app. -->
@@ -917,6 +934,7 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
       <div style="display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden">
         <button id="rota-vd" onclick="rotaView('day')" style="border:none;padding:9px 16px;font:800 13px Lato;cursor:pointer;background:#1a2b3a;color:#fff">Day</button>
         <button id="rota-vw" onclick="rotaView('week')" style="border:none;padding:9px 16px;font:800 13px Lato;cursor:pointer;background:#fff;color:var(--navy)">Week</button>
+        <button id="rota-vm" onclick="rotaView('month')" style="border:none;padding:9px 16px;font:800 13px Lato;cursor:pointer;background:#fff;color:var(--navy)">Month</button>
       </div>
       <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
         <button onclick="rotaNav(-1)" style="background:#f3f5f8;border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;font:700 13px Lato">←</button>
@@ -1019,6 +1037,30 @@ body.console #scr-board{padding-left:248px;transition:padding .18s}
 .d2card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 1px 4px rgba(16,32,48,.05)}
 .d2h{font:800 14px Lato;color:var(--navy);margin:0 0 10px}
 #pane-dashboard.on,#pane-keys.on{display:block}
+/* ---- v2 app frame: drop old chrome, full-width content, slim top bar ---- */
+body.console .top{display:none}
+body.console .wrap{max-width:none;margin:0;padding:0}
+body.console{background:#eef1f5}
+body.console::before{background:#eef1f5!important}
+body.console .qlinks{display:none}
+body.console #hd-back{display:none}
+body.console #hd2-burger{display:none}
+body.console #scr-board{padding:0 0 46px 224px}
+#hd2-top{position:sticky;top:0;z-index:55;display:flex;align-items:center;gap:14px;background:#fff;border-bottom:1px solid var(--line);padding:0 clamp(16px,2.5vw,30px);height:58px;box-shadow:0 1px 8px rgba(16,32,48,.06)}
+#hd2-top-burger{display:none;align-items:center;justify-content:center;width:38px;height:38px;border:none;background:none;font-size:20px;cursor:pointer;color:var(--navy)}
+#hd2-title{font:900 18.5px Lato;color:var(--navy);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd2-t-right{display:flex;align-items:center;gap:6px}
+.hd2-sc{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#f7f8fc;color:var(--navy);font-size:16px;cursor:pointer;text-decoration:none}
+.hd2-sc:hover{background:#eceff3}
+.hd2-sc.fire{background:#fdeceb;border-color:#f0c4c0}
+#hd2-clock{font:800 12px Lato;color:#5b6b7b;margin-left:8px;white-space:nowrap;text-align:right;line-height:1.3}
+body.console #hd-home,body.console .pane.on{padding:20px clamp(16px,2.6vw,30px) 0}
+body.console .pane.on{margin-top:0}
+body.console .pane-form .card:first-child{margin-top:0}
+body.console .pane-list{background:#fff;box-shadow:0 1px 4px rgba(16,32,48,.05)}
+body.console .pane-list .rec,body.console .pane-list .req{background:#fbfcfe}
+@media(max-width:860px){ body.console #scr-board{padding-left:0} #hd2-top-burger{display:inline-flex} .hd2-sc{width:34px;height:34px;font-size:15px} #hd2-clock{display:none} }
+@media(max-width:620px){ .hd2-sc.opt{display:none} }
 @media(max-width:860px){body.console #scr-board{padding-left:12px}#hd2-side{transform:translateX(-100%);transition:transform .2s}body.console.hd2-open #hd2-side{transform:translateX(0)}#d2-chartrow,#d2-tworail{grid-template-columns:1fr!important}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -1205,6 +1247,7 @@ async function startBoard(){
     window.addEventListener('pointerdown',prime,{once:true});
   }catch(e){}
   try{ keysSubscribe(); }catch(e){}
+  try{ hd2Clock(); if(!window._hd2clk) window._hd2clk=setInterval(hd2Clock,1000); }catch(e){}
   try{ showSection('dashboard'); }catch(e){}   // v2 — land on the overview dashboard
 }
 function stopBoard(){ if(B_UNSUB){ B_UNSUB(); B_UNSUB=null; } if(H_UNSUB){ H_UNSUB(); H_UNSUB=null; } stopVD(); B_READY=false; M_READY=false; }
@@ -1259,7 +1302,8 @@ function recBack(){ B_FILTER='open'; M_FILTER_ALL=false; setRange('today'); goHo
 /* ===================== v2 — Sidebar, Dashboard & HosKEY ===================== */
 function hd2Toggle(){ document.body.classList.toggle('hd2-open'); }
 function hd2Close(){ document.body.classList.remove('hd2-open'); }
-function hd2Active(sec){ try{ document.querySelectorAll('#hd2-side .hd2-i').forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-sec')===sec); }); }catch(e){} }
+function hd2Active(sec){ try{ document.querySelectorAll('#hd2-side .hd2-i').forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-sec')===sec); }); var tt=$('hd2-title'); if(tt) tt.textContent=(sec==='__home')?'🏠 Home · All tiles':(SEC_TITLES[sec]||'HosDesk'); }catch(e){} }
+function hd2Clock(){ try{ var el=$('hd2-clock'); if(!el) return; var d=new Date(); el.innerHTML=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'<br>'+d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}); }catch(e){} }
 function hd2Go(sec){ hd2Close(); showSection(sec); }
 function hd2Home(){ hd2Close(); goHome(); }
 function hd2Badges(){
@@ -1560,28 +1604,43 @@ function notifyNew(){ alertNew('🧹 New housekeeping request','A guest / front-
 function notifyNewMaint(){ alertNew('🔧 New maintenance job','A new maintenance issue was logged.'); toast('🔧 New maintenance job'); }
 function reqItems(r){ if(r.items&&r.items.length) return r.items.map(it=>`${TYPE_EMOJI(it.type)} ${esc(it.label)}${it.qty>1?(' ×'+it.qty):''}`).join('  ·  '); return `${TYPE_EMOJI(r.type)} ${esc(r.typeLabel||'')}`; }
 
+function bDupKey(r){ return String(r.room||'')+'|'+reqItems(r).toLowerCase().replace(/\s+/g,' ').trim(); }
+async function bArchiveDone(){
+  const done=B_ROWS.filter(r=>!r.archived && r.status==='done');
+  if(!done.length){ toast('Nothing completed to archive'); return; }
+  if(!confirm('Archive '+done.length+' completed request'+(done.length>1?'s':'')+'? They leave the list but stay in the record.')) return;
+  const now=new Date().toISOString();
+  if(db){ try{ const batch=db.batch(); done.forEach(r=>{ if(r.id) batch.set(db.collection('hoshouse_requests').doc(r.id),{archived:true,archivedAt:now},{merge:true}); }); await batch.commit(); }catch(e){ toast('Could not archive — check connection'); return; } }
+  else { done.forEach(r=>{ r.archived=true; r.archivedAt=now; }); bRender(); }
+  toast('🗂 Archived '+done.length+' completed');
+}
 function bRender(){
   try{ hd2Tick(); }catch(e){}
-  // Counts + list are scoped to the selected date range (by the day each was logged).
-  const inR=B_ROWS.filter(r=>dInRange(r.createdAt));
+  // Counts + list are scoped to the selected date range (by the day each was logged). Archived rows drop out.
+  const inR=B_ROWS.filter(r=>!r.archived && dInRange(r.createdAt));
   const pend=inR.filter(r=>r.status==='pending'), urg=inR.filter(r=>r.status!=='done'&&r.priority==='urgent');
   const ip=inR.filter(r=>r.status==='in_progress'), doneT=inR.filter(r=>r.status==='done');
   $('t-pend').textContent=pend.length; $('t-urg').textContent=urg.length; $('t-ip').textContent=ip.length; $('t-done').textContent=doneT.length;
   try{ const el=$('bc-req-n'); if(el) el.textContent=pend.length+ip.length; }catch(e){}
+  // Duplicate detection — same room + same item among open requests
+  const dupCount={}; inR.filter(r=>r.status==='pending'||r.status==='in_progress').forEach(r=>{ const k=bDupKey(r); dupCount[k]=(dupCount[k]||0)+1; });
   let rows=inR.slice();
   if(B_FILTER==='open') rows=rows.filter(r=>r.status==='pending'||r.status==='in_progress');
   else if(B_FILTER==='urgent') rows=rows.filter(r=>r.status!=='done'&&r.priority==='urgent');
   else if(B_FILTER==='in_progress') rows=rows.filter(r=>r.status==='in_progress');
   else if(B_FILTER==='done') rows=rows.filter(r=>r.status==='done');
   rows.sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
-  if(!rows.length){ $('b-list').innerHTML='<div class="muted" style="padding:26px;text-align:center">Nothing here — all clear ✓</div>'; return; }
+  const archBar=doneT.length?`<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><span class="muted" style="font-size:12px;flex:1">${doneT.length} completed in view</span><button onclick="bArchiveDone()" style="border:1px solid var(--line);background:#f3f5f8;border-radius:9px;padding:7px 12px;font:800 12px Lato;color:var(--navy);cursor:pointer">🗂 Archive completed</button></div>`:'';
+  if(!rows.length){ $('b-list').innerHTML=archBar+'<div class="muted" style="padding:26px;text-align:center">Nothing here — all clear ✓</div>'; return; }
   const staffOpts=u=>`<option value="">— allocate —</option>`+B_STAFF.map(s=>`<option value="${s.id}" ${u===s.id?'selected':''}>${esc(s.name)}</option>`).join('');
-  $('b-list').innerHTML=rows.map(r=>{
+  $('b-list').innerHTML=archBar+rows.map(r=>{
     const st=(r.priority==='urgent'&&r.status!=='done')?'urgent':r.status;
     const bdg=r.status==='done'?'<span class="bdg d">✓ Done</span>':r.status==='in_progress'?'<span class="bdg ip">In progress</span>':(r.priority==='urgent'?'<span class="bdg u">Urgent</span>':'<span class="bdg p">Pending</span>');
+    const isDup=(r.status==='pending'||r.status==='in_progress')&&dupCount[bDupKey(r)]>1;
+    const dupBdg=isDup?'<span class="bdg" style="background:#fff4d6;color:#8a5a00;border:1px solid #f0d79a">⚠ possible duplicate</span>':'';
     const resp=(r.status==='done'&&r.completedAt&&r.createdAt)?('· done in '+Math.max(1,Math.round((new Date(r.completedAt)-new Date(r.createdAt))/60000))+'m'):'';
     return `<div class="req s-${st}">
-      <div class="r1"><span class="rm">Room ${esc(r.room)}</span><span class="ty">${reqItems(r)}</span>${bdg}</div>
+      <div class="r1"><span class="rm">Room ${esc(r.room)}</span><span class="ty">${reqItems(r)}</span>${bdg}${dupBdg}</div>
       ${r.detail?`<div class="meta">${esc(r.detail)}</div>`:''}
       <div class="meta">${esc(r.source==='reception'?'Front desk':'Guest')} · ${recWhen(r.createdAt)} ${r.assignedName?('· 👤 '+esc(r.assignedName)):''}${r.startedAt?(' · ▶ '+recTime(r.startedAt)):''}${r.completedAt?(' · ✓ '+recTime(r.completedAt)):''} ${resp}</div>
       <div class="meta"><a onclick="hdReqAddPhoto('${r.id}')" style="color:#8a6a44;cursor:pointer;font-weight:700">＋ photo</a>${(r.photos&&r.photos.length)?` · <a onclick="hdReqPhotos('${r.id}')" style="color:#2747a6;cursor:pointer;font-weight:700">📷 ${r.photos.length} photo${r.photos.length>1?'s':''}</a>`:''}</div>
@@ -2497,7 +2556,7 @@ function rotaFillDepts(){
   sel.innerHTML=opts; sel.value=ROTA_DEPTF;
   var up=$('rota-upd'); if(up&&ROTA.updated){ try{ up.textContent='updated '+new Date(ROTA.updated).toLocaleDateString('en-GB',{day:'numeric',month:'short'}); }catch(e){} }
 }
-function rotaView(v){ ROTA_VIEW=v; var dvd=$('rota-vd'), dvw=$('rota-vw'); if(dvd){ dvd.style.background=v==='day'?'#1a2b3a':'#fff'; dvd.style.color=v==='day'?'#fff':'var(--navy)'; } if(dvw){ dvw.style.background=v==='week'?'#1a2b3a':'#fff'; dvw.style.color=v==='week'?'#fff':'var(--navy)'; } ROTA_OFF=0; rotaRender(); }
+function rotaView(v){ ROTA_VIEW=v; [['rota-vd','day'],['rota-vw','week'],['rota-vm','month']].forEach(function(p){ var el=$(p[0]); if(el){ el.style.background=(v===p[1])?'#1a2b3a':'#fff'; el.style.color=(v===p[1])?'#fff':'var(--navy)'; } }); ROTA_OFF=0; rotaRender(); }
 function rotaToday(){ ROTA_OFF=0; rotaRender(); }
 function rotaNav(n){ ROTA_OFF+=n; rotaRender(); }
 function rtResolve(k,staff){ if(staff.some(function(x){return x.id===k;})) return k; var p=String(k).split('_'),first=p[0],num=p[p.length-1]; var c=staff.filter(function(x){ var q=String(x.id).split('_'); return q[0]===first||q[0].indexOf(first)===0; }); if(c.length>1){ var bn=c.filter(function(x){return String(x.id).split('_').pop()===num;}); if(bn.length)c=bn; } return c.length===1?c[0].id:k; }
@@ -2527,7 +2586,7 @@ function rotaRender(){
         +'</div>';
     }).join('');
     body.innerHTML=html||'<div class="muted" style="text-align:center;padding:30px">No staff in this department.</div>';
-  } else {
+  } else if(ROTA_VIEW==='week'){
     var mon=rtMonday(ROTA_OFF), days=[]; for(var i=0;i<7;i++){ var x=new Date(mon); x.setDate(mon.getDate()+i); days.push(x); }
     var pe2=$('rota-period'); if(pe2) pe2.textContent='w/c '+mon.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
     var maps=days.map(function(x){ return rtDayMap(rtDK(x)); });
@@ -2539,6 +2598,22 @@ function rotaRender(){
       html+='</table></div></div>';
     });
     body.innerHTML=html||'<div class="muted" style="text-align:center;padding:30px">No staff in this department.</div>';
+  } else {
+    // MONTH — ROTA_OFF counts months; leave (holiday/sick) shows as coloured cells
+    var base=new Date(); base.setDate(1); base.setMonth(base.getMonth()+ROTA_OFF);
+    var yy=base.getFullYear(), mm=base.getMonth(), nd=new Date(yy,mm+1,0).getDate();
+    var mdays=[]; for(var i=1;i<=nd;i++) mdays.push(new Date(yy,mm,i));
+    var pe3=$('rota-period'); if(pe3) pe3.textContent=base.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+    var mmaps=mdays.map(function(x){ return rtDayMap(rtDK(x)); });
+    var mh='';
+    depts.forEach(function(dep){ var staff=staffByDept(dep.id); if(!staff.length) return;
+      mh+='<div style="margin-bottom:14px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="width:10px;height:10px;border-radius:50%;background:'+dep.colour+'"></span><span style="font:900 13px Lato;color:var(--navy)">'+esc(dep.name)+'</span></div>';
+      mh+='<div style="overflow-x:auto"><table style="border-collapse:collapse;min-width:'+(130+nd*24)+'px"><tr><th style="text-align:left;padding:5px 8px;font:800 10px Lato;color:var(--muted);position:sticky;left:0;background:#fff;z-index:1">Name</th>'+mdays.map(function(x){ var we=(x.getDay()===0||x.getDay()===6); return '<th style="padding:4px 2px;font:800 9px Lato;color:'+(we?'#b3261e':'var(--navy)')+';border-left:1px solid #eef1f4;min-width:21px">'+x.getDate()+'</th>'; }).join('')+'</tr>';
+      staff.forEach(function(s){ mh+='<tr><td style="padding:4px 8px;font:700 11px Lato;color:var(--navy);position:sticky;left:0;background:#fff;border-top:1px solid #eef1f4;white-space:nowrap">'+esc(s.name)+'</td>'+mmaps.map(function(m){ var v=m[s.id], st=rtStyle(v), lab=rtText(v).toLowerCase().trim(); var mk=(!lab||lab==='off')?'':(lab==='holiday'?'H':lab==='sick'?'S':(lab==='on call'?'C':(lab==='in lieu'?'L':'•'))); return '<td title="'+esc(rtText(v))+'" style="border-left:1px solid #f1f4f7;border-top:1px solid #eef1f4;text-align:center;padding:3px 1px;background:'+st.bg+';color:'+st.col+';font:800 9px Lato">'+mk+'</td>'; }).join('')+'</tr>'; });
+      mh+='</table></div></div>';
+    });
+    mh+='<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font:700 11px Lato;color:var(--muted)"><span>• Working</span><span style="color:#1d4ed8">H Holiday</span><span style="color:#991b1b">S Sick</span><span style="color:#854d0e">C On call</span><span>· Off</span></div>';
+    body.innerHTML=mh||'<div class="muted" style="text-align:center;padding:30px">No staff in this department.</div>';
   }
 }
 
@@ -3150,23 +3225,44 @@ function logDelivery(){
   if(!desc){ toast('Enter what was delivered'); $('d-desc').focus(); return; }
   const now=new Date().toISOString();
   const doc={ id:'del_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), supplier, desc, size:_delSize,
-    forWho:($('d-for').value||'').trim(), location:($('d-loc').value||'').trim(), ref:($('d-ref').value||'').trim(), createdAt:now };
+    dept:($('d-dept')&&$('d-dept').value||'').trim(), forWho:($('d-for').value||'').trim(), location:($('d-loc').value||'').trim(), ref:($('d-ref').value||'').trim(), collected:false, createdAt:now };
   saveRec('hoshouse_deliveries',doc,()=>{ D_ROWS.unshift(doc); renderDeliveries(); });
-  $('d-supplier').value=''; $('d-desc').value=''; $('d-for').value=''; $('d-loc').value=''; $('d-ref').value=''; setSize('medium');
+  $('d-supplier').value=''; $('d-desc').value=''; $('d-for').value=''; $('d-loc').value=''; $('d-ref').value=''; if($('d-dept')) $('d-dept').value=''; setSize('medium');
   toast('✓ Delivery logged');
+}
+let D_FILTER='in';
+function dSetFilter(f){ D_FILTER=f; renderDeliveries(); }
+function dMarkCollected(id){
+  var by=prompt('Collected by — enter the name of who picked it up:'); if(by===null) return; by=(by||'').trim(); if(!by){ toast('Enter who collected it'); return; }
+  var now=new Date().toISOString();
+  if(db){ db.collection('hoshouse_deliveries').doc(id).set({collected:true,collectedBy:by,collectedAt:now},{merge:true}).catch(function(){ toast('Could not save — check connection'); }); }
+  else { var r=D_ROWS.find(function(x){return x.id===id;}); if(r){ r.collected=true; r.collectedBy=by; r.collectedAt=now; } renderDeliveries(); }
+  toast('✓ Marked collected by '+by);
+}
+function dUndoCollected(id){
+  if(db){ db.collection('hoshouse_deliveries').doc(id).set({collected:false,collectedBy:'',collectedAt:''},{merge:true}).catch(function(){}); }
+  else { var r=D_ROWS.find(function(x){return x.id===id;}); if(r){ r.collected=false; r.collectedBy=''; r.collectedAt=''; } renderDeliveries(); }
 }
 function renderDeliveries(){
   try{ hd2Tick(); }catch(e){}
-  const rows=D_ROWS.filter(r=> dInRange(r.createdAt) );
-  try{ const el=$('t-del'); if(el) el.textContent=rows.length; }catch(e){}
-  try{ const el=$('bc-del-n'); if(el) el.textContent=rows.length; }catch(e){}
-  if(!rows.length){ $('d-list').innerHTML='<div class="muted" style="padding:20px;text-align:center">No deliveries in this period.</div>'; return; }
+  const all=D_ROWS.filter(r=> dInRange(r.createdAt) );
+  const nIn=all.filter(r=>!r.collected && !r.collectedAt).length;
+  try{ const el=$('t-del'); if(el) el.textContent=nIn; }catch(e){}
+  try{ const el=$('bc-del-n'); if(el) el.textContent=nIn; }catch(e){}
+  const chips=$('d-chips'); if(chips) chips.innerHTML=[['in','📥 Awaiting collection',nIn],['collected','✓ Collected',all.length-nIn],['all','All',all.length]].map(c=>`<button class="chip ${D_FILTER===c[0]?'on':''}" onclick="dSetFilter('${c[0]}')">${c[1]} · ${c[2]}</button>`).join('');
+  let rows=all;
+  if(D_FILTER==='in') rows=all.filter(r=>!r.collected && !r.collectedAt);
+  else if(D_FILTER==='collected') rows=all.filter(r=>r.collected || r.collectedAt);
+  if(!rows.length){ $('d-list').innerHTML='<div class="muted" style="padding:20px;text-align:center">No deliveries here.</div>'; return; }
   const SZ={small:'Small',medium:'Medium',large:'Large'};
-  $('d-list').innerHTML=rows.map(r=>`<div class="rec">
-    <div class="r1"><span class="nm2">${esc(r.supplier)}</span><span class="tag">${SZ[r.size]||'Medium'}</span>${r.ref?`<span class="tag">Ref ${esc(r.ref)}</span>`:''}</div>
+  $('d-list').innerHTML=rows.map(r=>{ const got=r.collected||r.collectedAt;
+    return `<div class="rec" style="${got?'opacity:.72':''}">
+    <div class="r1"><span class="nm2">${esc(r.supplier)}</span><span class="tag">${SZ[r.size]||'Medium'}</span>${r.dept?`<span class="tag" style="background:#eef4ff;color:#1d4ed8;border-color:#cfe0ff">${esc(r.dept)}</span>`:''}${r.ref?`<span class="tag">Ref ${esc(r.ref)}</span>`:''}${got?'<span class="tag" style="background:#e8f6ee;color:#1d7a4d;border-color:#bfe3cd">✓ Collected</span>':''}</div>
     <div class="meta">📦 ${esc(r.desc)}</div>
     <div class="meta">${r.forWho?('👤 For '+esc(r.forWho)+' · '):''}${r.location?('📍 '+esc(r.location)+' · '):''}🕐 ${recWhen(r.createdAt)}</div>
-  </div>`).join('');
+    ${got?`<div class="meta" style="color:#1d7a4d;font-weight:700">✓ Collected by ${esc(r.collectedBy||'—')}${r.collectedAt?(' · '+recWhen(r.collectedAt)):''} · <a onclick="dUndoCollected('${r.id}')" style="color:#8794a1;font-weight:600;cursor:pointer;text-decoration:underline">undo</a></div>`
+      :`<button onclick="dMarkCollected('${r.id}')" style="margin-top:8px;border:1px solid #bfe3cd;background:#e8f6ee;color:#1d7a4d;border-radius:9px;padding:8px 13px;font:800 12.5px Lato;cursor:pointer">✓ Mark collected…</button>`}
+  </div>`;}).join('');
 }
 
 /* ---- entry: the reception link opens the console straight away (no login);
