@@ -194,6 +194,52 @@ td{padding:7px 10px;border-top:1px solid var(--line);white-space:nowrap}
   .tw{max-height:none;overflow:visible}.ans,.pts .v{color:#000}.pts .l,.basis,.vw .src{color:#555}
 }
 body.talking #mic{box-shadow:0 0 0 4px rgba(91,140,255,.45);animation:talkpulse 1.6s infinite}@keyframes talkpulse{50%{box-shadow:0 0 0 9px rgba(91,140,255,.12)}}
+
+/* ---------- v15 UX: bottom tabs, voice notes, Reports hub ---------- */
+#tabbar{display:none}
+@media (max-width:860px){
+  #tabbar{display:grid;grid-template-columns:repeat(5,1fr);align-items:end;background:#0b0d13;border-top:1px solid var(--line);padding:6px 6px calc(6px + var(--safeb));position:relative;z-index:70}
+  #sheetOv{padding-bottom:calc(84px + var(--safeb))!important}
+  .compose-wrap{padding-bottom:8px}
+  .compose-wrap .hint{display:none}
+}
+#tabbar button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mute);padding:4px 0;-webkit-tap-highlight-color:transparent}
+#tabbar button svg{width:23px;height:23px}
+#tabbar button.on{color:var(--ink)}
+#tabbar button.on svg{color:var(--acc)}
+#tabbar .tmic{position:relative}
+#tabbar .tmic span.orb{width:58px;height:58px;margin-top:-26px;border-radius:50%;background:var(--grad);display:grid;place-items:center;color:#fff;box-shadow:0 8px 24px rgba(91,140,255,.45),0 0 0 5px #0b0d13}
+#tabbar .tmic span.orb svg{width:26px;height:26px}
+body.recording #tabbar .tmic span.orb{background:#e5484d;box-shadow:0 8px 24px rgba(229,72,77,.5),0 0 0 5px #0b0d13;animation:pulse 1.2s infinite}
+/* voice note bar (WhatsApp style) */
+#recbar{display:none;max-width:900px;margin:0 auto;align-items:center;gap:10px;background:var(--card);border:1px solid #3a2a33;border-radius:28px;padding:8px 8px 8px 10px;box-shadow:0 8px 30px rgba(0,0,0,.35);color:var(--ink)}
+body.recording #recbar{display:flex}
+body.recording #composer{display:none}
+#recbar .vdel{all:unset;cursor:pointer;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#ff8a8d;background:rgba(229,72,77,.12);flex:none}
+#recbar .vdot{width:10px;height:10px;border-radius:50%;background:#e5484d;flex:none;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+#recbar #rectime{font-variant-numeric:tabular-nums;font-weight:600;min-width:38px;font-size:15px}
+#recbar .vwave{flex:1;display:flex;align-items:center;gap:2px;height:30px;overflow:hidden}
+#recbar .vwave i{flex:1;min-width:2px;max-width:4px;height:4px;border-radius:2px;background:#ff9a9d;transition:height .08s}
+#recbar .vlbl{font-size:12px;color:var(--mute);white-space:nowrap}
+#recbar .vsend{all:unset;cursor:pointer;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--ok);flex:none;box-shadow:0 6px 18px rgba(60,207,145,.35)}
+#recbar .vsend svg{margin-left:3px}
+body.talking #recbar .vlbl::after{content:' · say "thanks ARIA" to finish'}
+@media (max-width:520px){#recbar .vlbl{display:none}}
+/* Reports hub + Saved */
+.rhub h2{margin:0 0 4px}.rhub>p{margin:0 0 14px;color:var(--mute);font-size:14px}
+.rgrp{margin:16px 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.rcard{position:relative;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:12px 12px 12px;text-align:left;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:86px}
+.rcard:hover{border-color:#3a4566}
+.rcard .ri{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:18px;background:rgba(109,139,255,.14)}
+.rcard b{font-size:14px;line-height:1.25}
+.rcard small{font-size:12px;color:var(--mute);line-height:1.3}
+.rcard .heart{all:unset;position:absolute;top:8px;right:8px;cursor:pointer;font-size:18px;line-height:1;color:#6b7385;padding:4px}
+.rcard .heart.on{color:#ff5c8a}
+.rtabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px}
+.rtabs button{all:unset;cursor:pointer;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--mute);white-space:nowrap}
+.rtabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 </style>
 </head>
 <body>
@@ -201,6 +247,7 @@ body.talking #mic{box-shadow:0 0 0 4px rgba(91,140,255,.45);animation:talkpulse 
   <aside id="side" aria-label="ARIA menu">
     <div class="sbtop"><img src="../aria/icons/aria-logo.svg" alt="ARIA"><span class="beta">TEST COPY</span><button class="iconbtn close" data-k="closeSide" aria-label="Close menu">✕</button></div>
     <button class="newchat" data-k="new"><span>＋</span> New chat</button>
+    <button class="quick" data-k="tabReports"><span>📊</span> All reports</button>
     <button class="quick" data-k="talk"><span>🎙️</span> Talk to ARIA (hands-free)</button>
     <button class="quick" data-k="brief"><span>☀️</span> Brief me</button>
     <button class="quick" data-k="compset"><span>🏨</span> Check my comp set</button>
@@ -245,7 +292,13 @@ body.talking #mic{box-shadow:0 0 0 4px rgba(91,140,255,.45);animation:talkpulse 
       <section id="chat" aria-live="polite"></section>
     </div></div>
     <div class="compose-wrap">
-      <div id="recbar"><span class="bars"><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="rectime">Listening… 0:00</span><span style="flex:1"></span><button class="chip" data-k="cancelRec">Cancel</button></div>
+      <div id="recbar" role="group" aria-label="Voice note">
+        <button type="button" class="vdel" data-k="cancelRec" aria-label="Delete voice note"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+        <span class="vdot"></span><span id="rectime">0:00</span>
+        <span class="vwave" id="vwave"></span>
+        <span class="vlbl" id="vlbl">Tap ➤ to send</span>
+        <button type="button" class="vsend" data-k="sendRec" aria-label="Send voice note"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z"/></svg></button>
+      </div>
       <form id="composer" autocomplete="off">
         <label class="sr" for="q">Ask ARIA</label>
         <textarea id="q" rows="1" placeholder="Ask ARIA anything…"></textarea>
@@ -256,6 +309,13 @@ body.talking #mic{box-shadow:0 0 0 4px rgba(91,140,255,.45);animation:talkpulse 
       </form>
       <div class="hint">ARIA answers from your hotel's own data and says where each figure comes from.</div>
     </div>
+    <nav id="tabbar" aria-label="ARIA">
+      <button data-k="tabHome" id="tbHome" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+      <button data-k="tabReports" id="tbReports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</button>
+      <button data-k="tabMic" class="tmic" aria-label="Speak to ARIA"><span class="orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>Speak</button>
+      <button data-k="tabSaved" id="tbSaved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-9.2-8.6C1.4 8.6 3 5 6.5 5c2 0 3.4 1.1 5.5 3 2.1-1.9 3.5-3 5.5-3C21 5 22.6 8.6 21.2 11.4 19 15.6 12 20 12 20z"/></svg>Saved</button>
+      <button data-k="openSide" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</button>
+    </nav>
   </main>
 </div>
 
@@ -625,9 +685,9 @@ async function toggleMic() {
   rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined); recChunks = []; recCancel = false;
   rec.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
   rec.onstop = async () => {
-    stream.getTracks().forEach(t => t.stop()); clearInterval(recTimer); $('recbar').style.display = 'none'; $('mic').classList.remove('rec');
+    stream.getTracks().forEach(t => t.stop()); clearInterval(recTimer); document.body.classList.remove('recording'); $('mic').classList.remove('rec'); vnStop();
     const type = rec.mimeType || mime || 'audio/webm'; rec = null; if (recCancel || !recChunks.length) return;
-    const blob = new Blob(recChunks, { type }); $('q').placeholder = 'Writing down what you said…';
+    const blob = new Blob(recChunks, { type }); $('q').placeholder = '🎙️ Sending your voice note…';
     try {
       let send = blob, sendType = type;
       try { send = await toWav(blob); sendType = 'audio/wav'; } catch (e) { /* fall back to the original recording */ }
@@ -641,9 +701,69 @@ async function toggleMic() {
     } catch (e) { $('q').placeholder = 'Ask ARIA anything…'; alert(e.message); }
   };
   if (talkMode) watchSilence(stream);
-  rec.start(250); recStart = Date.now(); $('mic').classList.add('rec'); $('recbar').style.display = 'flex';
-  recTimer = setInterval(() => { const s = Math.floor((Date.now() - recStart) / 1000); $('rectime').textContent = (talkMode ? 'Hands-free · listening… ' : 'Listening… ') + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + (talkMode ? ' · say "thanks ARIA" to finish' : ' · tap the red button to send'); if (s >= 60) stopRec(false); }, 250);
+  vnMeter(stream); $('vlbl').textContent = talkMode ? 'Hands-free: I send when you pause' : 'Tap ➤ to send';
+  rec.start(250); recStart = Date.now(); $('mic').classList.add('rec'); document.body.classList.add('recording');
+  recTimer = setInterval(() => { const s = Math.floor((Date.now() - recStart) / 1000); $('rectime').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (s >= 90) stopRec(false); }, 250);
 }
+/* live waveform for the voice-note bar */
+let vnCtx = null, vnRaf = 0;
+function vnMeter(stream) {
+  const box = $('vwave'); if (!box.children.length) box.innerHTML = '<i></i>'.repeat(36);
+  const bars = Array.from(box.children); vnStop();
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; vnCtx = new AC(); const an = vnCtx.createAnalyser(); an.fftSize = 256;
+    vnCtx.createMediaStreamSource(stream).connect(an); const buf = new Uint8Array(an.fftSize), hist = new Array(bars.length).fill(2);
+    let last = 0;
+    const tick = t => { vnRaf = requestAnimationFrame(tick); if (t - last < 70) return; last = t;
+      an.getByteTimeDomainData(buf); let pk = 0; for (let i = 0; i < buf.length; i++) pk = Math.max(pk, Math.abs(buf[i] - 128));
+      hist.shift(); hist.push(Math.max(3, Math.min(28, pk * 0.6))); bars.forEach((b, i) => { b.style.height = hist[i] + 'px'; }); };
+    vnRaf = requestAnimationFrame(tick);
+  } catch (e) { bars.forEach((b, i) => { b.style.height = (4 + (i % 5) * 4) + 'px'; }); }
+}
+function vnStop() { cancelAnimationFrame(vnRaf); try { vnCtx && vnCtx.close(); } catch (e) {} vnCtx = null; }
+
+/* ---------- v15: bottom tabs, Reports hub, Saved ---------- */
+const HUB = [
+  ['Daily', [['☀️', 'Brief me', 'Spoken morning summary', '@brief'], ['📋', 'Manager\'s Flash', 'Yesterday, week, month, year to date', 'Give me the Manager\'s Flash for yesterday with month-to-date and the month-end forecast.'], ['📈', 'Pickup today', 'Rooms picked up since yesterday', 'What did we pick up today?'], ['🍽️', 'F&B last night', 'Outlets, best sellers, discounts', 'What were our food and drink sales last night, what did well and how many discounts did we give?']]],
+  ['Rooms & revenue', [['🏨', 'Occupancy next 30 days', 'On the books, by night', 'Give me an occupancy report for the next 30 days with a chart.'], ['💷', 'Rate moves today', 'Guestline action list, next 14 nights', 'What should I change on our rates today? Give me the Guestline action list for the next 14 nights.'], ['🔎', 'Comp set check', 'Our rate against rivals', '@compset'], ['📅', 'Rates next month', 'ADR, selling rate, rivals, ARIA', 'What are our rates for next month?'], ['🧱', 'Blocks to release', 'Group blocks near 30 days', 'Which group blocks are coming up to the 30-day release?'], ['🗓️', '12-month forecast', 'Month by month against last year', 'Show me the 12-month forecast against last year.'], ['🌐', 'Channel mix', 'Booking.com, Expedia, direct', 'What share of our room nights come from each booking channel?'], ['🎟️', 'Local events', 'Next two weeks and weather', "What's on locally in the next two weeks and how is the weather looking?"]]],
+  ['Performance', [['📊', 'TRevPAR last week', 'Against the week before, with insights', 'Give me a TRevPAR summary for last week against the week before, with insights.'], ['📆', 'This month vs last', 'What drove the change', 'Compare this month so far with the same days last month and tell me what drove the change.'], ['🏷️', '15% discount impact', 'Food sales, covers, spend per cover', 'What impact has the 15% food discount had?'], ['🥘', 'Menu engineering', "What's selling and what to change", "What's selling on the menu and what should we change?"]]],
+  ['Operations', [['🛏️', 'Rooms to clean tomorrow', 'Departures and stay-overs', 'How many rooms do housekeeping have to clean tomorrow?'], ['🔧', 'Open maintenance', 'Urgent first', 'Which maintenance jobs are open, urgent ones first?'], ['👥', "Who's on today", 'Rota by department', 'Who is working today?'], ['🗂️', "Next week's rota", 'Summary and gaps', "Give me a summary of next week's rota."], ['🍳', 'Breakfasts tomorrow', 'From the meal plan', 'How many breakfasts tomorrow?']]],
+  ['Sales & marketing', [['🤝', 'Sales pipeline', 'Enquiries and follow-ups due', 'Show me the sales pipeline and which follow-ups are due this week.'], ['🎉', 'Events this week', 'Functions and banqueting', 'What events and functions do we have this week?'], ['📧', 'Newsletter & website', 'Subscribers, opens, visitors', 'How is our marketing doing: newsletter, website and social?'], ['⭐', 'Google rating vs rivals', 'Reputation check', "What's our Google rating against the comp set?"]]]
+];
+let hubTab = 'All';
+function hubCard(c) {
+  const q = c[3], fav = q.charAt(0) !== '@' && isFav(q);
+  return '<div class="rcard" data-hub="' + esc(q) + '" role="button" tabindex="0"><span class="ri">' + c[0] + '</span><b>' + esc(c[1]) + '</b><small>' + esc(c[2]) + '</small>' + (q.charAt(0) !== '@' ? '<button class="heart' + (fav ? ' on' : '') + '" data-heart="' + esc(q) + '" aria-label="' + (fav ? 'Remove from Saved' : 'Save') + '">' + (fav ? '♥' : '♡') + '</button>' : '') + '</div>';
+}
+function openReports() {
+  if (!getToken() && LIVE) return needSignIn();
+  const groups = HUB.concat([['My reports', templates.map(t => [ICONS[t.id] || '📄', t.name, t.blurb || 'Report', 'report:' + t.id]).concat(prefs.reports.map(r => ['✦', r.name, 'My report', 'report:' + r.id]))]]);
+  const names = ['All'].concat(groups.map(g => g[0]));
+  $('sheetBody').innerHTML = '<div class="rhub"><h2>Reports</h2><p>One tap runs it on today\'s figures. Tap ♡ to keep it in Saved.</p><div class="rtabs">' + names.map(n => '<button data-hubtab="' + esc(n) + '" class="' + (n === hubTab ? 'on' : '') + '">' + esc(n) + '</button>').join('') + '</div>' +
+    groups.filter(g => hubTab === 'All' || g[0] === hubTab).map(g => '<div class="rgrp">' + esc(g[0]) + '</div><div class="rgrid">' + g[1].map(hubCard).join('') + '</div>').join('') + '</div>';
+  $('sheetOv').style.display = 'flex'; setTab('tbReports');
+}
+function openSaved() {
+  if (!getToken() && LIVE) return needSignIn();
+  const favs = prefs.favs.map(f => { const h = HUB.reduce((a, g) => a.concat(g[1]), []).find(c => c[3] === f.q); return h || ['♥', dailyLabel(f.q), 'Saved question', f.q]; });
+  $('sheetBody').innerHTML = '<div class="rhub"><h2>Saved</h2><p>Your favourite questions and reports, one tap away. Save more with ♡ in Reports or ★ under any answer.</p>' +
+    (favs.length ? '<div class="rgrid">' + favs.map(hubCard).join('') + '</div>' : '<p style="color:var(--mute)">Nothing saved yet. Open Reports and tap ♡ on the ones you use most.</p>') +
+    '<div class="rgrp">Daily</div><div class="rgrid">' + hubCard(['🗞️', 'My Daily Update', 'Built every morning at 07:30', '@daily']) + '</div></div>';
+  $('sheetOv').style.display = 'flex'; setTab('tbSaved');
+}
+function setTab(id) { ['tbHome', 'tbReports', 'tbSaved', 'tbMore'].forEach(x => { const b = $(x); if (b) b.classList.toggle('on', x === id); }); }
+function runHub(q) {
+  closeOv(); setTab('tbHome');
+  if (q === '@brief') return briefMe(); if (q === '@compset') return document.querySelector('[data-k="compset"]').click(); if (q === '@daily') return openSheet('daily');
+  if (/^report:/.test(q)) return runReport(q.slice(7));
+  ask(q);
+}
+document.addEventListener('click', e => {
+  const h = e.target.closest('[data-heart]'); if (h) { e.stopPropagation(); const q = h.dataset.heart; togglePref('fav', q).then(() => { $('sheetBody').querySelector('.rhub h2').textContent === 'Saved' ? openSaved() : openReports(); }); return; }
+  const tb = e.target.closest('[data-hubtab]'); if (tb) { hubTab = tb.dataset.hubtab; openReports(); return; }
+  const c = e.target.closest('[data-hub]'); if (c) runHub(c.dataset.hub);
+}, true);
+
 /* Phones record in different formats (Chrome: WebM, iPhone: MP4). Convert to 16 kHz mono WAV, which the speech engine always accepts. */
 async function toWav(blob) {
   const AC = window.AudioContext || window.webkitAudioContext; const ctx = new AC();
@@ -810,7 +930,7 @@ function downloadTable(key) {
 
 /* ---------- misc ---------- */
 function autosize() { const t = $('q'); t.style.height = 'auto'; t.style.height = Math.min(180, t.scrollHeight) + 'px'; }
-function closeOv() { ['editOv', 'sheetOv', 'full', 'compOv'].forEach(id => { $(id).style.display = 'none'; }); }
+function closeOv() { ['editOv', 'sheetOv', 'full', 'compOv'].forEach(id => { $(id).style.display = 'none'; }); if (typeof setTab === 'function') setTab('tbHome'); }
 function openFull(r) { $('fullBody').innerHTML = '<h2>' + esc(r.title || r.q) + '</h2><p>' + esc(r.answer || '') + '</p><div class="views">' + (r.views || []).map((v, i) => viewHtml(v, r.id + '|' + i)).join('') + '</div>'; $('full').style.display = 'flex'; wireCharts($('fullBody')); }
 function newChat() { thread = []; closeSide(); render(); $('q').focus(); }
 
@@ -826,6 +946,11 @@ document.addEventListener('click', e => {
   if (k === 'compset') return openComp(); if (k === 'compRun') return runComp();
   if (k === 'speakToggle') return toggleSpeak();
   if (k === 'testVoice') return testVoice();
+  if (k === 'sendRec') return stopRec(false);
+  if (k === 'tabMic') { unlockAudio(); return toggleMic(); }
+  if (k === 'tabReports') { closeSide(); return openReports(); }
+  if (k === 'tabSaved') return openSaved();
+  if (k === 'tabHome') { closeOv(); setTab('tbHome'); return newChat(); }
   if (k === 'canva') return connectCanva();
   if (k === 'talk') return startTalk();
   if (k === 'brief') return briefMe();
