@@ -114,20 +114,24 @@ TRAINERS = [
     dict(code='13113', name='David Damms-Ingle', role='Head Chef'),
     dict(code='13143', name='Stylianos Panouchos', role='Sous Chef'),
 ]
-TEAM = [  # HosPEOPLE staff list, 12 Nov 2026 (front of house F&B)
-    ('13123', 'Glenn Tarry', 'F&B Manager', 'Gold'), ('12687', 'Manjinder Kaur Shergill', 'F&B Supervisor', 'Gold'),
-    ('12684', 'Jomy Mathai Joy', 'Bar Supervisor', 'Gold'), ('12942', 'Nevin Babu', 'F&B Team Member', 'Silver'),
-    ('12690', 'Anael Nkunga', 'F&B Team Member', 'Silver'), ('12872', 'Caitlin Playdon', 'F&B Team Member', 'Silver'),
-    ('12945', 'Jaimie-Leigh Watts', 'F&B Team Member', 'Silver'), ('12948', 'Cameron McGregor', 'F&B Team Member', 'Silver'),
-    ('13077', 'Lily-Mae Mcdonald', 'F&B Team Member', 'Silver'), ('13078', 'Betel Elias', 'F&B Team Member', 'Silver'),
-    ('13079', 'Olivia Hale', 'F&B Team Member', 'Silver'), ('13083', 'Darren Younge', 'F&B Team Member', 'Silver'),
-    ('13084', 'Reuven Shergill', 'F&B Team Member', 'Silver'), ('13091', 'Jayan Gerget', 'F&B Team Member', 'Silver'),
-    ('12874', 'Dhruvilsinh Chauhan', 'Breakfast Team Member', 'Bronze'), ('13163', 'Ellie Bessant', 'Bar Team Member', 'Silver'),
-    ('13164', 'Sarah Odell', 'Bar Team Member', 'Silver'),
+TEAM = [  # HosPEOPLE staff list, 12 Nov 2026 — code = HosTIME clock-in code. New starters on the live HosTIME roster appear automatically.
+    ('13123', 'Glenn Tarry', 'F&B Manager', 'managers', 'Gold'), ('12687', 'Manjinder Kaur Shergill', 'F&B Supervisor', 'managers', 'Gold'),
+    ('12684', 'Jomy Mathai Joy', 'Bar Supervisor', 'managers', 'Gold'),
+    ('12942', 'Nevin Babu', 'F&B Team Member', 'restaurant', 'Silver'), ('12690', 'Anael Nkunga', 'F&B Team Member', 'restaurant', 'Silver'),
+    ('12872', 'Caitlin Playdon', 'F&B Team Member', 'restaurant', 'Silver'), ('12945', 'Jaimie-Leigh Watts', 'F&B Team Member', 'restaurant', 'Silver'),
+    ('12948', 'Cameron McGregor', 'F&B Team Member', 'restaurant', 'Silver'), ('13077', 'Lily-Mae Mcdonald', 'F&B Team Member', 'restaurant', 'Silver'),
+    ('13078', 'Betel Elias', 'F&B Team Member', 'restaurant', 'Silver'), ('13079', 'Olivia Hale', 'F&B Team Member', 'restaurant', 'Silver'),
+    ('13083', 'Darren Younge', 'F&B Team Member', 'restaurant', 'Silver'), ('13084', 'Reuven Shergill', 'F&B Team Member', 'restaurant', 'Silver'),
+    ('13091', 'Jayan Gerget', 'F&B Team Member', 'restaurant', 'Silver'), ('12874', 'Dhruvilsinh Chauhan', 'Breakfast Team Member', 'restaurant', 'Bronze'),
+    ('13163', 'Ellie Bessant', 'Bar Team Member', 'bar', 'Silver'), ('13164', 'Sarah Odell', 'Bar Team Member', 'bar', 'Silver'),
+    ('13113', 'David Damms-Ingle', 'Head Chef', 'kitchen', 'Kitchen'), ('13143', 'Stylianos Panouchos', 'Sous Chef', 'kitchen', 'Kitchen'),
+    ('12803', 'Devendra Subedi', 'Junior Sous Chef', 'kitchen', 'Kitchen'), ('13119', 'Ashleigh Weston', 'Chef de Partie', 'kitchen', 'Kitchen'),
+    ('12906', 'David Marshall', 'Kitchen Porter', 'kitchen', 'Kitchen'), ('12949', 'Nathan Field', 'Kitchen Porter', 'kitchen', 'Kitchen'),
+    ('13121', 'Noah Morgan-Fisher', 'Kitchen Porter', 'kitchen', 'Kitchen'), ('13162', 'Adam Saillogest', 'Kitchen Porter', 'kitchen', 'Kitchen'),
 ]
 data = dict(version='2026-11-29 (menus 2026 pack)', intro=INTRO, sections=SECTIONS, dishes=DISHES, drinks=DRINKS, quiz=QUIZ,
             allergenTest=ALLERGEN_TEST, trainers=TRAINERS,
-            team=[dict(code=c, name=n, role=r, target=t) for c, n, r, t in TEAM])
+            team=[dict(code=c, name=n, role=r, dept=d, target=t) for c, n, r, d, t in TEAM])
 out = '/* The Clarendon F&B Training Academy — content built from the training manual (Claude Doc), ' + data['version'] + '.\n   Rebuild with build.py when the manual changes. */\nwindow.FB_CONTENT=' + json.dumps(data, ensure_ascii=False) + ';\n'
 open(sys.argv[1], 'w', encoding='utf-8').write(out)
 print(len(SECTIONS), 'sections', len(DISHES), 'dishes', len(DRINKS), 'drinks', len(out), 'bytes')
