@@ -1,0 +1,7 @@
+// F&B Training Academy (brandon.hospro.co.uk/fb/) — training progress, one document per employee number.
+// Paste above the final catch-all  match /{document=**}  in Firestore → Rules, then Publish.
+    match /fb_training/{code} {
+      allow read: if true;
+      allow create, update: if request.resource.data.size() <= 30;
+      allow delete: if isStaff();
+    }

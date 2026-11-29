@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QR codes · The Clarendon F&amp;B Training Academy</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="fb-icon-192.png">
+<link rel="stylesheet" href="fb.css">
+<style>
+  .sheet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  @media(max-width:760px){.sheet{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .qc{background:#fff;border:1px solid var(--line);border-top:6px solid var(--navy);border-radius:12px;padding:14px 12px 12px;text-align:center;break-inside:avoid;page-break-inside:avoid}
+  .qc.menu{border-top-color:var(--gold)}
+  .qc .brandline{font-family:var(--display);letter-spacing:.14em;color:var(--navy);font-size:13px}
+  .qc .mn{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-dk);margin-top:6px}
+  .qc h3{font-family:var(--sans);font-weight:700;font-size:15px;line-height:1.25;margin:4px 0 8px;min-height:38px;display:flex;align-items:center;justify-content:center}
+  .qc svg{width:100%;max-width:150px;height:auto;display:block;margin:0 auto}
+  .qc .scan{font-size:12px;color:var(--ink2);margin-top:6px}
+  .qc .where{font-size:11px;color:var(--ink2);border-top:1px dashed var(--line);margin-top:8px;padding-top:6px}
+  .poster{background:var(--navy);color:#fff;border-radius:16px;padding:30px;text-align:center;margin-bottom:18px;break-after:page;page-break-after:always}
+  .poster img{height:64px}
+  .poster h1{font-size:44px;margin:10px 0 4px;color:#fff}
+  .poster .sub{color:var(--gold-lt);letter-spacing:.2em;text-transform:uppercase;font-size:13px}
+  .poster .qrbox{background:#fff;border-radius:14px;padding:16px;display:inline-block;margin:20px 0 10px}
+  .poster .qrbox svg{width:240px;height:240px;display:block}
+  .poster p{color:#dfe5ea;max-width:460px;margin:8px auto 0}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+  @page{size:A4;margin:12mm}
+  @media print{.controls,.top,.crumbs{display:none!important}.wrap{padding:0;max-width:none}.sheet{grid-template-columns:repeat(3,1fr);gap:8mm}.poster{-webkit-print-color-adjust:exact;print-color-adjust:exact}.qc{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in"><a class="brand" href="./#/"><img src="../bh-logo.svg" alt="Brandon Hall Hotel and Spa"><span><b>THE CLARENDON</b><small>F&amp;B Training Academy</small></span></a></div></header>
+<main class="wrap">
+  <div class="crumbs"><a href="./#/">Academy</a> › QR codes</div>
+  <div class="controls">
+    <h1 style="color:var(--navy);font-size:32px;margin-right:auto">QR codes for training</h1>
+    <label class="small"><input type="checkbox" id="showPoster" checked> Include the main poster</label>
+    <button class="btn btn-gold" onclick="print()">Print (A4)</button>
+  </div>
+  <p class="muted">Print on card or sticker paper and place each code at the station shown. Staff scan it, sign in with their HosTIME number and PIN, and go straight to that module.</p>
+  <section class="poster" id="poster">
+    <img src="../bh-logo.svg" alt="">
+    <div class="sub" style="margin-top:10px">Brandon Hall Hotel and Spa</div>
+    <h1>The Clarendon Training Academy</h1>
+    <div class="qrbox" id="mainqr"></div>
+    <div style="font-family:var(--display);font-size:22px">Scan to start your F&amp;B training</div>
+    <p>15 service modules, our menus, flashcards and tests. Sign in with your HosTIME employee number and PIN.</p>
+    <p class="small" id="mainurl" style="color:var(--gold-lt)"></p>
+  </section>
+  <div class="sheet" id="sheet"></div>
+</main>
+<script src="qrcode.js"></script>
+<script src="fb-content.js"></script>
+<script>
+(function(){
+  var BASE = location.origin + location.pathname.replace(/qr\.html$/, '');
+  if (/^file:|localhost|127\.0\.0\.1/.test(location.href)) BASE = 'https://brandon.hospro.co.uk/fb/';
+  var WHERE = { m1:'Staff room', m2:'Kitchen pass', m3:'Restaurant side station', m4:'Restaurant entrance', m5:'Restaurant till (Terminal 2)', m6:'Kitchen pass',
+    m7:'Bar', m8:'Wine fridge', m9:'Breakfast buffet', m10:'Afternoon tea station', m11:'Clarendon Club tablet', m12:'Staff room',
+    m13:'Bar till (Terminal 1)', m14:'Function room', m15:"F&B Manager's office", food:'Kitchen pass', drinks:'Back bar', festive:'Function room' };
+  function svg(text, size) {
+    var q = qrcode(0, 'M'); q.addData(text); q.make();
+    var n = q.getModuleCount(), m = 2, s = n + m * 2, d = '';
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + (c + m) + ' ' + (r + m) + 'h1v1h-1z';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + s + ' ' + s + '" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="' + s + '" height="' + s + '" fill="#fff"/><path d="' + d + '" fill="#1d2a36"/></svg>';
+  }
+  function esc(s){ return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];}); }
+  document.getElementById('mainqr').innerHTML = svg(BASE);
+  document.getElementById('mainurl').textContent = BASE.replace(/^https?:\/\//, '');
+  var cards = window.FB_CONTENT.sections.map(function (s) {
+    var url = BASE + '#/m/' + s.id;
+    return '<div class="qc ' + (s.kind === 'menu' ? 'menu' : '') + '"><div class="brandline">THE CLARENDON</div><div class="mn">' + (s.kind === 'menu' ? 'Menu ' + esc(s.num) : 'Module ' + esc(s.num)) + '</div><h3>' + esc(s.title) + '</h3>' + svg(url) +
+      '<div class="scan">Scan to train</div><div class="where">Place at: ' + esc(WHERE[s.id] || '') + '</div></div>';
+  });
+  cards.push('<div class="qc menu"><div class="brandline">THE CLARENDON</div><div class="mn">Practice</div><h3>Menu flashcards</h3>' + svg(BASE + '#/cards') + '<div class="scan">Scan to learn the menus</div><div class="where">Place at: Staff room</div></div>');
+  cards.push('<div class="qc" style="border-top-color:#a8332a"><div class="brandline">THE CLARENDON</div><div class="mn">Test</div><h3>Allergen test</h3>' + svg(BASE + '#/test/allergen') + '<div class="scan">Pass mark 100%</div><div class="where">Place at: Kitchen pass</div></div>');
+  cards.push('<div class="qc menu"><div class="brandline">THE CLARENDON</div><div class="mn">Test</div><h3>Menu test</h3>' + svg(BASE + '#/test/menu') + '<div class="scan">Pass mark 80%</div><div class="where">Place at: Staff room</div></div>');
+  cards.push('<div class="qc menu"><div class="brandline">THE CLARENDON</div><div class="mn">Menus</div><h3>Printed menus 2026</h3>' + svg(BASE + 'menus/brandon-hall-menus-2026.pdf') + '<div class="scan">Scan to see the menus</div><div class="where">Place at: Staff room</div></div>');
+  document.getElementById('sheet').innerHTML = cards.join('');
+  document.getElementById('showPoster').onchange = function () { document.getElementById('poster').classList.toggle('hidden', !this.checked); };
+})();
+</script>
+</body>
+</html>
