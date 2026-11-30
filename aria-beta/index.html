@@ -240,6 +240,71 @@ body.talking #recbar .vlbl::after{content:' · say "thanks ARIA" to finish'}
 .rtabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:6px}
 .rtabs button{all:unset;cursor:pointer;padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--mute);white-space:nowrap}
 .rtabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+
+/* ---------- v16 home: welcome, snapshot, role dashboard, onboarding ---------- */
+#top{display:flex}
+#top .back{display:none;font-size:26px;line-height:1}
+body.inchat #top .back{display:grid}
+body.inchat #top .menu{display:none}
+#top .ttl{font-size:14px;color:var(--mute);margin-left:4px}
+@media (min-width:861px){#top .menu{display:none}#top img{display:none}}
+#welcome{align-items:stretch;text-align:left;padding-top:2vh;gap:2px;max-width:900px;margin:0 auto;width:100%}
+.hello .hi{color:var(--mute);font-size:15px}
+.hello h1{font-size:clamp(28px,6vw,40px);line-height:1.1;margin:4px 0 4px;font-weight:700;letter-spacing:-.01em}
+.hello h1 .gr{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hello .sub{margin:0 0 14px;font-size:14px}
+.snap{border-radius:22px;padding:16px;background:radial-gradient(120% 140% at 0% 0%,rgba(91,140,255,.22),transparent 55%),radial-gradient(120% 140% at 100% 100%,rgba(199,125,255,.18),transparent 55%),var(--card);border:1px solid #2c3346;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+.snap .sh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.snap .sh b{font-size:15px}.snap .sh small{color:var(--mute);font-size:12px}
+.snap .blk{cursor:pointer;padding:10px 0;border-top:1px solid rgba(255,255,255,.06)}
+.snap .blk:first-of-type{border-top:0;padding-top:0}
+.snap .bl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:6px;display:flex;justify-content:space-between}
+.snap .row4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.snap .m b{display:block;white-space:nowrap;font-size:clamp(15px,4.1vw,22px);font-weight:700;letter-spacing:-.01em}
+.snap .m span{font-size:11.5px;color:var(--mute);white-space:nowrap}
+.snap .bar{height:6px;border-radius:4px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
+.snap .bar i{display:block;height:100%;background:var(--grad);border-radius:4px}
+.snap .delta.up{color:var(--ok)}.snap .delta.down{color:#ff7b7f}
+.snap .err{color:var(--mute);font-size:13px}
+.sech{display:flex;align-items:center;justify-content:space-between;margin:20px 2px 10px;font-weight:600;font-size:15px}
+.rolechip{all:unset;cursor:pointer;font-size:12.5px;padding:6px 11px;border-radius:999px;border:1px solid #33405f;background:rgba(109,139,255,.12);color:#cfd8ff;white-space:nowrap}
+.rolechip.sm{padding:4px 9px;font-size:12px}
+.dgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:700px){.dgrid{grid-template-columns:repeat(4,1fr)}}
+.dcard{cursor:pointer;border-radius:18px;padding:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px;min-height:108px;text-align:left}
+.dcard:hover{border-color:#3a4566}
+.dcard .dt{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--mute)}
+.dcard .dt .di{font-size:15px}
+.dcard .dv{font-size:21px;font-weight:700;letter-spacing:-.01em;line-height:1.1}
+.dcard .ds{font-size:12px;color:var(--mute);line-height:1.35}
+.dcard .dk{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:#c8cede}
+.dcard .dk em{font-style:normal;color:var(--mute)}
+.dcard.na .dv{font-size:14px;font-weight:500;color:var(--mute)}
+.dcard.sk{background:linear-gradient(90deg,var(--card),var(--card2),var(--card));background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+.sugg{display:flex;flex-direction:column;gap:8px}
+.sugg button{all:unset;cursor:pointer;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:14px;display:flex;justify-content:space-between;gap:10px}
+.sugg button::after{content:'↗';color:var(--mute)}
+.caps{display:grid;grid-template-columns:1fr;gap:8px;margin-top:16px}
+@media (min-width:700px){.caps{grid-template-columns:1fr 1fr}}
+.cap{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,rgba(91,140,255,.10),rgba(199,125,255,.08));border:1px solid #2c3346}
+.cap .ci{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.06);font-size:19px;flex:none}
+.cap b{display:block;font-size:14px}.cap small{color:var(--mute);font-size:12.5px}
+.cap .arr{margin-left:auto;color:var(--mute)}
+/* onboarding */
+.onb{max-width:460px;width:100%;text-align:center;padding:26px 22px}
+.onb .mas{width:92px;filter:drop-shadow(0 12px 34px rgba(91,140,255,.45));margin:4px auto 10px;display:block}
+.onb h2{font-size:24px;margin:6px 0 6px}.onb p{color:var(--mute);margin:0 0 16px;font-size:14.5px}
+.onb .dots{display:flex;gap:6px;justify-content:center;margin:0 0 14px}.onb .dots i{width:7px;height:7px;border-radius:4px;background:#39415a}.onb .dots i.on{width:22px;background:var(--acc)}
+.onb .roles{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;margin-bottom:14px}
+.onb .roles button{all:unset;cursor:pointer;padding:11px;border-radius:14px;border:1px solid var(--line);background:var(--card2);display:flex;flex-direction:column;gap:3px}
+.onb .roles button.on{border-color:var(--acc);background:rgba(109,139,255,.16)}
+.onb .roles b{font-size:14px}.onb .roles small{font-size:11.5px;color:var(--mute);line-height:1.3}
+.onb .foc{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-bottom:16px}
+.onb .foc button{all:unset;cursor:pointer;padding:7px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--mute)}
+.onb .foc button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.onb .go{width:100%;padding:13px;border-radius:14px;border:0;background:var(--grad);color:#fff;font-weight:600;font-size:15px;cursor:pointer}
+.onb .skip{all:unset;cursor:pointer;color:var(--mute);font-size:13px;margin-top:10px;display:inline-block}
 </style>
 </head>
 <body>
@@ -278,15 +343,26 @@ body.talking #recbar .vlbl::after{content:' · say "thanks ARIA" to finish'}
   <div id="scrim" data-k="closeSide"></div>
   <input type="file" id="availFile" accept=".xlsx,.xls" multiple hidden>
   <main>
-    <div id="top"><button class="iconbtn" data-k="openSide" aria-label="Open menu">☰</button><img src="../aria/icons/aria-logo.svg" alt="ARIA"><span style="flex:1"></span><button class="iconbtn" data-k="new" aria-label="New chat">＋</button></div>
+    <div id="top"><button class="iconbtn back" data-k="tabHome" aria-label="Back to home">‹</button><button class="iconbtn menu" data-k="openSide" aria-label="Open menu">☰</button><img src="../aria/icons/aria-logo.svg" alt="ARIA"><span class="ttl" id="topTitle"></span><span style="flex:1"></span><button class="rolechip sm" data-k="roleSwitch" id="roleChipTop" hidden>🧭 GM</button><button class="iconbtn" data-k="new" aria-label="New chat">＋</button></div>
     <div id="scroll"><div class="wrap">
       <section id="welcome">
-        <img class="mascot" src="../aria/icons/mascot.png" alt="">
-        <img class="wm" src="../aria/icons/aria-logo.svg" alt="ARIA">
-        <h1 id="greet">Ask anything about your hotel</h1>
-        <p class="sub">Brandon Hall Hotel &amp; Spa · live from Guestline, HosHOUSE, HosFIX and the rest of HosPRO</p>
-        <div class="tiles" id="tiles"></div>
-        <div class="chips" style="justify-content:center;margin-top:14px"><button data-k="talk">🎙️ Talk to ARIA</button><button data-k="brief">☀️ Brief me</button><button data-k="compset">🏨 Check my comp set</button><button data-ask="What did we sell yesterday?">What did we sell yesterday?</button><button data-ask="How many breakfasts tomorrow?">Breakfasts tomorrow</button><button data-ask="What did we pick up today?">Pickup today</button><button data-ask="What should I change on our rates today? Give me the Guestline action list for the next 14 nights.">💷 Rate moves today</button><button data-ask="Which group blocks are coming up to the 30-day release?">Blocks to release</button><button data-ask="How many rooms do housekeeping have to clean tomorrow?">Rooms to clean tomorrow</button></div>
+        <div class="hello">
+          <div class="hi" id="greet">Good evening</div>
+          <h1>Welcome to <span class="gr">ARIA</span></h1>
+          <p class="sub" id="roleLine">Your hotel's AI general manager · Brandon Hall Hotel &amp; Spa</p>
+        </div>
+        <div id="snap" class="snap"></div>
+        <div class="sech"><span id="dashTitle">Your dashboard</span><button class="rolechip" data-k="roleSwitch" id="roleChip" hidden>🧭 General Manager ▾</button></div>
+        <div id="dash" class="dgrid"></div>
+        <div class="sech"><span>Ask me anything</span></div>
+        <div id="sugg" class="sugg"></div>
+        <div class="caps">
+          <button class="cap" data-k="talk"><span class="ci">🎙️</span><span><b>Talk to me</b><small>Hands-free: ask out loud and I answer out loud</small></span><span class="arr">↗</span></button>
+          <button class="cap" data-k="tabReports"><span class="ci">📊</span><span><b>Every report in one tap</b><small>Daily, revenue, F&amp;B, operations, sales</small></span><span class="arr">↗</span></button>
+          <button class="cap" data-ask="Room 124, the shower is leaking, log it to maintenance"><span class="ci">⚡</span><span><b>I act for you</b><small>Log jobs, priority cleans, quotes, enquiries, follow-ups</small></span><span class="arr">↗</span></button>
+          <button class="cap" data-ask="Create a social post for our Christmas Day lunch"><span class="ci">🎨</span><span><b>I create</b><small>Posts, flyers, menus, brochures, newsletters, Canva</small></span><span class="arr">↗</span></button>
+        </div>
+        <div id="tiles" hidden></div>
         <div class="status" id="status"></div>
       </section>
       <section id="chat" aria-live="polite"></section>
@@ -319,6 +395,8 @@ body.talking #recbar .vlbl::after{content:' · say "thanks ARIA" to finish'}
   </main>
 </div>
 
+
+<div class="ov" id="onbOv"><div class="dlg onb" id="onb"></div></div>
 <div class="ov" id="signinOv"><form class="dlg" id="signin" autocomplete="on">
   <img src="../aria/icons/aria-logo.svg" alt="ARIA" style="height:30px;margin-bottom:10px">
   <h2>Sign in</h2><p>Use your ARIA or HosBUSINESS name and password.</p>
@@ -401,6 +479,7 @@ async function afterSignIn() {
   paintSide(); greet(); status();
   try { const [p, r] = await Promise.all([api({ action: 'prefs' }), api({ action: 'reports' })]); prefs = { favs: p.favs || [], daily: p.daily || [], reports: r.mine || p.reports || [] }; templates = r.templates || templates; sections = r.sections || []; } catch (e) {}
   paintSide(); paintTiles(); render();
+  loadDash((localProfile() || {}).role);
   syncDevice();
 }
 /* HosPRO keeps some screens (rota drafts, suppliers, corporate accounts, stock…) only in this browser. ARIA runs on the same
@@ -438,7 +517,7 @@ function paintTiles() {
   const mine = prefs.reports.map(r => ({ id: r.id, name: r.name, blurb: (r.sections || []).length + ' sections' + ((r.questions || []).length ? ' · ' + r.questions.length + ' questions' : ''), mine: true }));
   $('tiles').innerHTML = templates.concat(mine).map(t => '<div class="tile"><div class="tr"><span class="em">' + (t.mine ? '✦' : (ICONS[t.id] || '📄')) + '</span>' + (LIVE ? '<button class="edit" data-edit="' + esc(t.id) + '">Customise</button>' : '') + '</div><button data-run="' + esc(t.id) + '" style="all:unset;cursor:pointer;display:flex;flex-direction:column;gap:3px"><b>' + esc(t.name) + '</b><span>' + esc(t.blurb || '') + '</span></button></div>').join('');
 }
-function greet() { const h = new Date().getHours(), n = (me().name || '').split(' ')[0]; $('greet').textContent = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (n && LIVE && getToken() ? ', ' + n : '') + '. What would you like to know?'; }
+function greet() { const h = new Date().getHours(), n = (me().name || '').split(' ')[0]; $('greet').textContent = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (n && LIVE && getToken() ? ', ' + n : ''); }
 function status() {
   const el = $('status');
   if (LIVE) el.innerHTML = getToken() ? '<span class="dot"></span> Connected · Guestline (03:45 close, bookings every 2 hours), HosHOUSE, HosFIX, HosTIME, HosDESK' : '<span class="dot off"></span> Sign in to connect';
@@ -530,7 +609,7 @@ function setBusy() { $('send').disabled = busy || !$('q').value.trim(); $('mic')
 const bq = q => String(q || '');
 const isFav = q => prefs.favs.some(f => f.q === bq(q)), isDaily = q => prefs.daily.some(f => f.q === bq(q));
 function render(scroll) {
-  $('welcome').style.display = thread.length ? 'none' : 'flex';
+  $('welcome').style.display = thread.length ? 'none' : 'flex'; document.body.classList.toggle('inchat', !!thread.length); if ($('topTitle')) $('topTitle').textContent = thread.length ? 'Chat' : '';
   $('chat').innerHTML = thread.map(r => {
     const user = '<div class="msg user"><div class="bubble">' + esc(r.q) + '</div></div>';
     let b;
@@ -722,6 +801,83 @@ function vnMeter(stream) {
 }
 function vnStop() { cancelAnimationFrame(vnRaf); try { vnCtx && vnCtx.close(); } catch (e) {} vnCtx = null; }
 
+
+/* ---------- v16: home dashboard, roles, onboarding ---------- */
+const ROLE_LIST = [['gm', 'General Manager', '🧭', 'The whole hotel'], ['revenue', 'Revenue', '💷', 'Pickup, rates, rivals'], ['front_office', 'Front Office', '🛎️', 'Arrivals, availability'], ['housekeeping', 'Housekeeping', '🛏️', 'Rooms to clean, issues'], ['fb', 'Food & Beverage', '🍽️', 'Sales, covers, menu'], ['sales', 'Sales & Events', '🤝', 'Pipeline, quotes, events'], ['maintenance', 'Maintenance', '🔧', 'Jobs, compliance']];
+const FOCUS = { gm: ['Trading', 'Occupancy', 'Guest issues', 'Costs', 'Team', 'Events'], revenue: ['Pickup', 'Rates', 'Comp set', 'Groups', 'Forecast', 'Channels'], front_office: ['Arrivals', 'Availability', 'Upsell', 'Rota', 'Guest requests'], housekeeping: ['Rooms to clean', 'Priorities', 'Out of order', 'Rota', 'Linen'], fb: ['Last night', 'Covers', 'Breakfasts', 'Menu', 'Discounts', 'Events'], sales: ['Pipeline', 'Follow-ups', 'Weddings', 'Meetings', 'Marketing'], maintenance: ['Open jobs', 'Urgent', 'Compliance', 'Fire safety', 'Costs'] };
+let dash = null, profile = null, viewRole = null;
+function roleName(r) { const x = ROLE_LIST.find(z => z[0] === r); return x ? x[2] + ' ' + x[1] : '🧭 General Manager'; }
+function localProfile() { try { return JSON.parse(localStorage.getItem('aria_profile') || 'null'); } catch (e) { return null; } }
+function setLocalProfile(p) { try { localStorage.setItem('aria_profile', JSON.stringify(p)); } catch (e) {} }
+const SAMPLE_DASH = { roleName: 'General Manager', role: 'gm', canSwitch: true, snapshot: { forDate: '2026-11-28', lastNight: { revenue: 14250, sameDayLastWeek: 12900, show: [{ label: 'Revenue', value: '£14,250' }, { label: 'Occupancy', value: '80.7%' }, { label: 'ADR', value: '£84.78' }, { label: 'F&B', value: '£4,100' }] }, monthToDate: { show: [{ label: 'Revenue', value: '£389,000' }, { label: 'Occupancy', value: '71.2%' }, { label: 'ADR', value: '£82.10' }, { label: 'RevPAR', value: '£58.45' }] }, monthEnd: { forecast: 421000, actual: 389000 }, onBooks: { show: [{ label: 'Rooms', value: '512' }, { label: 'Occupancy', value: '64.2%' }, { label: 'Revenue', value: '£45,261' }, { label: 'ADR', value: '£88.40' }] } },
+  widgets: [{ id: 'books7', title: 'Next 7 nights', icon: '📅', ask: 'Show me the next 7 nights on the books.', items: [{ label: 'Rooms', value: '512' }, { label: 'Occ', value: '64%' }] }, { id: 'fbLast', title: 'F&B last night', icon: '🍽️', ask: 'What were our food and drink sales last night?', items: [{ label: 'F&B', value: '£4,100', sub: '+8% on a usual Saturday' }] }, { id: 'pickup', title: 'Pickup since yesterday', icon: '📈', ask: 'What did we pick up today?', items: [{ label: 'Rooms', value: '+23' }, { label: 'Next 30 days', value: '+19' }] }, { id: 'maint', title: 'Maintenance', icon: '🔧', ask: 'Which maintenance jobs are open, urgent ones first?', items: [{ label: 'Open', value: '14' }, { label: 'Urgent', value: '2' }] }, { id: 'pipeline', title: 'Sales, next 30 days', icon: '🤝', ask: 'Show me the sales pipeline.', items: [{ label: 'Enquiries', value: '9' }, { label: 'Value', value: '£48,200' }] }, { id: 'rotaToday', title: 'On duty today', icon: '👥', ask: 'Who is working today?', items: [{ label: 'On duty', value: '31' }] }, { id: 'rates', title: 'Rates, next 14 nights', icon: '💷', ask: 'What should I change on our rates today?', items: [{ label: 'ARIA suggests', value: '6 changes' }] }, { id: 'events', title: 'Local events', icon: '🎟️', ask: "What's on locally?", items: [{ label: 'Events', value: '7' }, { label: 'Big ones', value: 'Sat match' }] }],
+  suggestions: ['Brief me for today', 'What should I worry about this week?', 'How did we do yesterday against the usual?', 'Give me a TRevPAR summary for last week with insights'] };
+function dayLbl(d) { if (!d) return ''; const t = new Date(d + 'T12:00:00Z'); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][t.getUTCDay()] + ' ' + t.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][t.getUTCMonth()]; }
+function m4(arr) { return '<div class="row4">' + (arr || []).slice(0, 4).map(x => '<div class="m"><b>' + esc(x.value) + '</b><span>' + esc(x.label) + '</span></div>').join('') + '</div>'; }
+function paintSnap(d) {
+  const s = (d && d.snapshot) || {}, el = $('snap');
+  if (!d) { el.innerHTML = '<div class="sh"><b>Today\'s business</b><small>loading…</small></div><div class="dcard sk" style="min-height:150px"></div>'; return; }
+  let h = '<div class="sh"><b>Today\'s business</b><small>' + (s.forDate ? 'End of Day ' + esc(dayLbl(s.forDate)) : '') + '</small></div>';
+  if (s.lastNight) {
+    const dl = s.lastNight.sameDayLastWeek && s.lastNight.revenue ? Math.round((s.lastNight.revenue - s.lastNight.sameDayLastWeek) / s.lastNight.sameDayLastWeek * 100) : null;
+    h += '<div class="blk" data-ask="How did we do last night? Give me the Manager\'s Flash for yesterday."><div class="bl"><span>Last night</span>' + (dl == null ? '' : '<span class="delta ' + (dl >= 0 ? 'up' : 'down') + '">' + (dl >= 0 ? '▲ ' : '▼ ') + Math.abs(dl) + '% vs last week</span>') + '</div>' + m4(s.lastNight.show) + '</div>';
+  }
+  if (s.monthToDate) {
+    const me = s.monthEnd || {}, p = me.forecast && me.actual ? Math.min(100, Math.round(me.actual / me.forecast * 100)) : null;
+    h += '<div class="blk" data-ask="Give me month to date against the month-end forecast and what drove it."><div class="bl"><span>Month to date</span>' + (me.forecast ? '<span>Month end ' + esc('£' + Math.round(me.forecast).toLocaleString('en-GB')) + '</span>' : '') + '</div>' + m4(s.monthToDate.show) + (p != null ? '<div class="bar"><i style="width:' + p + '%"></i></div>' : '') + '</div>';
+  }
+  if (s.onBooks && (s.onBooks.show || []).length) h += '<div class="blk" data-ask="Show me the next 7 nights on the books."><div class="bl"><span>On the books · next 7 nights</span></div>' + m4(s.onBooks.show) + '</div>';
+  if (!s.lastNight && !s.onBooks) h += '<p class="err">The End of Day figures are not available just now' + (s.flashError ? ' (' + esc(s.flashError) + ')' : '') + '. Ask me and I will check another way.</p>';
+  el.innerHTML = h;
+}
+function paintDash(d) {
+  if (!d) { $('dash').innerHTML = '<div class="dcard sk"></div>'.repeat(4); return; }
+  $('dash').innerHTML = (d.widgets || []).map(w => {
+    if (w.error) return '<div class="dcard na" data-ask="' + esc(w.ask) + '"><div class="dt"><span class="di">' + esc(w.icon) + '</span>' + esc(w.title) + '</div><div class="dv">Ask me</div><div class="ds">' + esc(/Availability|copy/.test(w.error) ? 'Needs today\'s Availability file' : 'Tap and I\'ll look it up') + '</div></div>';
+    const it = w.items || [], a = it[0] || {};
+    return '<div class="dcard" data-ask="' + esc(w.ask) + '"><div class="dt"><span class="di">' + esc(w.icon) + '</span>' + esc(w.title) + '</div><div class="dv">' + esc(a.value) + '</div><div class="ds">' + esc(a.label) + (a.sub ? ' · ' + esc(a.sub) : '') + '</div>' + (it.length > 1 ? '<div class="dk">' + it.slice(1, 3).map(x => '<span><em>' + esc(x.label) + '</em> ' + esc(x.value) + '</span>').join('') + '</div>' : '') + '</div>';
+  }).join('');
+  $('sugg').innerHTML = (d.suggestions || []).map(q => '<button data-ask="' + esc(q) + '">' + esc(q) + '</button>').join('');
+  const r = d.role || viewRole || 'gm', can = d.canSwitch || !LIVE;
+  $('dashTitle').textContent = 'Your dashboard';
+  $('roleChip').hidden = !can; $('roleChipTop').hidden = !can; $('roleChip').textContent = roleName(r) + ' ▾'; $('roleChipTop').textContent = roleName(r).split(' ')[0] + ' ' + ({ gm: 'GM', revenue: 'Revenue', front_office: 'Front desk', housekeeping: 'Housekeeping', fb: 'F&B', sales: 'Sales', maintenance: 'Maintenance' }[r] || 'GM');
+  $('roleLine').textContent = (can ? 'Viewing as ' + (d.roleName || 'General Manager') + ' · ' : '') + 'Brandon Hall Hotel & Spa';
+}
+async function loadDash(role, refresh) {
+  viewRole = role || viewRole;
+  if (!LIVE) { const d = Object.assign({}, SAMPLE_DASH, viewRole ? { role: viewRole, roleName: (ROLE_LIST.find(z => z[0] === viewRole) || [])[1] } : {}); dash = d; paintSnap(d); paintDash(d); return; }
+  if (!getToken()) return;
+  paintSnap(dash); paintDash(dash);
+  try { const d = await api({ action: 'dashboard', role: viewRole || undefined, refresh: !!refresh }); dash = d; profile = d.profile || profile; paintSnap(d); paintDash(d); if (!d.profile && !localProfile()) openOnboarding(); }
+  catch (e) { $('snap').innerHTML = '<div class="sh"><b>Today\'s business</b></div><p class="err">' + esc(e.message) + '</p>'; $('dash').innerHTML = ''; }
+}
+/* onboarding: welcome, role, what matters → custom dashboard */
+let onbStep = 0, onbRole = 'gm', onbFocus = [];
+function openOnboarding(step) {
+  onbStep = step || 0; const dots = n => '<div class="dots">' + [0, 1, 2].map(i => '<i class="' + (i === n ? 'on' : '') + '"></i>').join('') + '</div>';
+  let h;
+  if (onbStep === 0) h = '<img class="mas" src="../aria/icons/mascot.png" alt="">' + dots(0) + '<h2>Meet ARIA</h2><p>Your hotel\'s AI general manager. I can see everything in HosPRO and Guestline: trading, rooms, F&amp;B, the rota, maintenance and sales. Ask me anything, out loud or typed, and I can act for you.</p><button class="go" data-onb="next">Get started</button>';
+  else if (onbStep === 1) h = dots(1) + '<h2>What\'s your role?</h2><p>I\'ll build your dashboard around it. You can change it any time.</p><div class="roles">' + ROLE_LIST.map(r => '<button data-onbrole="' + r[0] + '" class="' + (r[0] === onbRole ? 'on' : '') + '"><b>' + r[2] + ' ' + esc(r[1]) + '</b><small>' + esc(r[3]) + '</small></button>').join('') + '</div><button class="go" data-onb="next">Continue</button>';
+  else h = dots(2) + '<h2>What matters most?</h2><p>Pick a few and I\'ll put them first.</p><div class="foc">' + (FOCUS[onbRole] || []).map(f => '<button data-onbfoc="' + esc(f) + '" class="' + (onbFocus.includes(f) ? 'on' : '') + '">' + esc(f) + '</button>').join('') + '</div><button class="go" data-onb="done">Build my dashboard</button>';
+  $('onb').innerHTML = h + (onbStep < 2 ? '<div><button class="skip" data-onb="skip">Skip for now</button></div>' : '');
+  $('onbOv').style.display = 'flex';
+}
+async function finishOnboarding() {
+  const p = { role: onbRole, focus: onbFocus, name: (me().name || '') };
+  setLocalProfile(p); profile = p; $('onbOv').style.display = 'none';
+  if (LIVE && getToken()) { try { await api({ action: 'profile', save: p }); } catch (e) {} }
+  loadDash(onbRole, true);
+}
+function openRoleSwitch() {
+  $('sheetBody').innerHTML = '<div class="rhub"><h2>View as</h2><p>See the dashboard each head of department gets. Your own view stays ' + esc(roleName((profile && profile.role) || 'gm')) + '.</p><div class="rgrid">' + ROLE_LIST.map(r => '<div class="rcard" data-viewrole="' + r[0] + '" role="button"><span class="ri">' + r[2] + '</span><b>' + esc(r[1]) + '</b><small>' + esc(r[3]) + '</small></div>').join('') + '</div><div class="rgrp">My profile</div><div class="rgrid"><div class="rcard" data-viewrole="@setup" role="button"><span class="ri">⚙️</span><b>Change my role</b><small>Re-run the set-up</small></div></div></div>';
+  $('sheetOv').style.display = 'flex';
+}
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-onb]'); if (o) { const a = o.dataset.onb; if (a === 'next') openOnboarding(onbStep + 1); else if (a === 'done') finishOnboarding(); else { $('onbOv').style.display = 'none'; setLocalProfile({ role: 'gm', focus: [], skipped: true }); } return; }
+  const r = e.target.closest('[data-onbrole]'); if (r) { onbRole = r.dataset.onbrole; onbFocus = []; openOnboarding(1); return; }
+  const f = e.target.closest('[data-onbfoc]'); if (f) { const v = f.dataset.onbfoc; onbFocus = onbFocus.includes(v) ? onbFocus.filter(x => x !== v) : onbFocus.concat(v); openOnboarding(2); return; }
+  const v = e.target.closest('[data-viewrole]'); if (v) { e.stopPropagation(); closeOv(); if (v.dataset.viewrole === '@setup') return openOnboarding(1); loadDash(v.dataset.viewrole); return; }
+}, true);
 /* ---------- v15: bottom tabs, Reports hub, Saved ---------- */
 const HUB = [
   ['Daily', [['☀️', 'Brief me', 'Spoken morning summary', '@brief'], ['📋', 'Manager\'s Flash', 'Yesterday, week, month, year to date', 'Give me the Manager\'s Flash for yesterday with month-to-date and the month-end forecast.'], ['📈', 'Pickup today', 'Rooms picked up since yesterday', 'What did we pick up today?'], ['🍽️', 'F&B last night', 'Outlets, best sellers, discounts', 'What were our food and drink sales last night, what did well and how many discounts did we give?']]],
@@ -950,7 +1106,8 @@ document.addEventListener('click', e => {
   if (k === 'tabMic') { unlockAudio(); return toggleMic(); }
   if (k === 'tabReports') { closeSide(); return openReports(); }
   if (k === 'tabSaved') return openSaved();
-  if (k === 'tabHome') { closeOv(); setTab('tbHome'); return newChat(); }
+  if (k === 'tabHome') { closeOv(); setTab('tbHome'); newChat(); $('scroll').scrollTop = 0; return loadDash(); }
+  if (k === 'roleSwitch') return openRoleSwitch();
   if (k === 'canva') return connectCanva();
   if (k === 'talk') return startTalk();
   if (k === 'brief') return briefMe();
@@ -1049,7 +1206,8 @@ if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !navigator.standalone) $('i
 if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => { if (/aria-beta/.test(r.scope)) r.unregister(); })).catch(() => {});
 
 (async () => {
-  paintSide(); paintTiles(); greet(); status(); render();
+  paintSide(); paintTiles(); greet(); status(); render(); paintSnap(null); paintDash(null);
+  if (!LIVE) { loadDash(); if (!localProfile()) openOnboarding(); }
   if (LIVE) {
     if (getToken()) { await afterSignIn(); const qs = new URLSearchParams(location.search); if (qs.get('report')) runReport(qs.get('report')); else if (qs.get('voice')) setTimeout(toggleMic, 300); }
     else needSignIn();
