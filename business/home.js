@@ -2808,8 +2808,10 @@
     }).catch(function () { window.AF_PDF_AVAILABLE = {}; });
   }
 
-  /* v39.41 — delegated click handler on body for .v13-af-pdf-link anchors.
-     Hits glAFPdfGet, opens the signed URL in a new tab. One listener, binds once. */
+  /* v39.42 — delegated click handler for .v13-af-pdf-link anchors.
+     glAFPdfGet (v8.5.38) STREAMS the PDF bytes instead of returning a signed
+     URL, so we fetch as a Blob with Bearer auth then open it via a blob: URL.
+     Avoids Firebase Storage signed-URL IAM entirely. */
   var pdfLinkBound = false;
   function bindPdfLinkHandler() {
     if (pdfLinkBound) return;
@@ -2823,17 +2825,22 @@
       var tok = null;
       try { tok = localStorage.getItem('hosbusiness_gl_token') || sessionStorage.getItem('hosbusiness_gl_token'); } catch (e) {}
       if (!tok) { alert('Sign in required to open source PDF.'); return; }
-      // Open a blank tab immediately so popup blockers don't eat it, then redirect it once the signed URL lands.
+      // Open blank tab first so popup blockers don't eat it.
       var w = window.open('about:blank', '_blank');
+      if (w) { try { w.document.write('<p style="font-family:system-ui;padding:24px;color:#555">Loading Rezlynx A&amp;F PDF for ' + date + '…</p>'); } catch (e) {} }
       fetch('https://europe-west2-brandonhall-7bdef.cloudfunctions.net/glAFPdfGet?date=' + encodeURIComponent(date), {
         headers: { 'Authorization': 'Bearer ' + tok }
-      }).then(function (r) { return r.json(); }).then(function (j) {
-        if (j && j.ok && j.url) {
-          if (w) w.location.href = j.url; else window.location.href = j.url;
-        } else {
-          if (w) w.close();
-          alert('No source PDF archived for ' + date + ' yet. PDFs land each morning at 06:12 via the Gmail poller.');
+      }).then(function (r) {
+        if (!r.ok) {
+          return r.json().then(function (j) { throw new Error((j && j.error) || ('HTTP ' + r.status)); });
         }
+        return r.blob();
+      }).then(function (blob) {
+        var url = URL.createObjectURL(blob);
+        if (w) w.location.href = url;
+        else window.location.href = url;
+        // Revoke the blob after a minute to free memory
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 60000);
       }).catch(function (e) {
         if (w) w.close();
         alert('Could not open source PDF: ' + (e && e.message || e));
