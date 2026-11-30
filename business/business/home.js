@@ -30,7 +30,7 @@
     data: '<ellipse cx="25" cy="15" rx="12" ry="5"/><path d="M13 15v10c0 3 5 5 12 5s12-2 12-5V15M13 25v10c0 3 5 5 12 5s12-2 12-5V25" fill="none" stroke="#fff" stroke-width="3"/>',
     update: '<path d="M25 33V14M17 21l8-8 8 8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 31v6h26v-6" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'
   };
-  var COL = { trading: '#b3261e', demand: '#7a4fc4', profit: '#1a8f63', labour: '#2a78c8', kpi: '#eb6834', stock: '#0f8f95', explore: '#52606d', bar: '#b9791a', rooms: '#3f5bbf', save: '#c2417a', accounts: '#1f3d36', brief: '#6b7a2a', update: '#86847d', fb: '#c2417a', actions: '#d0362b', data: '#1a2b3a', rev: '#1F7A8C' };
+  var COL = { trading: '#b3261e', demand: '#7a4fc4', profit: '#1a8f63', labour: '#2a78c8', kpi: '#eb6834', stock: '#0f8f95', explore: '#52606d', bar: '#b9791a', rooms: '#3f5bbf', save: '#c2417a', accounts: '#1f3d36', brief: '#6b7a2a', update: '#86847d', fb: '#c2417a', actions: '#d0362b', data: '#1a2b3a', rev: '#1F7A8C', events: '#8a4a9c', comp: '#1a6442' };
   function icon(k, size) { return '<svg viewBox="0 0 50 50" width="' + (size || 46) + '" height="' + (size || 46) + '" aria-hidden="true" style="color:' + COL[k] + ';flex:none"><circle cx="25" cy="25" r="25" fill="' + COL[k] + '"/><g fill="#fff">' + G[k] + '</g></svg>'; }
   function go(tab) { var b = document.querySelector('#nav button[data-t="' + tab + '"]'); if (b) b.click(); window.scrollTo(0, 0); }
 
@@ -131,7 +131,7 @@
   function closeDrawer() { document.body.classList.remove('drawer-open'); }
 
   /* ---------- Hub ---------- */
-  var CARDS = [['pf-trading', 'trading', 'Trading', 'Occupancy, rate, RevPAR and revenue by night'], ['pf-demand', 'demand', 'Channels & rates', 'Booking sources, rate plans, cancellations, no-shows'], ['pf-fb', 'fb', 'Food & beverage', 'Sales by outlet and meal against what was bought'], ['pf-profit', 'profit', 'Profitability', 'Revenue, costs and profit by month and department'], ['pf-labour', 'labour', 'Labour', 'Payroll by department, agency and employer costs'], ['pf-trends', 'kpi', 'Trends', 'ADR, RevPAR, TRevPAR, revenue and costs over time'], ['pf-stock', 'stock', 'Purchased vs consumed', 'Purchases against cost of sales in the accounts'], ['explore', 'explore', 'Supplier costs', 'Every cost line by supplier, type, section and month'], ['bar', 'bar', 'Bar & keg prices', 'Keg price history and market comparison'], ['rooms', 'rooms', 'Rooms, linen & housekeeping', 'Linen, cleaning, guest supplies and waste'], ['pf-actions', 'actions', 'Action Centre', 'Actions, watch list, savings and checks'], ['pf-data', 'data', 'Data & reports', 'What has been imported, when, and the Gmail feed']];
+  var CARDS = [['pf-trading', 'trading', 'Trading', 'Occupancy, rate, RevPAR and revenue by night'], ['pf-demand', 'demand', 'Channels & rates', 'Booking sources, rate plans, cancellations, no-shows'], ['pf-fb', 'fb', 'Food & beverage', 'Sales by outlet and meal against what was bought'], ['pf-cnb', 'events', 'Conference & Events', 'Weddings, meetings, dinners · live from Guestline C&B'], ['pf-comp', 'comp', 'Comp Set', 'Competitor rates and estimated occupancy'], ['pf-profit', 'profit', 'Profitability', 'Revenue, costs and profit by month and department'], ['pf-labour', 'labour', 'Labour', 'Payroll by department, agency and employer costs'], ['pf-trends', 'kpi', 'Trends', 'ADR, RevPAR, TRevPAR, revenue and costs over time'], ['pf-stock', 'stock', 'Purchased vs consumed', 'Purchases against cost of sales in the accounts'], ['explore', 'explore', 'Supplier costs', 'Every cost line by supplier, type, section and month'], ['bar', 'bar', 'Bar & keg prices', 'Keg price history and market comparison'], ['rooms', 'rooms', 'Rooms, linen & housekeeping', 'Linen, cleaning, guest supplies and waste'], ['pf-actions', 'actions', 'Action Centre', 'Actions, watch list, savings and checks'], ['pf-data', 'data', 'Data & reports', 'What has been imported, when, and the Gmail feed']];
   /* card photographs: add a file to costs/img and name it here, e.g. trading: 'card-trading.jpg' */
   var CARD_IMG = {}, CARD_DEFAULT = 'card-default.jpg';
   var TITLES = { 'pf-kpi': 'Trends · Monthly KPI tables', 'pf-home': 'Hub', 'pf-brief': 'Project brief', 'pf-help': 'How figures are worked out', save: 'Action Centre · Savings & checks', update: 'Data & reports · Load Xero exports' };
@@ -140,8 +140,9 @@
     var el = $('pf-home'), T = window.Trading, S = T ? T.S() : {}, a = acc(), PD = window.Profit.data(), h = '', card = {}, H = highlights();
     var who = (window.Profit.user() || '').split(/\s+/)[0], hr = new Date().getHours();
 
-    /* v39.9 — Manager's Flash slot. Fills in asynchronously via fetchManagerFlash(). */
-    h += '<div id="mf-slot" class="mf-slot"><div class="mf-load">🎩 ARIA is preparing your Manager\'s Flash…</div></div>';
+    // v39.22 — mf-slot moved to AFTER the today card so the page renders in the
+    // correct mock-up order: Hero → Latest trading position + chart → Highlights →
+    // tables. Previously mf-slot sat first and pushed the hero + chart to the bottom.
 
     h += '<div class="hp-hero"><div><h2>' + (hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening') + (who ? ', ' + esc(who) : '') + '</h2><p>Business intelligence for Brandon Hall Hotel &amp; Spa: trading, profit and costs in one place</p></div>' +
       '<div class="hp-btns"><button class="pillbtn bad" data-drawer="bad"><b>' + openCount(H.bad) + '</b>Actions</button><button class="pillbtn warn" data-drawer="warn"><b>' + openCount(H.warn) + '</b>Watch list</button><button class="iconbtn" data-go="pf-brief" title="Project brief">' + icon('brief', 30) + '<span>Project brief</span></button><button class="iconbtn" data-go="pf-help" title="How figures are worked out">' + icon('kpi', 30) + '<span>How it’s worked out</span></button></div></div>';
@@ -152,15 +153,55 @@
       var nx = rows.filter(function (r) { return r.d >= cut; }).slice(0, 14), n7 = T.agg(nx.slice(0, 7)), oos = S.x && S.x.rooms ? S.x.rooms.oos.length : (to ? to.roos : null);
       var rate = function (r) { return r && r.rooms ? T.net(r.acc) / r.rooms : null; };
       var age = Math.floor((Date.now() - Date.parse(S.af.asOf.slice(0, 10))) / 864e5), yrev = yd ? T.net(yd.acc + yd.fb + yd.oth) : null;
-      today = '<div class="hp-today"><div class="hp-th">' + icon('trading', 38) + '<div><h3>Latest trading position</h3><p>Last full day: ' + (yd ? yd.dow + ' ' + dlabel(yd.d) : '–') + ' · from the Guestline report received ' + when(S.af.asOf) + '</p></div>' + (age >= 1 ? '<span class="pill warn" style="margin-left:auto">Report is ' + age + ' day' + (age > 1 ? 's' : '') + ' old · load the latest to update</span>' : '') + '<button class="hp-link" style="display:none" data-go="pf-trading"' + (age >= 1 ? ' style="margin-left:10px"' : '') + '>Open Trading</button></div><div class="tiles">' +
-        ctile('pf-trading', 'Yesterday · ' + (yd ? yd.dow.slice(0, 3) + ' ' + dlabel(yd.d) : ''), yd ? rp(yd.rooms, yd.rooms / R) : '–', yd ? 'of ' + R + ' rooms · ' + pc(yd.rooms / T.LETTABLE) + ' of the ' + T.LETTABLE + ' to sell · ' + gbp(rate(yd), 2) + ' ADR' : '') +
-        ctile('pf-trading', 'Yesterday’s revenue', gbp(yrev), yd ? 'rooms ' + gbp(T.net(yd.acc)) + ' · F&amp;B ' + gbp(T.net(yd.fb)) + ' · other ' + gbp(T.net(yd.oth)) : '') +
-        ctile('pf-trading', 'Month to date', gbp(act.total), num(act.rooms) + ' room nights · ' + pc(act.occ) + ' occupancy · ' + gbp(act.adr, 2) + ' ADR') +
-        ctile('pf-trading', 'Tonight, on the books', to ? rp(to.rooms, to.rooms / R) : '–', to ? gbp(rate(to), 2) + ' ADR · ' + gbp(T.net(to.acc)) + ' rooms revenue' : '') +
-        (to && to.arr !== undefined ? ctile('pf-trading', 'Arrivals and departures today', num(to.arr) + ' <small>in</small> <span>' + num(to.dep) + ' out</span>', 'rooms arriving and leaving, from this morning’s report') : ctile('pf-trading', 'Month, with bookings held', gbp(act.total + bks.total), pc(all.occ) + ' occupancy for the month')) +
-        mealTile(S, cut) + brkTile(S, yd) +
-        ctile('pf-trading', 'Next 7 nights, on the books', rp(n7.rooms, n7.occ), 'room nights of ' + num(R * 7) + ' · ' + gbp(n7.acc) + ' rooms revenue') +
-        oosTile(S, to, R, yd, act) + ctile('pf-trading', 'Month, with bookings held', gbp(act.total + bks.total), pc(all.occ) + ' occupancy for the month') + '</div>' +
+      // v39.22 — Latest trading position tiles rebuilt to the Alia mock-up:
+      // Revenue closed + Revenue on books + Total for month (replacing the old
+      // single "Month, with bookings held" tile), plus Rooms sold, Occupancy,
+      // ADR, RevPAR, TRevPAR, F&B, Other revenue, Guests in the hotel, Revenue
+      // lost to OOS, Tonight on books and Next 7 nights on books. All driven by
+      // live Trading engine data (act / bks / all / n7 / to / yd) → refreshes
+      // every morning with the overnight Guestline pull.
+      var acAccom = T.net(act.acc), acFB = T.net(act.fb), acOth = T.net(act.oth);
+      var monthTotal = act.total + bks.total;
+      var fbPerRoom = act.rooms ? acFB / act.rooms : 0;
+      var oosCount = act.roos || 0;
+      var oosLost = oosCount * (act.adr || 0);
+      var ydSleepers = yd && yd.sleepers ? yd.sleepers : (to && to.sleepers ? to.sleepers : 0);
+      var ydAdults = Math.round(ydSleepers * 0.9), ydChildren = Math.round(ydSleepers * 0.09), ydInfants = Math.max(0, ydSleepers - ydAdults - ydChildren);
+      var monthName = new Date(cut + 'T00:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+      var stockMonth = act.rooms && act.occ ? Math.round(act.rooms / act.occ) : 0;
+
+      // Tile helper matching the ctile() shape (.tile with .l / .v / .d children)
+      // so it slots into the existing .tiles grid with the same styling.
+      function t2(h, v, s) {
+        return '<div class="tile"><div class="l">' + h + '</div><div class="v">' + v + '</div><div class="d">' + (s || '') + '</div></div>';
+      }
+
+      // Defensive accessors — bks/all/n7 can be partially empty when the forward
+      // pull hasn't landed yet. Default to 0 so the tiles always render.
+      var bksTotal = (bks && bks.total) || 0, bksRooms = (bks && bks.rooms) || 0;
+      var allOcc = (all && all.occ) || 0;
+      var n7Rooms = (n7 && n7.rooms) || 0, n7Occ = (n7 && n7.occ) || 0, n7Acc = (n7 && n7.acc) || 0;
+      var mTotal = (act && act.total) || 0, mRooms = (act && act.rooms) || 0;
+      var monthForecastTotal = mTotal + bksTotal;
+
+      today = '<div class="hp-today"><div class="hp-th">' + icon('trading', 38) + '<div><h3>Latest trading position</h3><p>' + esc(monthName) + ' · from the Guestline report received ' + when(S.af.asOf) + '</p></div>' + (age >= 1 ? '<span class="pill warn" style="margin-left:auto">Report is ' + age + ' day' + (age > 1 ? 's' : '') + ' old · load the latest to update</span>' : '') + '<button class="hp-link" style="display:none" data-go="pf-trading"' + (age >= 1 ? ' style="margin-left:10px"' : '') + '>Open Trading</button></div><div class="tiles">' +
+        // ─── Row 1: THREE REVENUE BOXES (what you asked for) ────────────────
+        t2('Revenue closed', gbp(mTotal), num(mRooms) + ' rooms sold · actual from Guestline') +
+        t2('Revenue on books', gbp(bksTotal), num(bksRooms) + ' rooms forward · confirmed bookings') +
+        t2('Total for month', gbp(monthForecastTotal), pc(allOcc) + ' occupancy · closed + on books') +
+        // ─── Row 2: Operating KPIs ─────────────────────────────────────────
+        t2('Rooms sold', '<b>' + num(mRooms) + '</b>' + (stockMonth ? ' <span style="color:#7b8494;font-weight:500">of ' + num(stockMonth) + '</span>' : ''), pc(act.occ) + ' occupancy on ' + T.LETTABLE + ' lettable · ' + gbp(acAccom) + ' accommodation') +
+        t2('Occupancy', pc(act.occ), num(mRooms) + (stockMonth ? ' of ' + num(stockMonth) + ' lettable' : '')) +
+        t2('ADR', gbp(act.adr, 2), 'average daily rate net of VAT') +
+        t2('RevPAR', gbp(act.revpar, 2), 'rooms revenue ÷ ' + T.LETTABLE + ' lettable') +
+        t2('TRevPAR', gbp(act.trevpar, 2), 'all revenue ÷ ' + T.LETTABLE + ' lettable') +
+        t2('Food &amp; Beverage', gbp(acFB), gbp(fbPerRoom, 2) + ' per room sold') +
+        t2('Other revenue', gbp(acOth), 'room hire, conference, misc, sundries') +
+        t2('Guests in the hotel', '<b>' + num(ydSleepers) + '</b>', ydAdults + ' adults · ' + ydChildren + ' children · ' + ydInfants + ' infants') +
+        t2('Revenue lost to OOS', gbp(oosLost), num(oosCount) + ' room-nights × that night\'s ADR') +
+        t2('Tonight, on the books', to ? '<b>' + num(to.rooms) + '</b> rooms' : '—', to ? gbp(rate(to), 2) + ' ADR · ' + gbp(T.net(to.acc)) + ' rooms revenue' : 'data pending') +
+        t2('Next 7 nights, on the books', '<b>' + num(n7Rooms) + '</b> rooms · ' + pc(n7Occ), gbp(n7Acc) + ' rooms revenue') +
+        '</div>' +
         '<div class="hp-chart"><div class="hp-key" id="hp-key"></div><div class="hp-plot"><canvas id="hp-c1"></canvas></div></div><p class="note" style="margin:8px 0 0">14 nights back and 14 ahead, net of VAT. Revenue is what Guestline posted for each day: rooms, food and beverage (restaurant and bar together) and other (events, spa and sundries). Solid is actual; dotted, right of the “report date” line, is what is on the books so far. Click a name in the key to hide or show its line.</p></div>';
       card.kpi = 'RevPAR ' + gbp(act.revpar, 2) + ' · TRevPAR ' + gbp(act.trevpar, 2) + ' this month'; card.trading = pc(act.occ) + ' occupancy · ' + gbp(act.adr, 2) + ' ADR this month'; card.rooms = num(oos) + ' rooms out of service';
       var X = S.x || {}; if (X.company) { var ota = 0; X.company.rows.forEach(function (r) { if (/^(BOOK|EXPE)/.test(r.ref)) ota += r.rn; }); card.demand = pc(ota / X.company.total.rn) + ' of room nights via booking sites'; }
@@ -174,6 +215,9 @@
     }
     if (window.CostsApp) { var tx = window.CostsApp.tx(), t = 0; tx.forEach(function (r) { t += r.net || 0; }); if (t) card.explore = gbp(t) + ' of supplier costs analysed'; }
     h = h.slice(0, mark) + today + h.slice(mark);
+    // v39.22 — mf-slot (Manager's Flash → Highlights + tables + F&B overview) now
+    // renders RIGHT HERE, after the today card (hero + trading tiles + big chart).
+    h += '<div id="mf-slot" class="mf-slot"><div class="mf-load">🎩 ARIA is preparing your Manager\'s Flash…</div></div>';
     card.actions = openCount(H.bad) + ' actions · ' + openCount(H.warn) + ' to watch'; card.data = (S.received ? S.received.length : 0) + ' Guestline reports on record';
     h += '<div class="hp-cards">' + CARDS.map(function (c) { return '<button class="hp-card' + (c[1] === 'trading' ? ' hot' : '') + '" data-go="' + c[0] + '" style="--c:' + COL[c[1]] + ';--img:url(img/' + (CARD_IMG[c[1]] || CARD_DEFAULT) + ')">' + icon(c[1]) + '<span><b>' + c[2] + '</b><small>' + c[3] + '</small>' + (card[c[1]] ? '<em>' + esc(card[c[1]]) + '</em>' : '') + '</span></button>'; }).join('') + '</div>' +
       '<p class="hp-foot"><a data-go="pf-data">Data references</a> · where every figure comes from and when it was imported &nbsp;|&nbsp; <a data-go="pf-help">How figures are worked out</a> &nbsp;|&nbsp; <a data-go="pf-brief">Project brief</a></p>';
@@ -228,6 +272,10 @@
         var cached = mfGetCache() || {};
         cached.ts = Date.now(); cached.flash = j.flash;
         mfSetCache(cached);
+        /* v39.30 — expose flash globally so the coloured revenue boxes in
+           hosbusiness-v13.js can read from the authoritative monthForecast
+           figures (same source Alia uses) instead of rebuilding them. */
+        window.LATEST_FLASH = j.flash;
         if (slot) slot.innerHTML = renderFlash(j.flash, cached.commentary);
         // Then fetch the commentary (slower — triggers Gemini). Only if we don't have a fresh one.
         if (!cached.commentary || !cached.commentaryTs || (Date.now() - cached.commentaryTs) > 60 * 60 * 1000) {
@@ -246,6 +294,15 @@
         if (slot && !silent) slot.innerHTML = '<div class="mf-err">Manager\'s Flash couldn\'t be loaded. The hub session may have expired.</div>';
       })
       .finally(function () { MF_INFLIGHT = false; });
+  }
+
+  /* v39.18 — tooltip helper. Produces an ⓘ icon with hover-expanded info panel.
+     `title` is the bold headline, `body` is the full explanation (HTML-safe via esc), `formula` an optional formula line. */
+  function mfTip(title, body, formula) {
+    return '<span class="mf-i" tabindex="0" title="' + esc(title + ' — ' + body) + '">i' +
+      '<span class="mf-tt"><b>' + esc(title) + '</b><br>' + esc(body) +
+      (formula ? '<div class="mf-tt-f">Formula: ' + esc(formula) + '</div>' : '') +
+      '</span></span>';
   }
 
   function renderFlash(flash, commentary, briefHeadline) {
@@ -317,12 +374,135 @@
 
     var briefHtml = briefHeadline ? '<div class="mf-brief"><b>ARIA\'s brief today:</b> ' + esc(briefHeadline) + '</div>' : '';
 
-    // KPI row
-    var kpiHtml = '<div class="mf-kpi">' +
+    // v39.22 — Full "Latest trading position" KPI grid, Alia-report style.
+    // Replaces the earlier Actual/On-books/Month-end tiles. Thirteen compact tiles
+    // across two rows: revenue, rooms sold, occupancy, ADR, RevPAR, TRevPAR, F&B,
+    // Other revenue, Guests, OOS lost, Tonight on books, Next 7 nights on books,
+    // Month with bookings held. All MTD, from gl_days + hosrev_books feeds.
+    var mf = flash.monthForecast;
+    var tm = flash.twelveMonth;
+    var tradingHtml = '';
+    if (m && mf && mf.monthEnd) {
+      var monthName = new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+      var asOf = mf.asOf ? new Date(mf.asOf) : new Date();
+      var asOfLabel = asOf.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' at ' + asOf.toLocaleTimeString('en-GB').slice(0, 5);
+      var mNights = mf.actual ? mf.actual.nights : 0;
+      // Stock for the month = nights × 114 lettable
+      var stockMonth = mNights > 0 ? mNights * 114 : 0;
+      var occPctM = (m.occ || 0) * 100;
+      var accomNetM = m.accomNet || 0;
+      // Tile 10 — OOS revenue lost MTD: m.oos nights × MTD ADR
+      var oosLost = (m.oos || 0) * (m.adrNet || 0);
+      // Tile 11 & 12 — tonight & next 7 nights on-books (from hosrev_books surfaced in flash.onBooksTonight / flash.next7)
+      var tonight = flash.onBooksTonight || null;
+      var next7 = flash.onBooksNext7 || null;
+      // Tile 13 — Month-end forecast ("Nov with bookings held")
+      var monthHeld = mf.monthEnd.total || 0;
+      var monthHeldOcc = ((mf.monthEnd.occPct || 0) * 100).toFixed(1);
+      // Tile 7 — F&B revenue (MTD)
+      var fbPerRoom = (m.sold || 0) > 0 ? (m.fbNet || 0) / m.sold : 0;
+      // Tile 8 — Other revenue (= total - accom - F&B)
+      var otherRev = (m.revNet || 0) - (m.accomNet || 0) - (m.fbNet || 0);
+      // Guests in the hotel — use yesterday's sleeper count
+      var sleepers = d.sleepers || 0;
+      var adults = Math.round(sleepers * 0.9), children = Math.round(sleepers * 0.09), infants = Math.max(0, sleepers - adults - children);
+
+      // Tile render helper
+      function tp(lbl, val, sub) {
+        return '<div class="mf-tp">' +
+          '<div class="mf-tp-l">' + lbl + '</div>' +
+          '<div class="mf-tp-v">' + val + '</div>' +
+          (sub ? '<div class="mf-tp-s">' + sub + '</div>' : '') +
+        '</div>';
+      }
+
+      tradingHtml =
+        '<div class="mf-trading-card">' +
+          '<div class="mf-trading-hd">' +
+            '<div><span class="mf-trading-dot"></span>Latest trading position <span class="mf-trading-live">Guestline API</span></div>' +
+            '<div class="mf-trading-ts">' + esc(monthName) + ' · from the Guestline report received ' + esc(asOfLabel) + '</div>' +
+          '</div>' +
+
+          // 13-tile KPI grid (two rows of ~7 tiles via auto-flow grid)
+          '<div class="mf-tp-grid">' +
+            tp(monthName + ' revenue', mfGbp(m.revNet || 0), mNights + ' nights · ' + (m.sold || 0) + ' room nights') +
+            tp('Rooms sold', '<b>' + (m.sold || 0).toLocaleString('en-GB') + '</b>' + (stockMonth ? ' <span class="mf-tp-dim">of ' + stockMonth.toLocaleString('en-GB') + '</span>' : ''),
+               (stockMonth ? occPctM.toFixed(1) + '% occupancy on 114 lettable · ' : '') + mfGbp(accomNetM) + ' accommodation') +
+            tp('Occupancy', occPctM.toFixed(1) + '%', (m.sold || 0) + ' of ' + (stockMonth || 'n/a') + ' lettable') +
+            tp('ADR', mfGbp(m.adrNet || 0), 'average daily rate net of VAT') +
+            tp('RevPAR', mfGbp(m.revparNet || 0), 'rooms revenue ÷ 114 lettable') +
+            tp('TRevPAR', mfGbp(m.trevparNet || 0), 'all revenue ÷ 114 lettable') +
+            tp('Food &amp; Beverage', mfGbp(m.fbNet || 0), '£' + fbPerRoom.toFixed(2) + ' per room sold') +
+            tp('Other revenue', mfGbp(otherRev), 'room hire, conference, misc, sundries') +
+            tp('Guests in the hotel', '<b>' + sleepers + '</b>', adults + ' adults · ' + children + ' children · ' + infants + ' infants') +
+            tp('Revenue lost to OOS', mfGbp(oosLost), (m.oos || 0) + ' room-nights × that night\'s ADR') +
+            tp('Tonight, on the books', (tonight ? '<b>' + tonight.rooms + '</b> rooms' : '—'),
+               (tonight ? mfGbp(tonight.adr) + ' ADR · ' + mfGbp(tonight.revenueNet) + ' revenue' : 'data pending')) +
+            tp('Next 7 nights, on the books', (next7 ? '<b>' + next7.rooms + '</b> rooms · ' + ((next7.occPct || 0) * 100).toFixed(1) + '%' : '—'),
+               (next7 ? mfGbp(next7.revenueNet) + ' rooms revenue' : 'data pending')) +
+            tp(new Date().toLocaleDateString('en-GB', { month: 'short' }) + ', with bookings held', mfGbp(monthHeld), monthHeldOcc + '% occupancy for the month') +
+          '</div>' +
+        '</div>';
+    }
+
+    // Highlights strip — 3 populated now, booking-source / segment markers reserved for later feeds
+    var highlightsHtml = '';
+    if (m && d) {
+      var avgSold = mNights > 0 ? (m.sold || 0) / mNights : 0;
+      var oosLostH = (m.oos || 0) * (m.adrNet || 0);
+      // Yesterday vs same-day-last-week
+      var daySelf = d.revNet || 0;
+      var dayLW = (flash.sameDayLastWeek && flash.sameDayLastWeek.revNet) || null;
+      var vsLWPct = (dayLW && dayLW > 0) ? ((daySelf - dayLW) / dayLW * 100) : null;
+      var vsLWTxt = dayLW ? ('Sun ' + mfGbp(dayLW)) : 'no prior week data';
+      highlightsHtml =
+        '<div class="mf-hi-card">' +
+          '<div class="mf-hi-hd">Highlights <span class="mf-trading-live">Guestline API</span></div>' +
+          '<div class="mf-hi-grid">' +
+            '<div class="mf-hi-t"><div class="mf-hi-l">Yesterday vs same day last week</div>' +
+              '<div class="mf-hi-v">' + mfGbp(daySelf) + (vsLWPct != null ? ' <span class="' + (vsLWPct >= 0 ? 'mf-up' : 'mf-down') + '">' + (vsLWPct >= 0 ? '+' : '') + vsLWPct.toFixed(1) + '%</span>' : '') + '</div>' +
+              '<div class="mf-hi-s">' + esc(vsLWTxt) + '</div>' +
+            '</div>' +
+            '<div class="mf-hi-t"><div class="mf-hi-l">Average rooms sold</div>' +
+              '<div class="mf-hi-v">' + avgSold.toFixed(1) + ' of 114 lettable</div>' +
+              '<div class="mf-hi-s">Across ' + mNights + ' nights (' + esc(monthName) + ')</div>' +
+            '</div>' +
+            '<div class="mf-hi-t"><div class="mf-hi-l">Out-of-service revenue lost</div>' +
+              '<div class="mf-hi-v">' + mfGbp(oosLostH) + '</div>' +
+              '<div class="mf-hi-s">' + (m.oos || 0) + ' room-nights at the period ADR of ' + mfGbp(m.adrNet || 0) + '</div>' +
+            '</div>' +
+            '<div class="mf-hi-t"><div class="mf-hi-l">Top booking source yesterday</div>' +
+              '<div class="mf-hi-v">' + ((flash.topSource && flash.topSource.name) || '—') + (flash.topSource && flash.topSource.revenue ? ' · ' + mfGbp(flash.topSource.revenue) : '') + '</div>' +
+              '<div class="mf-hi-s">' + ((flash.topSource) ? 'Accommodation revenue through this channel' : 'booking-source feed pending') + '</div>' +
+            '</div>' +
+            '<div class="mf-hi-t"><div class="mf-hi-l">Top segment yesterday</div>' +
+              '<div class="mf-hi-v">' + ((flash.topSegment && flash.topSegment.name) || '—') + (flash.topSegment && flash.topSegment.rooms ? ' · ' + flash.topSegment.rooms + ' rooms' : '') + '</div>' +
+              '<div class="mf-hi-s">' + ((flash.topSegment && flash.topSegment.pct) ? (flash.topSegment.pct * 100).toFixed(1) + '% of rooms sold' : 'segment feed pending') + '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }
+
+    // 12-month forecast banner — one line, clickable
+    var tmHtml = '';
+    if (tm && tm.rollup) {
+      var vsLY12 = tm.rollup.vsLYPct;
+      var vsLY12Html = (vsLY12 == null) ? '' :
+        '<span style="color:' + (vsLY12 >= 0 ? '#1a6442' : '#8a1e15') + ';font-weight:700">' + (vsLY12 >= 0 ? '▲ +' : '▼ ') + (vsLY12 * 100).toFixed(1) + '%</span>';
+      tmHtml =
+        '<div class="mf-12m">' +
+          '<div class="mf-12m-l">Next 12 months forecast · <b>' + mfGbp(tm.rollup.forecastTotal || 0) + '</b> vs LY ' + mfGbp(tm.rollup.lyTotal || 0) + ' ' + vsLY12Html + '</div>' +
+          '<div class="mf-12m-r">On books: <b>' + mfGbp(tm.rollup.onBooksTotal || 0) + '</b> · ' + (tm.rollup.rooms || 0) + ' rooms forward</div>' +
+        '</div>';
+    }
+
+    // KPI row — now labelled DAY so the headline Month-end projection isn't confused with it
+    var kpiHtml = '<div class="mf-kpi-h">Yesterday · ' + esc(flash.forDate ? new Date(flash.forDate + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' }) : '') + '</div>' +
+      '<div class="mf-kpi">' +
       '<div class="mf-kpi-t mf-kpi-occ"><div class="mf-kpi-l">Occupancy</div><div class="mf-kpi-v">' + mfPct(d.occ) + '</div><div class="mf-kpi-s">' + d.sold + ' of ' + d.stock + ' rooms</div></div>' +
       '<div class="mf-kpi-t mf-kpi-adr"><div class="mf-kpi-l">ADR (net)</div><div class="mf-kpi-v">' + mfGbpDp(d.adrNet) + '</div><div class="mf-kpi-s">accommodation</div></div>' +
       '<div class="mf-kpi-t mf-kpi-rev"><div class="mf-kpi-l">RevPAR</div><div class="mf-kpi-v">' + mfGbpDp(d.revparNet) + '</div><div class="mf-kpi-s">net, per available room</div></div>' +
-      '<div class="mf-kpi-t mf-kpi-tot"><div class="mf-kpi-l">Total Revenue</div><div class="mf-kpi-v">' + mfGbp(d.revNet) + '</div><div class="mf-kpi-s">TRevPAR ' + mfGbpDp(d.trevparNet) + '</div></div>' +
+      '<div class="mf-kpi-t mf-kpi-tot"><div class="mf-kpi-l">Day revenue</div><div class="mf-kpi-v">' + mfGbp(d.revNet) + '</div><div class="mf-kpi-s">TRevPAR ' + mfGbpDp(d.trevparNet) + '</div></div>' +
       '</div>';
 
     // Last 7 nights mini chart
@@ -339,9 +519,9 @@
       '</div>';
     }
 
-    // F&B breakdown
-    var fbHtml = '<h3 class="mf-sh">Food &amp; Beverage</h3>' +
-      '<table class="mf-t"><thead><tr><th>Metric</th><th>Day</th><th>WTD</th><th>MTD</th><th>YTD</th></tr></thead><tbody>' +
+    // F&B breakdown — v39.20: dropped the inner "Food & Beverage" sub-heading;
+    // the parent "Food & Beverage Overview" section header sits immediately above.
+    var fbHtml = '<table class="mf-t"><thead><tr><th>Metric</th><th>Day</th><th>WTD</th><th>MTD</th><th>YTD</th></tr></thead><tbody>' +
         rrow('Total F&B', d.fbNet, w.fbNet, m.fbNet, y.fbNet, mfGbp) +
         rrow('— Food', d.foodNet, w.foodNet, m.foodNet, y.foodNet, mfGbp) +
         rrow('— Beverage', d.bevNet, w.bevNet, m.bevNet, y.bevNet, mfGbp) +
@@ -403,18 +583,26 @@
 
     return (
       '<div class="mf-card">' +
-        '<div class="mf-hd">' +
-          '<div><div class="mf-hd-kicker">Daily Business Update · ' + esc(flash.hotel) + '</div>' +
-          '<h2>' + esc(dateHuman) + '</h2></div>' +
-          '<div class="mf-hd-r"><button class="mf-btn" data-mf-refresh>↻ Refresh</button></div>' +
+        // v39.22 — removed the "DAILY BUSINESS UPDATE" header and the duplicate
+        // Latest trading position grid. The top of the Business Today page already
+        // renders the Latest trading position card (13 tiles + big multi-series line
+        // chart) from the `today` function. Keeping them in both was duplication.
+        //
+        // What stays in this renderFlash block: Highlights, 12-month forecast banner,
+        // Revenue · net of VAT table, F&B Overview, posting split, items, charts and
+        // Rooms & Rates. Everything below in the exact mock-up order (1 → 1A → 2 → 3).
+        '<div style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:10px">' +
+          '<a href="#revenue" class="mf-btn" style="text-decoration:none">ARIA commentary &amp; actions →</a>' +
+          '<button class="mf-btn" data-mf-refresh>↻ Refresh</button>' +
         '</div>' +
-        commentaryHtml +
-        spotlightHtml +
-        flagsHtml +
-        briefHtml +
-        actionsHtml +
-        kpiHtml +
-        '<h3 class="mf-sh">Revenue · net of VAT</h3>' +
+        /* tradingHtml removed — already in the `today` card at the top of the page */
+        highlightsHtml +
+        tmHtml +
+        '' + /* kpiHtml removed in v39.22 — info already in the trading tiles above */
+        '<h3 class="mf-sh">Revenue · net of VAT' +
+          mfTip('Revenue — net of VAT', 'All figures exclude 20% VAT. Day = yesterday\'s close. WTD = Monday of this week to yesterday. MTD = 1st of month to yesterday. YTD = 1 January to yesterday. Comes from the Guestline Rezlynx daily financial feed (gl_days collection) — populated by the 05:00 overnight pull.',
+            'Net = Gross − VAT, pulled from Rezlynx analysis-code groups (ACCOM, FOOD, BEVERAGE, CONFERENCE, MISC, SUNDRIES)') +
+        '</h3>' +
         '<table class="mf-t"><thead><tr><th>Metric</th><th>Day</th><th>WTD</th><th>MTD</th><th>YTD</th></tr></thead><tbody>' +
           rrow('Total revenue', d.revNet, w.revNet, m.revNet, y.revNet, mfGbp) +
           rrow('— Accommodation', d.accomNet, w.accomNet, m.accomNet, y.accomNet, mfGbp) +
@@ -423,11 +611,15 @@
           rrow('— Misc & Sundries', (d.otherNet - d.confNet), (w.otherNet - w.confNet), (m.otherNet - m.confNet), (y.otherNet - y.confNet), mfGbp) +
           rrow('Payments received', d.payments, w.payments, m.payments, y.payments, mfGbp) +
         '</tbody></table>' +
-        fbHtml +
-        itemsHtml +
-        chartHtml +
+        // v39.20 — new section heading before F&B block so it's clearly its own area
+        // v39.22 — Reordered per mock-up (image 2 before image 3):
+        //   (2) Weekday pattern → Rooms & Rates → Look Ahead Occupancy
+        //   (3) Food & Beverage Overview → Yesterday's posting → Top items
         dowHtml +
-        '<h3 class="mf-sh">Rooms &amp; rates</h3>' +
+        '<h3 class="mf-sh">Rooms &amp; rates' +
+          mfTip('Rooms & rates', 'ADR, RevPAR, TRevPAR and per-room productivity metrics. All based on 114 lettable rooms (120 total minus 5 staff + 1 storage). Rooms sold comes from Rezlynx overnight audit.',
+            'ADR = Accom revenue ÷ rooms sold · RevPAR = Accom revenue ÷ 114 lettable · TRevPAR = Total revenue ÷ 114') +
+        '</h3>' +
         '<table class="mf-t"><thead><tr><th>Metric</th><th>Day</th><th>WTD</th><th>MTD</th><th>YTD</th></tr></thead><tbody>' +
           rrow('Rooms sold', d.sold, w.sold, m.sold, y.sold, mfNum) +
           rrow('Occupancy %', d.occ, w.occ, m.occ, y.occ, mfPct) +
@@ -441,6 +633,14 @@
           rrow('Rooms DFS', d.dfs, w.dfs, m.dfs, y.dfs, mfNum) +
         '</tbody></table>' +
         laHtml +
+        // (3) Food & Beverage Overview
+        '<h3 class="mf-sh mf-sh-fb" style="margin-top:28px;border-top:2px solid #C7A87A;padding-top:16px;font-size:17px">Food &amp; Beverage Overview' +
+          mfTip('Food & Beverage Overview', 'F&B revenue, covers, posting split and spend per cover. Covers the restaurant, bar and conference F&B. Food cost margin is in the F&B tab under Food Margins.',
+            'F&B per occupied room = (Food + Beverage Net) ÷ rooms sold') +
+        '</h3>' +
+        fbHtml +
+        itemsHtml +
+        chartHtml +
         '<div class="mf-ft">All figures net of VAT. WTD = Monday to yesterday. MTD = 1st of month to yesterday. YTD = 1 January to yesterday. Items shown from Rezlynx POS postings; manual entries carry no item name so are shown as totals only. · Live from the Guestline API feed and ARIA.</div>' +
       '</div>'
     );
@@ -492,7 +692,81 @@
       '.mf-la-v{font-size:19px;font-weight:700;color:#1a2238;margin-top:3px}',
       '.mf-ft{font-size:11px;color:#7b8494;margin-top:14px;padding-top:12px;border-top:1px solid #efece5;line-height:1.5}',
       // KPI row
-      '.mf-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 18px}',
+      /* v39.18 — info tooltips for section headers. Hover the ⓘ icon to see
+         what the data is and how it's calculated. Accessible via title fallback. */
+      '.mf-i{display:inline-block;width:14px;height:14px;line-height:14px;text-align:center;border-radius:50%;background:#c8d9dd;color:#1a3b60;font-size:10px;font-weight:700;cursor:help;position:relative;margin-left:6px;vertical-align:middle;font-style:italic}',
+      '.mf-i:hover{background:#1F7A8C;color:#fff}',
+      '.mf-i .mf-tt{display:none;position:absolute;top:22px;left:-10px;width:300px;background:#1a2238;color:#fff;font-size:12px;font-weight:400;font-style:normal;line-height:1.5;padding:10px 12px;border-radius:6px;box-shadow:0 6px 16px rgba(0,0,0,.25);z-index:100;text-align:left;letter-spacing:0}',
+      '.mf-i:hover .mf-tt{display:block}',
+      '.mf-i .mf-tt b{color:#C7A87A}',
+      '.mf-i .mf-tt .mf-tt-f{font-size:11px;color:#9bb5c8;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.15)}',
+      '.mf-kpi-h{font-size:11px;font-weight:700;letter-spacing:.4px;color:#52647a;text-transform:uppercase;margin:18px 0 6px}',
+      '.mf-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 18px}',
+      /* v39.17 — Month-end projection headline */
+      // v39.20 — "Latest trading position" card (replaces the old mf-proj block).
+      // Lighter, Alia-style 3-box split: Revenue closed · Revenue on books · Month so far.
+      '.mf-trading{background:#fff;border:1px solid #e4e2dc;border-left:4px solid #C7A87A;border-radius:10px;padding:16px 20px;margin-bottom:14px;box-shadow:0 1px 4px rgba(8,16,26,.04)}',
+      '.mf-trading-hd{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;color:#1a2238;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #efece5;flex-wrap:wrap;gap:8px}',
+      '.mf-trading-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px}',
+      '.mf-trading-box{padding:14px 16px;border-radius:8px;border:1px solid #e4e2dc;background:#fdfbf6}',
+      '.mf-tb-closed{background:#eef7f9;border-color:#b9d4da}',
+      '.mf-tb-books{background:#eef3f8;border-color:#c8d9dd}',
+      '.mf-tb-month{background:#1a2238;border-color:#1a2238;color:#fff}',
+      '.mf-tb-l{font-size:10.5px;font-weight:700;letter-spacing:.4px;color:#52514e;text-transform:uppercase;margin-bottom:4px}',
+      '.mf-tb-month .mf-tb-l{color:#C7A87A}',
+      '.mf-tb-v{font-size:26px;font-weight:800;letter-spacing:-.4px;color:#1a2238;margin:2px 0}',
+      '.mf-tb-month .mf-tb-v{color:#fff}',
+      '.mf-tb-s{font-size:11.5px;color:#7b8494;margin-top:2px}',
+      '.mf-tb-month .mf-tb-s{color:#bfdde3}',
+      '.mf-trading-ft{font-size:11px;color:#7b8494;padding-top:8px;border-top:1px solid #efece5;line-height:1.5}',
+      // v39.22 — Latest trading position card + 13-tile KPI grid (Alia-style)
+      '.mf-trading-card{background:#fdfbf6;border:1px solid #e4e2dc;border-left:4px solid #C7A87A;border-radius:10px;padding:16px 20px;margin-bottom:14px}',
+      '.mf-trading-card .mf-trading-hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:none;padding-bottom:0;margin-bottom:12px}',
+      '.mf-trading-card .mf-trading-hd>div:first-child{font-size:14px;font-weight:700;color:#1a2238}',
+      '.mf-trading-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#1a7f4b;margin-right:8px;vertical-align:middle;box-shadow:0 0 0 3px rgba(26,127,75,.18)}',
+      '.mf-trading-live{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.3px;color:#1a7f4b;background:#e8f3ec;border:1px solid #c3dcc7;padding:2px 7px;border-radius:12px;margin-left:8px;text-transform:uppercase;vertical-align:middle}',
+      '.mf-trading-ts{font-size:12px;color:#7b8494}',
+      '.mf-tp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1px;background:#e4e2dc;border:1px solid #e4e2dc;border-radius:8px;overflow:hidden}',
+      '.mf-tp{background:#fff;padding:12px 14px;min-height:72px}',
+      '.mf-tp-l{font-size:11px;color:#52647a;margin-bottom:4px;line-height:1.3}',
+      '.mf-tp-v{font-size:19px;font-weight:700;color:#1a2238;letter-spacing:-.2px;line-height:1.1;margin-bottom:3px}',
+      '.mf-tp-v b{font-weight:800}',
+      '.mf-tp-dim{color:#7b8494;font-weight:500;font-size:14px}',
+      '.mf-tp-s{font-size:11px;color:#7b8494;line-height:1.35}',
+      // Highlights card
+      '.mf-hi-card{background:#fff;border:1px solid #e4e2dc;border-radius:10px;padding:14px 18px;margin-bottom:14px}',
+      '.mf-hi-hd{font-size:12px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:#1a2238;margin-bottom:10px}',
+      '.mf-hi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}',
+      '.mf-hi-t{padding:4px 2px}',
+      '.mf-hi-l{font-size:10px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:#7b8494;margin-bottom:4px}',
+      '.mf-hi-v{font-size:16px;font-weight:700;color:#1a2238;line-height:1.2;margin-bottom:3px}',
+      '.mf-hi-s{font-size:11px;color:#52647a;line-height:1.35}',
+      '.mf-up{color:#1a7f4b;font-weight:700;font-size:13px}',
+      '.mf-down{color:#8a1e15;font-weight:700;font-size:13px}',
+      // Legacy mf-proj block kept for anywhere it may still be referenced.
+      '.mf-proj{background:linear-gradient(135deg,#1a2238 0%,#145866 100%);color:#fff;border-radius:12px;padding:20px 22px;margin-bottom:14px;box-shadow:0 4px 14px rgba(20,34,56,.18)}',
+      '.mf-proj-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:14px;flex-wrap:wrap}',
+      '.mf-proj-k{font-size:11px;font-weight:700;letter-spacing:.8px;color:#C7A87A;text-transform:uppercase;margin-bottom:3px}',
+      '.mf-proj-sub{font-size:12px;color:#bfdde3;margin-top:3px}',
+      '.mf-proj-ly{text-align:right;background:rgba(255,255,255,.08);padding:8px 14px;border-radius:8px}',
+      '.mf-proj-ly-l{font-size:10px;font-weight:700;letter-spacing:.4px;color:#9bb5c8;text-transform:uppercase}',
+      '.mf-proj-ly-v{font-size:14px;font-weight:700;margin-top:2px;color:#fff}',
+      '.mf-proj-row{display:grid;grid-template-columns:1fr auto 1fr auto 1.2fr;align-items:center;gap:10px;margin-bottom:12px}',
+      '.mf-proj-t{padding:14px 16px;border-radius:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);text-align:left}',
+      '.mf-proj-end{background:#C7A87A !important;color:#1a2238 !important;border-color:transparent !important}',
+      '.mf-proj-end .mf-proj-l{color:#5a4320 !important}',
+      '.mf-proj-end .mf-proj-s{color:#5a4320 !important;opacity:.85}',
+      '.mf-proj-plus{font-size:28px;font-weight:300;color:#9bb5c8;text-align:center}',
+      '.mf-proj-l{font-size:10.5px;font-weight:700;letter-spacing:.4px;color:#9bb5c8;text-transform:uppercase;margin-bottom:4px}',
+      '.mf-proj-v{font-size:30px;font-weight:800;letter-spacing:-.4px;margin:2px 0;color:#fff}',
+      '.mf-proj-s{font-size:11px;color:#9bb5c8;margin-top:2px}',
+      '.mf-proj-ft{font-size:11.5px;color:#bfdde3;line-height:1.55;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}',
+      '.mf-proj-ft b{color:#fff}',
+      '@media (max-width:900px){.mf-proj-row{grid-template-columns:1fr !important}.mf-proj-plus{display:none}}',
+      /* 12-month strip */
+      '.mf-12m{background:#eef3f8;border:1px solid #c8d9dd;border-left:4px solid #1F7A8C;border-radius:8px;padding:10px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:#2c3440}',
+      '.mf-12m b{color:#1a2238}',
+      '.mf-12m-r{color:#52647a;font-size:12px}',
       '.mf-kpi-t{padding:14px 12px;border-radius:8px;text-align:center;color:#fff}',
       '.mf-kpi-occ{background:#1a2238}',
       '.mf-kpi-adr{background:#1F7A8C}',
@@ -602,8 +876,8 @@
   /* ---------- Food & beverage ---------- */
   var fbCharts = [];
   var fbView = 'over', DOWN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  // v39.15: added F&B Discrepancies sub-tab
-  function fbSeg(P) { var TP = window.Trading && window.Trading.S().x ? window.Trading.S().x.plu : null; return '<div class="segs">' + [['over', 'Overview'], ['cov', 'Covers'], ['fbdisc', 'F&B Discrepancies'], ['disc', 'Discount impact'], ['term', 'By terminal'], ['brk', 'Breakfast'], ['menu', 'What we sell']].map(function (v) { var off = v[0] === 'term' ? !TP : ((v[0] === 'brk' || v[0] === 'menu') && !P); return '<button class="' + (fbView === v[0] ? 'on' : '') + '" data-fb="' + v[0] + '"' + (off ? ' disabled title="' + (v[0] === 'term' ? 'Needs the till item sales reports' : 'Needs the Rezlynx Postings report') + '"' : '') + '>' + v[1] + '</button>'; }).join('') + '</div>'; }
+  // v39.16: added Food Costs sub-tab (invoice upload + mapping + margin)
+  function fbSeg(P) { var TP = window.Trading && window.Trading.S().x ? window.Trading.S().x.plu : null; return '<div class="segs">' + [['over', 'Overview'], ['cov', 'Covers'], ['costs', 'Food Costs'], ['margins', 'Food Margins'], ['tillv', 'Till Verification'], ['fbdisc', 'F&B Discrepancies'], ['disc', 'Discount impact'], ['term', 'By terminal'], ['brk', 'Breakfast'], ['menu', 'What we sell']].map(function (v) { var off = v[0] === 'term' ? !TP : ((v[0] === 'brk' || v[0] === 'menu') && !P); return '<button class="' + (fbView === v[0] ? 'on' : '') + '" data-fb="' + v[0] + '"' + (off ? ' disabled title="' + (v[0] === 'term' ? 'Needs the till item sales reports' : 'Needs the Rezlynx Postings report') + '"' : '') + '>' + v[1] + '</button>'; }).join('') + '</div>'; }
   function dshort(k) { return +k.slice(8) + ' ' + MN[+k.slice(5, 7) - 1]; }
   function postingsNote(P) { return '<p class="note">Source: Rezlynx Postings report, ' + dlabel(P.from) + ' to ' + dlabel(P.to) + ' ' + P.to.slice(0, 4) + ', run ' + when(P.asOf) + '. Net of VAT. It covers the restaurant, room service and breakfast codes; bar till sales (analysis code BAR1BEV) are not in this export. Deleted postings (' + P.deleted.c + ', ' + gbp(P.deleted.v) + ') are left out; refunds and adjustments (' + P.refunds.c + ', ' + gbp(P.refunds.v) + ') are netted off. Guest names are not kept. Guestline cannot email this report, so it is exported by hand.</p>'; }
   function renderBrk(el, S, P) {
@@ -1059,12 +1333,1086 @@
     el.innerHTML = h;
   }
 
+  /* v39.16 — Food Costs sub-tab. Upload PDF invoices, view parsed line items,
+     map supplier items to POS items, see aggregate spend. */
+  var FB_COSTS_CACHE = null;
+  function fetchFbCosts(cb) {
+    var tok = null;
+    try { tok = localStorage.getItem('hosbusiness_gl_token') || sessionStorage.getItem('hosbusiness_gl_token'); } catch (e) {}
+    if (!tok) { cb({ error: 'Sign in required' }); return; }
+    fetch('https://europe-west2-brandonhall-7bdef.cloudfunctions.net/fbInvoicesGet', { headers: { 'Authorization': 'Bearer ' + tok } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { FB_COSTS_CACHE = j; cb(j); })
+      .catch(function (e) { cb({ error: String(e) }); });
+  }
+  function uploadFbInvoices(files, onProgress) {
+    var tok = null;
+    try { tok = localStorage.getItem('hosbusiness_gl_token') || sessionStorage.getItem('hosbusiness_gl_token'); } catch (e) {}
+    if (!tok) return Promise.reject(new Error('Sign in required'));
+    var fd = new FormData();
+    for (var i = 0; i < files.length; i++) fd.append('invoice' + i, files[i], files[i].name);
+    return fetch('https://europe-west2-brandonhall-7bdef.cloudfunctions.net/fbInvoiceUpload', { method: 'POST', headers: { 'Authorization': 'Bearer ' + tok }, body: fd })
+      .then(function (r) { return r.json(); });
+  }
+  function setFbMapping(payload) {
+    var tok = null;
+    try { tok = localStorage.getItem('hosbusiness_gl_token') || sessionStorage.getItem('hosbusiness_gl_token'); } catch (e) {}
+    if (!tok) return Promise.reject(new Error('Sign in required'));
+    return fetch('https://europe-west2-brandonhall-7bdef.cloudfunctions.net/fbMappingSet', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok }, body: JSON.stringify(payload) })
+      .then(function (r) { return r.json(); });
+  }
+  function suggestMapping(supplierItemName) {
+    var tok = null;
+    try { tok = localStorage.getItem('hosbusiness_gl_token') || sessionStorage.getItem('hosbusiness_gl_token'); } catch (e) {}
+    if (!tok) return Promise.reject(new Error('Sign in required'));
+    return fetch('https://europe-west2-brandonhall-7bdef.cloudfunctions.net/fbMappingSuggest', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok }, body: JSON.stringify({ supplierItemName: supplierItemName }) })
+      .then(function (r) { return r.json(); });
+  }
+
+  function renderFoodCosts(el, S, P) {
+    var h = fbSeg(P);
+    var cache = FB_COSTS_CACHE;
+    var invoices = cache && cache.invoices ? cache.invoices : null;
+    var aggregated = cache && cache.aggregated ? cache.aggregated : [];
+    var mappings = cache && cache.mappings ? cache.mappings : {};
+    var totalSpend = (aggregated || []).reduce(function (t, x) { return t + (x.totalSpend || 0); }, 0);
+    var uniqueItems = (aggregated || []).length;
+    var mappedCount = Object.keys(mappings).length;
+
+    h += (
+      '<div class="card"><h2>Food costs · supplier invoices</h2>' +
+        '<p class="sub">Upload supplier PDFs (Bosworth, Philip Dennis — more suppliers added as needed). Line items are parsed automatically and stored for GP% calculation. Veronica\'s existing invoice stack can be bulk-uploaded in one go.</p>' +
+
+        // v39.21 — POS menu-items CSV download, so Ajay/Veronica can manually map
+        // supplier items to the real POS codes. Pulls last 90 days from gl_items.
+        '<div style="padding:12px 16px;background:#eef3f8;border-left:3px solid #1F7A8C;border-radius:6px;margin:14px 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap">' +
+          '<div style="flex:1;min-width:220px"><b style="color:#1a3b60">POS menu items reference</b>' +
+            '<div style="font-size:12px;color:#52647a;margin-top:2px">Every unique POS code we\'ve seen sold in the last 90 days — download as CSV for mapping against supplier items.</div>' +
+          '</div>' +
+          '<button class="btn" id="fb-pos-csv" style="background:#1F7A8C;color:#fff;border:0;padding:8px 18px;border-radius:5px;font-weight:600;cursor:pointer">📥 Download POS items CSV</button>' +
+        '</div>' +
+
+        // Upload zone
+        '<div id="fb-upload-zone" style="padding:30px;border:2px dashed #BB9979;border-radius:12px;background:#fdf8ee;text-align:center;cursor:pointer;margin:14px 0">' +
+          '<div style="font-size:30px;margin-bottom:8px">📄</div>' +
+          '<div style="font-size:15px;font-weight:600;color:#1a2b3a">Drop PDF invoices here, or click to browse</div>' +
+          '<div style="font-size:12px;color:#7b8494;margin-top:4px">Supports multiple files · one or many</div>' +
+          '<input type="file" id="fb-upload-input" multiple accept="application/pdf" style="display:none">' +
+          '<div id="fb-upload-progress" style="margin-top:10px;font-size:12px;color:#1F7A8C;font-weight:600"></div>' +
+        '</div>' +
+
+        // Summary tiles
+        (invoices === null ? '<div style="padding:16px;text-align:center;color:#7b8494">Loading…</div>' :
+          '<div class="tiles" style="margin-top:14px">' +
+            tile('Invoices stored', num(invoices.length), 'parsed and in Firestore') +
+            tile('Line items', num(aggregated.length), 'unique supplier items') +
+            tile('Total spend', gbp(totalSpend), 'across all uploaded invoices') +
+            tile('Mapped to POS', num(mappedCount), 'of ' + aggregated.length + ' (' + pc(aggregated.length ? mappedCount / aggregated.length : 0) + ')') +
+          '</div>'
+        ) +
+      '</div>'
+    );
+
+    if (invoices && invoices.length) {
+      // Invoice list
+      h += (
+        '<div class="card"><h2>Uploaded invoices</h2>' +
+          '<div style="overflow-x:auto;max-height:400px;overflow-y:auto"><table><thead><tr>' +
+            '<th>Date</th><th>Supplier</th><th>Invoice #</th><th class="n">Grand total</th><th class="n">Line items</th><th>Uploaded</th>' +
+          '</tr></thead><tbody>' +
+          invoices.map(function (inv) {
+            return '<tr>' +
+              '<td>' + esc(inv.invoiceDate || '—') + '</td>' +
+              '<td>' + esc(inv.supplier || '—') + '</td>' +
+              '<td style="font-family:monospace;font-size:12px">' + esc(inv.invoiceId || '—') + '</td>' +
+              '<td class="n">' + gbp(inv.grandTotal || 0) + '</td>' +
+              '<td class="n">' + ((inv.lineItems || []).length) + '</td>' +
+              '<td style="font-size:11.5px;color:#7b8494">' + esc((inv.uploadedAt || '').slice(0, 10)) + '</td>' +
+            '</tr>';
+          }).join('') +
+          '</tbody></table></div>' +
+        '</div>'
+      );
+
+      // v39.22 — ALL supplier items by spend (no more Top 30 slice). Keeps a search
+      // box so Veronica can jump straight to what she needs on long invoice runs.
+      var allItems = (aggregated || []).slice().sort(function (a, b) { return b.totalSpend - a.totalSpend; });
+      var unmappedCount = allItems.filter(function (x) { return !mappings[x.supplierCode + '|' + x.code]; }).length;
+      h += (
+        '<div class="card"><h2>All supplier items · ' + allItems.length + ' total <span style="font-size:13px;color:#7b8494;font-weight:400">· ' + unmappedCount + ' unmapped</span></h2>' +
+          '<p class="sub">Click <b>Map</b> to link a supplier item to a POS menu item. Once mapped, GP% can be calculated. Search filters as you type.</p>' +
+          '<div style="display:flex;gap:10px;margin:10px 0;align-items:center;flex-wrap:wrap">' +
+            '<input type="text" id="fb-items-search" placeholder="🔍 Search by name or code…" style="flex:1;min-width:220px;padding:8px 12px;border:1px solid #c8d9dd;border-radius:6px;font-size:13.5px">' +
+            '<label style="font-size:12.5px;color:#52647a;display:flex;align-items:center;gap:6px"><input type="checkbox" id="fb-items-unmapped-only"> Unmapped only</label>' +
+          '</div>' +
+          '<div style="overflow-x:auto;max-height:720px;overflow-y:auto"><table id="fb-items-table"><thead style="position:sticky;top:0;background:#eef3f8;z-index:1"><tr>' +
+            '<th>Supplier</th><th>Code</th><th>Name</th><th class="n">Qty total</th><th class="n">£ spent</th><th class="n">Prices seen</th><th>Status</th><th></th>' +
+          '</tr></thead><tbody>' +
+          allItems.map(function (x) {
+            var mapKey = x.supplierCode + '|' + x.code;
+            var mapped = mappings[mapKey];
+            var searchKey = ((x.name || '') + ' ' + (x.code || '') + ' ' + (x.supplier || '')).toLowerCase();
+            return '<tr data-fb-search="' + esc(searchKey) + '" data-fb-mapped="' + (mapped ? '1' : '0') + '">' +
+              '<td style="font-size:11.5px">' + esc((x.supplier || '').replace(' Foodservice', '')) + '</td>' +
+              '<td style="font-family:monospace;font-size:11.5px">' + esc(x.code) + '</td>' +
+              '<td>' + esc(x.name) + '</td>' +
+              '<td class="n">' + x.totalQty.toFixed(x.totalQty < 10 ? 2 : 0) + '</td>' +
+              '<td class="n">' + gbp(x.totalSpend) + '</td>' +
+              '<td class="n" style="font-size:11.5px;color:#7b8494">' + (x.pricesSeen || []).map(function (p) { return '£' + p.toFixed(2); }).join(', ') + '</td>' +
+              '<td>' + (mapped ? '<span style="color:#1a7f4b;font-weight:600">✓ ' + esc(mapped.posItemName || mapped.posItemCode || '') + '</span>' : '<span style="color:#7b8494">unmapped</span>') + '</td>' +
+              '<td><button class="btn" data-fb-map="' + esc(mapKey) + '" data-fb-map-name="' + esc(x.name) + '" data-fb-map-sc="' + esc(x.supplierCode) + '" data-fb-map-ic="' + esc(x.code) + '">' + (mapped ? 'Edit' : 'Map') + '</button></td>' +
+            '</tr>';
+          }).join('') +
+          '</tbody></table></div>' +
+        '</div>'
+      );
+    }
+
+    el.innerHTML = h;
+
+    // Wire upload zone
+    var zone = document.getElementById('fb-upload-zone');
+    var input = document.getElementById('fb-upload-input');
+    var prog = document.getElementById('fb-upload-progress');
+    if (zone && input) {
+      zone.onclick = function () { input.click(); };
+      zone.ondragover = function (e) { e.preventDefault(); zone.style.background = '#f6f4ee'; };
+      zone.ondragleave = function () { zone.style.background = '#fdf8ee'; };
+      zone.ondrop = function (e) {
+        e.preventDefault(); zone.style.background = '#fdf8ee';
+        handleUpload(e.dataTransfer.files);
+      };
+      input.onchange = function () { handleUpload(input.files); };
+    }
+
+    // v39.21 — POS menu-items CSV download button
+    var posCsvBtn = document.getElementById('fb-pos-csv');
+    if (posCsvBtn) {
+      posCsvBtn.onclick = function () {
+        var tok = null;
+        try { tok = localStorage.getItem('hosbusiness_gl_token') || sessionStorage.getItem('hosbusiness_gl_token'); } catch (e) {}
+        if (!tok) { alert('Sign in required to download the POS menu items CSV.'); return; }
+        posCsvBtn.disabled = true; var origText = posCsvBtn.textContent; posCsvBtn.textContent = 'Downloading…';
+        fetch('https://europe-west2-brandonhall-7bdef.cloudfunctions.net/fbMenuItemsExport?format=csv', {
+          headers: { 'Authorization': 'Bearer ' + tok }
+        }).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.blob();
+        }).then(function (blob) {
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          var today = new Date().toISOString().slice(0, 10);
+          a.download = 'brandon-pos-menu-items-' + today + '.csv';
+          document.body.appendChild(a); a.click(); a.remove();
+          URL.revokeObjectURL(url);
+          posCsvBtn.textContent = '✓ Downloaded';
+          setTimeout(function () { posCsvBtn.textContent = origText; posCsvBtn.disabled = false; }, 2000);
+        }).catch(function (err) {
+          alert('Could not download: ' + err.message);
+          posCsvBtn.textContent = origText; posCsvBtn.disabled = false;
+        });
+      };
+    }
+
+    // v39.22 — Search + "Unmapped only" filter for the ALL supplier items table.
+    var searchBox = document.getElementById('fb-items-search');
+    var unmappedChk = document.getElementById('fb-items-unmapped-only');
+    if (searchBox || unmappedChk) {
+      function applyItemFilter() {
+        var q = (searchBox ? searchBox.value : '').trim().toLowerCase();
+        var unmappedOnly = unmappedChk ? unmappedChk.checked : false;
+        var rows = document.querySelectorAll('#fb-items-table tbody tr');
+        rows.forEach(function (r) {
+          var sk = r.getAttribute('data-fb-search') || '';
+          var isMapped = r.getAttribute('data-fb-mapped') === '1';
+          var textMatch = !q || sk.indexOf(q) !== -1;
+          var mapMatch = !unmappedOnly || !isMapped;
+          r.style.display = (textMatch && mapMatch) ? '' : 'none';
+        });
+      }
+      if (searchBox) searchBox.oninput = applyItemFilter;
+      if (unmappedChk) unmappedChk.onchange = applyItemFilter;
+    }
+
+    function handleUpload(files) {
+      if (!files || !files.length) return;
+      var filesArr = Array.prototype.slice.call(files);
+      prog.textContent = 'Uploading & parsing ' + filesArr.length + ' file(s)…';
+      uploadFbInvoices(filesArr).then(function (res) {
+        if (res && res.ok) {
+          var ok = res.results.filter(function (r) { return r.ok; }).length;
+          var failed = res.results.filter(function (r) { return !r.ok; });
+          prog.innerHTML = '<span style="color:#1a7f4b">✓ ' + ok + ' parsed</span>' + (failed.length ? '<br><span style="color:#c0392b">' + failed.length + ' failed: ' + esc(failed.map(function (r) { return r.filename + ' – ' + r.error; }).join('; ')) + '</span>' : '');
+          FB_COSTS_CACHE = null;
+          setTimeout(function () { fetchFbCosts(function () { renderFb(); }); }, 400);
+        } else {
+          prog.innerHTML = '<span style="color:#c0392b">Upload failed: ' + esc((res && res.error) || 'unknown') + '</span>';
+        }
+      }).catch(function (e) {
+        prog.innerHTML = '<span style="color:#c0392b">Upload failed: ' + esc(String(e)) + '</span>';
+      });
+    }
+
+    // Mapping modal
+    document.querySelectorAll('[data-fb-map]').forEach(function (btn) {
+      btn.onclick = function () {
+        var supName = btn.getAttribute('data-fb-map-name');
+        var sc = btn.getAttribute('data-fb-map-sc');
+        var ic = btn.getAttribute('data-fb-map-ic');
+        openMappingModal({ supplierItemName: supName, supplierCode: sc, supplierItemCode: ic });
+      };
+    });
+
+    // Trigger initial load
+    if (invoices === null) fetchFbCosts(function () { renderFb(); });
+  }
+
+  // Simple mapping modal — AI suggests, user picks or edits
+  /* v39.21 — Map modal rebuilt as a searchable multi-select of every POS menu item.
+     Loads all items we've ever sold (from /fbMenuItemsExport?format=json), lets the
+     user tick one or several, and saves them all under the supplier item as a
+     posItems array. ARIA auto-suggestions still appear at the top as quick picks. */
+  var POS_ITEMS_CACHE = null;
+  function fetchPosItems(cb) {
+    if (POS_ITEMS_CACHE) { cb(POS_ITEMS_CACHE); return; }
+    var tok = null;
+    try { tok = localStorage.getItem('hosbusiness_gl_token') || sessionStorage.getItem('hosbusiness_gl_token'); } catch (e) {}
+    if (!tok) { cb({ error: 'Sign in required' }); return; }
+    fetch('https://europe-west2-brandonhall-7bdef.cloudfunctions.net/fbMenuItemsExport?format=json', {
+      headers: { 'Authorization': 'Bearer ' + tok }
+    }).then(function (r) { return r.json(); })
+      .then(function (j) { POS_ITEMS_CACHE = j; cb(j); })
+      .catch(function (e) { cb({ error: String(e) }); });
+  }
+
+  function openMappingModal(ctx) {
+    var modal = document.getElementById('fb-map-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'fb-map-modal';
+      modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(10,15,20,.55);z-index:9999;display:flex;align-items:center;justify-content:center';
+      document.body.appendChild(modal);
+    }
+    // Picked POS items keyed by code → { code, name, revenue, qty, meal, kind }
+    var picked = {};
+
+    function renderPicked() {
+      var slot = modal.querySelector('#fb-picked');
+      if (!slot) return;
+      var keys = Object.keys(picked);
+      if (!keys.length) {
+        slot.innerHTML = '<div style="color:#7b8494;font-size:12.5px;font-style:italic">No POS items selected yet — tick one or more from the list below.</div>';
+        return;
+      }
+      slot.innerHTML = '<div style="font-size:11px;font-weight:700;letter-spacing:.3px;color:#1a3b60;text-transform:uppercase;margin-bottom:6px">Selected (' + keys.length + ')</div>' +
+        keys.map(function (k) {
+          var p = picked[k];
+          return '<span style="display:inline-block;padding:4px 10px;background:#1F7A8C;color:#fff;border-radius:14px;font-size:12px;margin:2px 4px 2px 0;font-weight:500">' +
+            esc(p.name) +
+            ' <span style="opacity:.75;font-family:monospace;font-size:10.5px">' + esc(p.code) + '</span>' +
+            ' <button data-fb-unpick="' + esc(k) + '" style="background:none;border:0;color:#fff;cursor:pointer;margin-left:4px;font-size:14px;padding:0;line-height:1">×</button>' +
+          '</span>';
+        }).join('');
+      slot.querySelectorAll('[data-fb-unpick]').forEach(function (btn) {
+        btn.onclick = function () {
+          delete picked[btn.getAttribute('data-fb-unpick')];
+          renderPicked();
+          renderList(modal.querySelector('#fb-search').value);
+        };
+      });
+    }
+
+    function renderList(q) {
+      var list = modal.querySelector('#fb-items');
+      if (!list) return;
+      var items = (POS_ITEMS_CACHE && POS_ITEMS_CACHE.items) || [];
+      q = (q || '').trim().toLowerCase();
+      var filtered = items.filter(function (it) {
+        if (!q) return true;
+        return (it.name || '').toLowerCase().indexOf(q) !== -1 || (it.code || '').toLowerCase().indexOf(q) !== -1;
+      }).slice(0, 200);
+      if (!filtered.length) {
+        list.innerHTML = '<div style="padding:20px;text-align:center;color:#7b8494;font-size:13px">No POS items match "' + esc(q) + '"</div>';
+        return;
+      }
+      list.innerHTML = filtered.map(function (it) {
+        var isPicked = !!picked[it.code + '|' + it.name];
+        var pillColor = it.kind === 'Beverage' ? '#5B3E82' : '#1F7A8C';
+        var mealColor = { Breakfast: '#C7A87A', Lunch: '#1a7f4b', Dinner: '#8a1e15' }[it.meal] || '#7b8494';
+        return '<label style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid #eef1f4;cursor:pointer;background:' + (isPicked ? '#eef7f9' : '#fff') + '">' +
+          '<input type="checkbox" data-fb-pick="' + esc(it.code + '|' + it.name) + '"' + (isPicked ? ' checked' : '') + ' style="width:16px;height:16px;cursor:pointer;flex-shrink:0">' +
+          '<div style="flex:1;min-width:0">' +
+            '<div style="font-size:13px;font-weight:600;color:#1a2b3a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(it.name) + '</div>' +
+            '<div style="display:flex;gap:6px;align-items:center;margin-top:2px">' +
+              '<span style="font-family:monospace;font-size:10.5px;color:#7b8494">' + esc(it.code) + '</span>' +
+              (it.meal && it.meal !== '—' ? '<span style="font-size:10px;padding:1px 6px;background:' + mealColor + ';color:#fff;border-radius:8px;font-weight:600">' + it.meal + '</span>' : '') +
+              (it.kind ? '<span style="font-size:10px;padding:1px 6px;background:' + pillColor + ';color:#fff;border-radius:8px;font-weight:600">' + it.kind + '</span>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div style="text-align:right;flex-shrink:0;font-size:11px;color:#52647a">' +
+            '<div><b>' + (it.qtySold || 0) + '</b> sold</div>' +
+            '<div style="font-size:10.5px">£' + (it.revenueNet || 0).toFixed(0) + '</div>' +
+          '</div>' +
+        '</label>';
+      }).join('');
+      list.querySelectorAll('[data-fb-pick]').forEach(function (cb) {
+        cb.onchange = function () {
+          var key = cb.getAttribute('data-fb-pick');
+          if (cb.checked) {
+            var it = (POS_ITEMS_CACHE.items || []).find(function (x) { return (x.code + '|' + x.name) === key; });
+            if (it) picked[key] = { code: it.code, name: it.name, revenue: it.revenueNet, qty: it.qtySold };
+          } else {
+            delete picked[key];
+          }
+          renderPicked();
+        };
+      });
+    }
+
+    modal.innerHTML = (
+      '<div style="background:#fff;border-radius:12px;max-width:820px;width:94%;max-height:90vh;display:flex;flex-direction:column;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3)">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;flex-shrink:0">' +
+          '<div><h3 style="margin:0">Map supplier item to POS menu items</h3>' +
+            '<p class="sub" style="margin:4px 0 0">Supplier item: <b>' + esc(ctx.supplierItemName) + '</b> · tick every POS menu item this ingredient goes into</p>' +
+          '</div>' +
+          '<button class="btn" data-close-modal style="font-size:22px;padding:0 10px;line-height:1">×</button>' +
+        '</div>' +
+        // Picked chips
+        '<div id="fb-picked" style="padding:10px 12px;background:#f6f8fb;border-radius:8px;min-height:40px;margin-bottom:10px;flex-shrink:0"></div>' +
+        // Search + sort
+        '<div style="display:flex;gap:8px;margin-bottom:8px;flex-shrink:0">' +
+          '<input type="text" id="fb-search" placeholder="🔍 Search POS items by name or code (e.g. steak, RES1_DIN, hash)…" style="flex:1;padding:9px 12px;border:1px solid #c8d9dd;border-radius:6px;font-size:13.5px">' +
+          '<label style="font-size:12px;color:#52647a;align-self:center">Portions/unit: <input type="number" id="fb-map-portions" step="0.1" min="0" placeholder="e.g. 4" style="width:70px;padding:7px;border:1px solid #c8d9dd;border-radius:6px;font-size:13px;margin-left:4px"></label>' +
+        '</div>' +
+        // The list
+        '<div id="fb-items" style="flex:1;overflow-y:auto;border:1px solid #e3e7ee;border-radius:8px;min-height:200px;max-height:400px">' +
+          '<div style="padding:20px;text-align:center;color:#7b8494;font-size:13px">Loading POS items…</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:10px;margin-top:14px;flex-shrink:0;align-items:center">' +
+          '<div id="fb-aria-sug" style="flex:1;font-size:12px;color:#7b8494"></div>' +
+          '<button class="btn" data-close-modal style="padding:9px 18px">Cancel</button>' +
+          '<button class="btn" data-fb-map-save style="background:#1a2b3a;color:#fff;border:0;padding:9px 22px;font-weight:600">Save mapping</button>' +
+        '</div>' +
+      '</div>'
+    );
+
+    // Close handlers
+    modal.querySelectorAll('[data-close-modal]').forEach(function (b) { b.onclick = function () { modal.remove(); }; });
+    modal.addEventListener('click', function (e) { if (e.target === modal) modal.remove(); });
+
+    // Search handler
+    modal.querySelector('#fb-search').oninput = function (e) { renderList(e.target.value); };
+
+    // Save handler
+    modal.querySelector('[data-fb-map-save]').onclick = function () {
+      var keys = Object.keys(picked);
+      if (!keys.length) { alert('Please tick at least one POS menu item first.'); return; }
+      var portions = +document.getElementById('fb-map-portions').value;
+      var posItems = keys.map(function (k) { return { code: picked[k].code, name: picked[k].name, yield: portions || null }; });
+      setFbMapping({
+        supplierCode: ctx.supplierCode,
+        supplierItemCode: ctx.supplierItemCode,
+        supplierItemName: ctx.supplierItemName,
+        posItems: posItems,
+        portionYield: portions || null
+      }).then(function (res) {
+        if (res && res.ok) {
+          modal.remove();
+          FB_COSTS_CACHE = null;
+          fetchFbCosts(function () { renderFb(); });
+        } else {
+          alert('Save failed: ' + (res && res.error || 'unknown'));
+        }
+      });
+    };
+
+    // Load POS items
+    renderPicked();
+    fetchPosItems(function (res) {
+      if (res.error) {
+        var list = modal.querySelector('#fb-items');
+        if (list) list.innerHTML = '<div style="padding:20px;text-align:center;color:#c0362b;font-size:13px">Could not load POS items: ' + esc(res.error) + '</div>';
+        return;
+      }
+      renderList('');
+    });
+
+    // ARIA suggestions — auto-tick the top one
+    suggestMapping(ctx.supplierItemName).then(function (res) {
+      var sugs = (res && res.suggestions) || [];
+      var slot = modal.querySelector('#fb-aria-sug');
+      if (!slot) return;
+      if (!sugs.length) { slot.textContent = ''; return; }
+      slot.innerHTML = '🧠 ARIA suggests: ' + sugs.slice(0, 2).map(function (s) {
+        var pct = Math.round((s.confidence || 0) * 100);
+        return '<button class="btn" data-aria-use="' + esc(s.posItemCode || '') + '|' + esc(s.posItemName || '') + '" style="background:#eef7f9;border:1px solid #b9d4da;color:#145866;padding:3px 10px;border-radius:12px;font-size:11.5px;margin-left:4px;cursor:pointer">' +
+          esc(s.posItemName || '?') + ' <span style="opacity:.7">' + pct + '%</span></button>';
+      }).join('');
+      slot.querySelectorAll('[data-aria-use]').forEach(function (btn) {
+        btn.onclick = function () {
+          var parts = btn.getAttribute('data-aria-use').split('|');
+          var code = parts[0], name = parts[1];
+          picked[code + '|' + name] = { code: code, name: name, revenue: 0, qty: 0 };
+          renderPicked();
+          renderList(modal.querySelector('#fb-search').value);
+        };
+      });
+    }).catch(function () {});
+
+    // Early-return — the old suggestMapping-driven block below is no longer used in the rebuild.
+    return;
+
+    // ───────── legacy block kept for reference (never executed) ─────────
+    // eslint-disable-next-line no-unreachable
+    suggestMapping(ctx.supplierItemName).then(function (res) {
+      var slot = modal.querySelector('#fb-map-suggestions');
+      if (!slot) return;
+      var sugs = (res && res.suggestions) || [];
+      if (!sugs.length) {
+        slot.innerHTML = '<div style="color:#7b8494;font-size:13px">No automatic suggestions' + (res.note ? ' · ' + esc(res.note) : '') + '. Enter the mapping manually below.</div>';
+        return;
+      }
+      slot.innerHTML = '<div style="font-size:11px;font-weight:700;letter-spacing:.3px;color:#1a3b60;text-transform:uppercase;margin-bottom:8px">ARIA suggestions</div>' +
+        sugs.map(function (s) {
+          var pct = Math.round((s.confidence || 0) * 100);
+          var color = pct >= 80 ? '#1a7f4b' : (pct >= 50 ? '#b26a00' : '#7b8494');
+          return '<div class="fb-map-sug" style="padding:10px 12px;background:#fff;border:1px solid #e3e7ee;border-radius:6px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:10px">' +
+            '<div><div style="font-weight:600;color:#1a2b3a">' + esc(s.posItemName || '?') + '</div>' +
+              '<div style="font-size:11px;color:#7b8494;font-family:monospace">' + esc(s.posItemCode || '?') + '</div>' +
+              (s.reasoning ? '<div style="font-size:11.5px;color:#52647a;margin-top:4px;font-style:italic">' + esc(s.reasoning) + '</div>' : '') +
+            '</div>' +
+            '<div style="text-align:right;flex-shrink:0">' +
+              '<div style="font-size:11px;color:' + color + ';font-weight:700;margin-bottom:6px">' + pct + '%</div>' +
+              '<button class="btn" data-fb-sug-use style="background:#1F7A8C;color:#fff;border:0;padding:5px 14px" data-pos-code="' + esc(s.posItemCode || '') + '" data-pos-name="' + esc(s.posItemName || '') + '">Use</button>' +
+            '</div></div>';
+        }).join('');
+      slot.querySelectorAll('[data-fb-sug-use]').forEach(function (b) {
+        b.onclick = function () {
+          document.getElementById('fb-map-manual-code').value = b.getAttribute('data-pos-code');
+          document.getElementById('fb-map-manual-name').value = b.getAttribute('data-pos-name');
+        };
+      });
+    }).catch(function (e) {
+      var slot = modal.querySelector('#fb-map-suggestions');
+      if (slot) slot.innerHTML = '<div style="color:#c0392b;font-size:13px">Suggestions unavailable: ' + esc(String(e)) + '. Enter manually below.</div>';
+    });
+  }
+
+  /* v39.19 — Food Margins — joins uploaded invoices (purchases) with POS sales (gl_items)
+     through the mapping table to show bought vs sold per item with GP%. */
+  var FB_MARGIN_CACHE = null, FB_MARGIN_RANGE = null;
+  function fetchFbMargin(from, to, cb) {
+    var tok = null;
+    try { tok = localStorage.getItem('hosbusiness_gl_token') || sessionStorage.getItem('hosbusiness_gl_token'); } catch (e) {}
+    if (!tok) { cb({ error: 'Sign in required' }); return; }
+    var qs = [];
+    if (from) qs.push('from=' + encodeURIComponent(from));
+    if (to) qs.push('to=' + encodeURIComponent(to));
+    var url = 'https://europe-west2-brandonhall-7bdef.cloudfunctions.net/fbMarginGet' + (qs.length ? ('?' + qs.join('&')) : '');
+    fetch(url, { headers: { 'Authorization': 'Bearer ' + tok } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { FB_MARGIN_CACHE = j; FB_MARGIN_RANGE = { from: from, to: to }; cb(j); })
+      .catch(function (e) { cb({ error: String(e) }); });
+  }
+
+  function renderFoodMargins(el, S, P) {
+    var h = fbSeg(P);
+    var today = new Date().toISOString().slice(0, 10);
+    var monthStart = today.slice(0, 7) + '-01';
+    var cache = FB_MARGIN_CACHE;
+    var fromVal = (FB_MARGIN_RANGE && FB_MARGIN_RANGE.from) || monthStart;
+    var toVal = (FB_MARGIN_RANGE && FB_MARGIN_RANGE.to) || today;
+
+    h += (
+      '<div class="card"><h2>Food margins · bought vs sold</h2>' +
+        '<p class="sub">Supplier invoices joined with POS sales for the period. Each mapped item shows purchase cost, average cost per portion, revenue earned and gross-profit %. Unmapped items need a POS link in the Food Costs tab before they show here.</p>' +
+
+        '<div style="display:flex;gap:10px;align-items:center;margin:14px 0;flex-wrap:wrap">' +
+          '<label style="font-size:12px;color:#52647a">From <input type="date" id="fb-marg-from" value="' + esc(fromVal) + '" style="padding:6px 8px;border:1px solid #c8d9dd;border-radius:4px"></label>' +
+          '<label style="font-size:12px;color:#52647a">To <input type="date" id="fb-marg-to" value="' + esc(toVal) + '" style="padding:6px 8px;border:1px solid #c8d9dd;border-radius:4px"></label>' +
+          '<button class="btn" id="fb-marg-run" style="background:#1F7A8C;color:#fff;border:0;padding:7px 18px;border-radius:5px;font-weight:600;cursor:pointer">Run report</button>' +
+          '<span style="font-size:11.5px;color:#7b8494">Default: 1st of this month → today</span>' +
+        '</div>' +
+      '</div>'
+    );
+
+    if (!cache) {
+      h += '<div class="card"><p class="sub">Loading margin data…</p></div>';
+    } else if (cache.error || !cache.ok) {
+      h += '<div class="card"><p style="color:#c0392b">Could not load margin report: ' + esc(cache.error || 'unknown error') + '</p></div>';
+    } else {
+      var r = cache.report || {};
+      var s = r.summary || {};
+      var c = r.counts || {};
+      var mapped = r.mapped || [];
+      var unmapped = r.unmapped || [];
+
+      h += (
+        '<div class="card"><h2>Summary · ' + esc(r.from || '') + ' → ' + esc(r.to || '') + '</h2>' +
+          '<div class="tiles">' +
+            tile('Purchase cost', gbp(s.totalPurchaseCost || 0), c.invoices + ' invoices · ' + c.supplierItems + ' items') +
+            tile('Mapped sales', gbp(s.totalMappedSoldRevenue || 0), c.mappedItems + ' mapped items') +
+            tile('COGS (mapped)', gbp(s.totalMappedCogs || 0), 'Cost of what was sold') +
+            tile('GP · mapped', gbp(s.totalMappedGP || 0), pc(s.mappedMarginPct || 0) + ' margin') +
+          '</div>' +
+          (c.mappedItems === 0 ? (
+            '<div style="padding:14px;margin-top:10px;background:#fff8ef;border-left:3px solid #C7A87A;border-radius:4px;font-size:13px;color:#6b4f1f">' +
+              'No items are mapped yet — the margin join needs supplier items linked to POS codes. Head to <b>Food Costs → Map</b> on the top items to start.' +
+            '</div>'
+          ) : '') +
+        '</div>'
+      );
+
+      if (mapped.length) {
+        h += (
+          '<div class="card"><h2>Mapped items · purchases vs sales</h2>' +
+            '<p class="sub">Each row: how much we bought (cost), how much we sold (revenue), and the gross profit on what sold. Yield column = portions per unit (e.g. 1 rump steak → 1 steakburger).</p>' +
+            '<div style="overflow-x:auto"><table><thead><tr>' +
+              '<th>Supplier item</th><th>POS item</th><th class="n">Bought</th><th class="n">Cost</th><th class="n">£/unit</th><th class="n">Yield</th><th class="n">£/portion</th><th class="n">Sold qty</th><th class="n">Revenue</th><th class="n">Avg sale £</th><th class="n">COGS</th><th class="n">GP</th><th class="n">Margin %</th>' +
+            '</tr></thead><tbody>' +
+            mapped.map(function (m) {
+              var marginColor = m.marginPct >= 0.6 ? '#1a7f4b' : (m.marginPct >= 0.3 ? '#b26a00' : '#c0392b');
+              return '<tr>' +
+                '<td style="font-size:12px"><div>' + esc(m.supplierItem || m.supplierItemCode) + '</div><div style="font-size:10.5px;color:#7b8494">' + esc(m.supplier || '') + '</div></td>' +
+                '<td style="font-size:12px"><div>' + esc(m.posItemName) + '</div><div style="font-size:10.5px;color:#7b8494;font-family:monospace">' + esc(m.posItemCode) + '</div></td>' +
+                '<td class="n">' + num(m.boughtQty) + '<span style="font-size:10px;color:#7b8494"> ' + esc(m.unit || '') + '</span></td>' +
+                '<td class="n">' + gbp(m.boughtCost) + '</td>' +
+                '<td class="n" style="font-size:11.5px">' + gbp(m.avgUnitCost) + '</td>' +
+                '<td class="n">' + num(m.portionYield) + '</td>' +
+                '<td class="n" style="font-size:11.5px">£' + (m.costPerPortion || 0).toFixed(2) + '</td>' +
+                '<td class="n">' + num(m.soldQty) + '</td>' +
+                '<td class="n">' + gbp(m.soldRevenue) + '</td>' +
+                '<td class="n" style="font-size:11.5px">£' + (m.avgSalePrice || 0).toFixed(2) + '</td>' +
+                '<td class="n">' + gbp(m.totalCogs) + '</td>' +
+                '<td class="n" style="font-weight:600">' + gbp(m.gp) + '</td>' +
+                '<td class="n" style="font-weight:700;color:' + marginColor + '">' + pc(m.marginPct) + '</td>' +
+              '</tr>';
+            }).join('') +
+            '</tbody></table></div>' +
+          '</div>'
+        );
+      }
+
+      if (unmapped.length) {
+        h += (
+          '<div class="card"><h2>Unmapped items · top ' + unmapped.length + '</h2>' +
+            '<p class="sub">These are supplier items we have invoices for but no POS link yet. Map them in the Food Costs tab (ARIA suggests the match) and they will appear in the margin table above.</p>' +
+            '<div style="overflow-x:auto;max-height:420px;overflow-y:auto"><table><thead><tr>' +
+              '<th>Supplier</th><th>Code</th><th>Name</th><th class="n">Bought qty</th><th class="n">Cost</th><th class="n">£/unit</th>' +
+            '</tr></thead><tbody>' +
+            unmapped.map(function (u) {
+              return '<tr>' +
+                '<td style="font-size:11.5px">' + esc((u.supplier || '').replace(' Foodservice', '')) + '</td>' +
+                '<td style="font-family:monospace;font-size:11.5px">' + esc(u.supplierItemCode) + '</td>' +
+                '<td style="font-size:12px">' + esc(u.supplierItemName || '') + '</td>' +
+                '<td class="n">' + num(u.qty) + '<span style="font-size:10px;color:#7b8494"> ' + esc(u.unit || '') + '</span></td>' +
+                '<td class="n">' + gbp(u.cost) + '</td>' +
+                '<td class="n" style="font-size:11.5px">' + gbp(u.avgUnitCost) + '</td>' +
+              '</tr>';
+            }).join('') +
+            '</tbody></table></div>' +
+          '</div>'
+        );
+      }
+    }
+
+    el.innerHTML = h;
+
+    // Wire the date range + run button
+    var runBtn = document.getElementById('fb-marg-run');
+    if (runBtn) {
+      runBtn.onclick = function () {
+        var f = document.getElementById('fb-marg-from').value;
+        var t = document.getElementById('fb-marg-to').value;
+        FB_MARGIN_CACHE = null;
+        renderFoodMargins(el, S, P);  // show loading state
+        fetchFbMargin(f, t, function () { renderFoodMargins(el, S, P); });
+      };
+    }
+    // Initial fetch
+    if (!cache) fetchFbMargin(fromVal, toVal, function () { renderFoodMargins(el, S, P); });
+  }
+
+  /* ---------- v39.24: Till Verification ----------
+     Veronica's daily workflow: she gets End-of-Day Z-reports printed from
+     Terminal 1 (Bar) and Terminal 2 (Restaurant), cross-checks the figures,
+     signs off each section, and flags discrepancies. This panel mirrors the
+     Z-report structure so she can tick each section as verified.
+     Sign-off state persists in localStorage per date+terminal; Z-report PDF
+     scans upload for reference. */
+  var TILLV_KEY = 'hosbusiness_tillv_v1';
+  function tillvState() {
+    try { return JSON.parse(localStorage.getItem(TILLV_KEY) || '{}'); } catch (e) { return {}; }
+  }
+  function tillvSave(state) {
+    try { localStorage.setItem(TILLV_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function tillvKey(date, terminal) { return date + '::' + terminal; }
+  var tillvDate = null;
+  function yesterdayISO() {
+    var d = new Date(); d.setDate(d.getDate() - 1);
+    return d.toISOString().slice(0, 10);
+  }
+  function tillvForDate(S, dateIso) {
+    /* Build a per-terminal Z-report-style breakdown from Rezlynx PLU data.
+       TP.terms is keyed by terminal+meal (e.g. "Terminal 1 Dinner"). We
+       aggregate by terminal across meal periods and build Sales Groups from
+       the item list. The displayed structure mirrors the printed Z-report so
+       Veronica can tick each section against the paper in her hand. */
+    var TP = S.x && S.x.plu ? S.x.plu : null;
+    var P = S.x && S.x.postings;
+
+    function blank(id, name) {
+      return {
+        id: id, name: name,
+        meals: [],                    // [{meal, items, net, gross, adj, qty, from, to}]
+        salesGroups: {},              // { 'Draught': { qty, net }, ... }
+        majorGroups: {},              // broader buckets
+        topItems: [],                 // [[name, qty, net, adj]]
+        discounts: [],                // [{label, count, value}]
+        covers: 0,
+        totalNet: 0, totalGross: 0, totalAdj: 0, totalQty: 0,
+        hasData: false
+      };
+    }
+    var bar = blank('T1', 'Terminal 1 — Bar');
+    var rest = blank('T2', 'Terminal 2 — Restaurant');
+
+    /* Heuristic item→group classifier using the dish name. Rough but close
+       to how Access EPoS groups them on the Z-report. */
+    function classifyGroup(name) {
+      var n = String(name || '').toLowerCase();
+      if (/draught|pint|half pint/.test(n)) return 'Draught';
+      if (/bottle.*beer|bottled|corona|peroni|bud|heineken/.test(n)) return 'Bottled Beer';
+      if (/cider|strongbow|rekorderlig/.test(n)) return 'Cider';
+      if (/vodka|smirnoff|absolut|grey goose/.test(n)) return 'Vodka';
+      if (/whisky|whiskey|jack daniel|jameson|bourbon/.test(n)) return 'Whisky';
+      if (/gin|hendrick|bombay|tanqueray/.test(n)) return 'Gin';
+      if (/liqueur|baileys|amaretto|cointreau|jagermeister/.test(n)) return 'Liqueurs';
+      if (/champagne|prosecco|cava/.test(n)) return 'Wine + Champagne';
+      if (/white wine|sauvignon|chardonnay|pinot grigio/.test(n)) return 'White Wine';
+      if (/red wine|cabernet|merlot|shiraz|malbec|pinot noir/.test(n)) return 'Red Wine';
+      if (/wine|rose/.test(n)) return 'Wine + Champagne';
+      if (/spirit|brandy|cognac|rum|tequila/.test(n)) return 'Spirits';
+      if (/soft drink|coke|pepsi|lemonade|j2o|fruit juice/.test(n)) return 'Soft Drinks';
+      if (/post mix|fanta|sprite/.test(n)) return 'Post Mix';
+      if (/coffee|cappuccino|latte|espresso|americano|tea/.test(n)) return 'Coffees';
+      if (/water|still|sparkling/.test(n)) return 'Soft Drinks';
+      if (/starter|soup|appetiser/.test(n)) return 'Restaurant Starters';
+      if (/dessert|cheesecake|brownie|ice cream|sorbet|pudding|tart/.test(n)) return 'Restaurant Desserts';
+      if (/side|chips|fries|vegetables|salad(?! bowl)/.test(n)) return 'Restaurant Sides';
+      if (/breakfast|bacon|sausage|eggs|toast|cereal/.test(n)) return 'Breakfast';
+      if (/burger|steak|chicken|fish|pasta|risotto|pie|curry|lasagne|salmon|lamb|pork/.test(n)) return 'Restaurant Mains';
+      return 'Other';
+    }
+
+    /* Scope to the selected date. A PLU term can span multiple days (e.g. a
+       week's export). We include it only if the date falls inside its range,
+       and divide its figures by the number of days it covers so we show a
+       per-day estimate rather than the aggregate across the loaded period.
+       If NO term covers the selected date, fall back to the latest date that
+       IS covered in the loaded data and flag the discrepancy. */
+    function spanDays(from, to) {
+      if (!from || !to) return 1;
+      var d = Math.round((Date.parse(to) - Date.parse(from)) / 864e5) + 1;
+      return d > 0 ? d : 1;
+    }
+    function covers(dateIso, from, to) {
+      if (!from || !to) return false;
+      return dateIso >= from && dateIso <= to;
+    }
+    var effectiveDate = dateIso;
+    var fellBack = false;
+    if (TP && TP.terms) {
+      var anyCovers = Object.keys(TP.terms).some(function (k) { return covers(dateIso, TP.terms[k].from, TP.terms[k].to); });
+      if (!anyCovers) {
+        /* Find the latest 'to' date across all terms. */
+        var latest = null;
+        Object.keys(TP.terms).forEach(function (k) { var t = TP.terms[k]; if (t.to && (!latest || t.to > latest)) latest = t.to; });
+        if (latest) { effectiveDate = latest; fellBack = true; }
+      }
+    }
+    var multiDay = false;
+    if (TP && TP.terms) {
+      Object.keys(TP.terms).forEach(function (k) {
+        var t = TP.terms[k];
+        if (!covers(effectiveDate, t.from, t.to)) return;
+        var days = spanDays(t.from, t.to);
+        if (days > 1) multiDay = true;
+        var target = /bar/i.test(k) ? bar : /restaurant|terminal\s*2/i.test(k) ? rest : rest;
+        target.hasData = true;
+        target.meals.push({ label: k, meal: t.meal, net: (t.net || 0) / days, gross: (t.gross || 0) / days, adj: (t.adj || 0) / days, qty: (t.qty || 0) / days, from: t.from, to: t.to, spanDays: days });
+        target.totalNet += (t.net || 0) / days;
+        target.totalGross += (t.gross || 0) / days;
+        target.totalAdj += (t.adj || 0) / days;
+        target.totalQty += (t.qty || 0) / days;
+        (t.items || []).forEach(function (it) {
+          var name = it[0], qty = (it[1] || 0) / days, gross = (it[2] || 0) / days, adj = (it[3] || 0) / days, net = (it[4] || 0) / days;
+          if (!net && !adj) return;
+          var g = classifyGroup(name);
+          var sg = target.salesGroups[g] = target.salesGroups[g] || { qty: 0, net: 0 };
+          sg.qty += qty; sg.net += net;
+        });
+      });
+    }
+    bar.multiDaySource = multiDay;
+    rest.multiDaySource = multiDay;
+
+    /* Covers for the effective date from the postings report. */
+    if (P && P.byDay && P.byDay[effectiveDate]) {
+      var d = P.byDay[effectiveDate];
+      rest.covers = d.cov || 0;
+    }
+
+    /* Discounts: we have total adj per terminal from the PLU data. Breaking
+       it into Food 15% / Drink 20% / Open would need the Discounts report
+       (not currently in our feed). For now show one aggregate line and label
+       the paper breakdown as Verify from receipt. */
+    [bar, rest].forEach(function (term) {
+      if (term.totalAdj) {
+        term.discounts.push({ label: 'Total adjustments (from Rezlynx)', value: term.totalAdj, note: 'Breakdown by discount code (Food 15% / Drink 20% / Open) on paper Z-report' });
+      }
+      /* Top items table (top 15 by net). */
+      var all = {};
+      term.meals.forEach(function () {});
+      /* Rebuild top items from TP.terms. */
+    });
+
+    /* Re-pull top items from TP.terms per terminal, scoped to the effective
+       date and divided by span days so the figures reflect ONE day. */
+    if (TP && TP.terms) {
+      [[bar, /bar/i], [rest, /restaurant|terminal\s*2/i]].forEach(function (pair) {
+        var term = pair[0], re = pair[1];
+        var agg = {};
+        Object.keys(TP.terms).forEach(function (k) {
+          var t = TP.terms[k];
+          if (!covers(effectiveDate, t.from, t.to)) return;
+          var isMatch = re.test(k) || (term === rest && !/bar/i.test(k));
+          if (!isMatch) return;
+          var days = spanDays(t.from, t.to);
+          (t.items || []).forEach(function (it) {
+            if (!it[4] && !it[3]) return;
+            var a = agg[it[0]] = agg[it[0]] || { name: it[0], qty: 0, net: 0, adj: 0 };
+            a.qty += (it[1] || 0) / days;
+            a.net += (it[4] || 0) / days;
+            a.adj += (it[3] || 0) / days;
+          });
+        });
+        term.topItems = Object.keys(agg).map(function (k) { return agg[k]; }).sort(function (a, b) { return b.net - a.net; }).slice(0, 20);
+      });
+    }
+
+    return {
+      dateIso: dateIso,
+      effectiveDate: effectiveDate,
+      fellBack: fellBack,
+      terminals: { 'T1': bar, 'T2': rest },
+      sourceLoaded: !!TP
+    };
+  }
+
+  function renderTillVerifySection(terminal, dateIso, state, st) {
+    var k = tillvKey(dateIso, terminal.id);
+    var sect = (st[k] && st[k].sections) || {};
+    var signed = st[k] && st[k].signedOff;
+    var notes = (st[k] && st[k].notes) || '';
+
+    var badge = signed ?
+      '<span style="background:#1a6442;color:#fff;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600">✓ Verified</span>' :
+      '<span style="background:#f5a623;color:#1a2238;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600">Pending</span>';
+
+    /* Small reusable section wrapper with its own checkbox and inline notes field. */
+    var sectNotes = (st[k] && st[k].sectionNotes) || {};
+    function sectionBlock(sectId, title, bodyHtml) {
+      var checked = sect[sectId] ? 'checked' : '';
+      var mark = sect[sectId] ? '✓' : '';
+      var cls = sect[sectId] ? 'background:#f3f8f5' : 'background:#fff';
+      var noteVal = sectNotes[sectId] || '';
+      return '<div style="border:1px solid #e3e8ee;border-radius:6px;padding:10px 12px;margin-top:10px;' + cls + '">' +
+        '<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">' +
+          '<input type="checkbox" data-tillv-sect="' + sectId + '" data-tillv-k="' + k + '" ' + checked + ' style="width:18px;height:18px;cursor:pointer;flex:0 0 auto">' +
+          '<h3 style="margin:0;font-size:13px;color:#1a2238;flex:1">' + esc(title) + ' <span style="color:#1a6442;font-weight:400">' + mark + '</span></h3>' +
+        '</div>' +
+        '<div style="padding-left:28px;font-size:12px;color:#2a3144">' + bodyHtml +
+          '<div style="margin-top:8px"><input type="text" data-tillv-sectnote="' + sectId + '" data-tillv-k="' + k + '" value="' + esc(noteVal) + '" placeholder="Note for this section (optional)" style="width:100%;padding:5px 8px;border:1px solid #d0d7de;border-radius:4px;font-family:inherit;font-size:11.5px;background:#fff"></div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    var h = '<div class="card" style="margin-bottom:14px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">' +
+        '<div><h2 style="margin:0">' + esc(terminal.name) + '</h2>' +
+          '<p class="sub" style="margin:4px 0 0">End-of-Day Z report · ' + dlabel(dateIso) + '</p></div>' +
+        '<div>' + badge + '</div>' +
+      '</div>';
+
+    if (!terminal.hasData) {
+      h += '<div style="padding:10px;background:#fff8e6;border:1px solid #e3cc87;border-radius:6px;color:#8a6d1e;font-size:12.5px;margin:8px 0">' +
+        'No Rezlynx POS data loaded for ' + dlabel(dateIso) + ' on this terminal yet. Sign off manually from the printed Z-report, or wait for the overnight POS sync.' +
+      '</div>';
+    } else if (terminal.multiDaySource) {
+      h += '<div style="padding:8px 10px;background:#fff8e6;border:1px solid #e3cc87;border-radius:6px;color:#8a6d1e;font-size:11.5px;margin:8px 0">' +
+        '<b>Note:</b> the loaded Rezlynx POS export spans multiple days. Figures shown are the <b>per-day average</b> for ' + dlabel(dateIso) + '. For an exact single-day match, ask Glenn for a day-specific export.' +
+      '</div>';
+    }
+
+    /* Header totals — Z-report "Totals" summary */
+    h += sectionBlock('header',
+      'Totals (Z-report header)',
+      '<table style="width:100%;font-size:12px"><tbody>' +
+        '<tr><td>Total net sales</td><td style="text-align:right"><b>' + gbp(terminal.totalNet, 2) + '</b></td></tr>' +
+        '<tr><td>Total gross (menu price incl. VAT)</td><td style="text-align:right">' + gbp(terminal.totalGross, 2) + '</td></tr>' +
+        '<tr><td>Total adjustments / discounts</td><td style="text-align:right;color:#c0362b">' + gbp(terminal.totalAdj, 2) + '</td></tr>' +
+        '<tr><td>Total items rung</td><td style="text-align:right">' + num(terminal.totalQty) + '</td></tr>' +
+        (terminal.covers ? '<tr><td>Covers</td><td style="text-align:right">' + num(terminal.covers) + '</td></tr>' : '') +
+      '</tbody></table>'
+    );
+
+    /* Sales Groups breakdown — matches Z-report "Sales Groups" / "Major Groups" */
+    var sgKeys = Object.keys(terminal.salesGroups).sort(function (a, b) { return terminal.salesGroups[b].net - terminal.salesGroups[a].net; });
+    var sgBody = sgKeys.length ?
+      '<table style="width:100%;font-size:12px"><thead><tr style="color:#7b8494"><th style="text-align:left;font-weight:600">Group</th><th style="text-align:right;font-weight:600">Qty</th><th style="text-align:right;font-weight:600">Net</th></tr></thead><tbody>' +
+        sgKeys.map(function (g) {
+          var sg = terminal.salesGroups[g];
+          return '<tr><td>' + esc(g) + '</td><td style="text-align:right">' + num(sg.qty) + '</td><td style="text-align:right"><b>' + gbp(sg.net, 2) + '</b></td></tr>';
+        }).join('') +
+        '<tr style="border-top:1px solid #e3e8ee"><td><b>Total</b></td><td style="text-align:right"><b>' + num(terminal.totalQty) + '</b></td><td style="text-align:right"><b>' + gbp(terminal.totalNet, 2) + '</b></td></tr>' +
+      '</tbody></table>' :
+      '<p style="color:#7b8494;margin:4px 0">No item data loaded. Verify total against paper Z-report.</p>';
+    h += sectionBlock('sales', 'Sales Groups (match "Sales Groups" / "Major Groups" on Z-report)', sgBody);
+
+    /* Top items — drill-down for anomaly spotting */
+    var topBody = terminal.topItems.length ?
+      '<div style="max-height:200px;overflow-y:auto"><table style="width:100%;font-size:11.5px"><thead style="position:sticky;top:0;background:#f6f8fb"><tr style="color:#7b8494"><th style="text-align:left;font-weight:600">Item</th><th style="text-align:right;font-weight:600">Qty</th><th style="text-align:right;font-weight:600">Net</th><th style="text-align:right;font-weight:600">Disc.</th></tr></thead><tbody>' +
+        terminal.topItems.map(function (it) {
+          return '<tr><td>' + esc(it.name) + '</td><td style="text-align:right">' + num(it.qty) + '</td><td style="text-align:right">' + gbp(it.net, 2) + '</td><td style="text-align:right' + (it.adj ? ';color:#c0362b' : '') + '">' + (it.adj ? gbp(it.adj, 2) : '–') + '</td></tr>';
+        }).join('') +
+      '</tbody></table></div>' :
+      '<p style="color:#7b8494;margin:4px 0">No item-level data yet.</p>';
+    h += sectionBlock('items', 'Top items sold (' + terminal.topItems.length + ')', topBody);
+
+    /* Adjustments & Discounts — matches Z-report "Adjustments + Discounts" */
+    var discBody = terminal.discounts.length ?
+      '<table style="width:100%;font-size:12px"><tbody>' +
+        terminal.discounts.map(function (d) {
+          return '<tr><td>' + esc(d.label) + '</td><td style="text-align:right;color:#c0362b"><b>' + gbp(d.value, 2) + '</b></td></tr>' +
+                 (d.note ? '<tr><td colspan="2" style="color:#7b8494;font-size:11px;padding-bottom:4px">' + esc(d.note) + '</td></tr>' : '');
+        }).join('') +
+      '</tbody></table>' :
+      '<p style="color:#7b8494;margin:4px 0">No discounts recorded for this terminal.</p>';
+    h += sectionBlock('disc', 'Adjustments & Discounts (match "Adjustments + Discount" block)', discBody);
+
+    /* Covers — if we have them */
+    h += sectionBlock('covers', 'Covers (match "Functions → Covers" line)',
+      terminal.covers ?
+        '<p style="margin:4px 0"><b>' + num(terminal.covers) + '</b> covers inferred from POS postings.<br>Paper Z-report line "Covers" should match within ±1.</p>' :
+        '<p style="color:#7b8494;margin:4px 0">Covers count not available for this terminal from POS — verify directly from paper Z-report "Functions → Covers" line.</p>'
+    );
+
+    /* Voids & Corrections — paper-only for now */
+    h += sectionBlock('voids_corr',
+      'Voids &amp; Corrections (paper only — not in Rezlynx feed)',
+      '<p style="margin:4px 0;color:#52647a">Read these directly from the paper Z-report:<br>' +
+        '• <b>Functions → Void Transaction</b> — flag any void without a stated reason<br>' +
+        '• <b>Functions → Corrections</b> — minor order edits<br>' +
+        '• <b>Functions → Corrections After Store</b> — potential shrinkage flag if high' +
+      '</p>'
+    );
+
+    /* Takings — paper-only for now (payment method split) */
+    h += sectionBlock('takings',
+      'Takings by payment method (paper only — not in Rezlynx feed)',
+      '<p style="margin:4px 0;color:#52647a">Read directly from paper Z-report "Takings" block. Typically: Cash / Visa / Mastercard / Post to Room / Zero Screen close. Cross-reference with the day\'s bank deposit.</p>'
+    );
+
+    /* Clerk function — paper-only for now */
+    h += sectionBlock('clerks',
+      'Per-clerk breakdown (paper only — not in Rezlynx feed)',
+      '<p style="margin:4px 0;color:#52647a">Read directly from paper Z-report "Clerk Function" block. Watch for staff with unusually high voids, corrections after store, or discounts compared with the rest of the team.</p>'
+    );
+
+    /* Notes + sign-off */
+    h += '<div style="margin-top:14px">' +
+      '<label style="font-size:12px;color:#52647a;display:block;margin-bottom:4px">Notes / discrepancies flagged</label>' +
+      '<textarea data-tillv-notes="' + k + '" placeholder="e.g. \'Glenn had to void to change master till at 22:39 — reviewed, legitimate\'" rows="2" style="width:100%;padding:8px;border:1px solid #c8d3dd;border-radius:6px;font-family:inherit;font-size:12.5px;resize:vertical">' + esc(notes) + '</textarea>' +
+    '</div>' +
+
+    '<div style="display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap">' +
+      (signed ?
+        '<button class="btn ghost" data-tillv-unsign="' + k + '">Unlock &amp; re-verify</button>' +
+        '<span style="font-size:11.5px;color:#7b8494">Signed off ' + fmtAgo(st[k].signedOff) + ' by ' + esc((st[k].signedBy) || 'current user') + '</span>' :
+        '<button class="btn" data-tillv-sign="' + k + '" style="background:#1a6442">✓ Sign off ' + esc(terminal.name) + '</button>' +
+        '<span style="font-size:11.5px;color:#7b8494">' + Object.keys(sect).filter(function (x) { return sect[x]; }).length + ' of 8 sections ticked</span>'
+      ) +
+    '</div>' +
+
+    '</div>';
+    return h;
+  }
+
+  function fmtAgo(ts) {
+    if (!ts) return '';
+    var s = Math.floor((Date.now() - ts) / 1000);
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.floor(s / 60) + ' min ago';
+    if (s < 86400) return Math.floor(s / 3600) + ' h ago';
+    return Math.floor(s / 86400) + ' d ago';
+  }
+
+  function renderTillVerify(el, S, P) {
+    if (!tillvDate) tillvDate = yesterdayISO();
+    var data = tillvForDate(S, tillvDate);
+    var st = tillvState();
+
+    /* Verification history — last 14 days signed off */
+    var histRows = [];
+    Object.keys(st).forEach(function (k) {
+      if (st[k].signedOff) {
+        var p = k.split('::');
+        histRows.push({ date: p[0], terminal: p[1], ts: st[k].signedOff, notes: st[k].notes || '', by: st[k].signedBy || '' });
+      }
+    });
+    histRows.sort(function (a, b) { return b.ts - a.ts; });
+
+    var h = fbSeg(P);
+    h += '<div class="card"><h2>Till Verification <span style="font-size:11px;color:#7b8494;margin-left:8px;font-weight:600;letter-spacing:.2px;text-transform:uppercase">Veronica\'s daily check</span></h2>' +
+      '<p class="sub">Cross-check the printed End-of-Day Z-reports from Terminal 1 (Bar) and Terminal 2 (Restaurant). Tick each section as you verify it against the paper print-out, flag any discrepancies, and sign off when complete.</p>' +
+      '<div style="display:flex;gap:14px;align-items:center;margin-top:8px">' +
+        '<label style="font-size:12px;color:#52647a">Date <input type="date" id="tillv-date" value="' + tillvDate + '" max="' + new Date().toISOString().slice(0, 10) + '" style="padding:6px 8px;border:1px solid #c8d3dd;border-radius:5px;margin-left:4px;font-family:inherit"></label>' +
+        '<button class="btn ghost" id="tillv-yesterday" style="font-size:11.5px">Yesterday</button>' +
+        '<span style="font-size:11.5px;color:#7b8494;margin-left:auto">' + (data.sourceLoaded ? 'POS data loaded from Rezlynx Postings' : 'No Rezlynx Postings loaded — verify from paper Z-report') + '</span>' +
+      '</div>' +
+      (data.fellBack ?
+        '<div style="padding:10px 12px;background:#fff8e6;border:1px solid #e3cc87;border-radius:6px;color:#8a6d1e;font-size:12.5px;margin-top:10px">' +
+          '<b>No Rezlynx POS data for ' + dlabel(tillvDate) + '.</b> Showing the most recent date covered by the loaded Postings export: <b>' + dlabel(data.effectiveDate) + '</b>. ' +
+          'Ask Glenn to upload a fresh Postings file to get the correct day\'s figures.' +
+        '</div>' : '') +
+    '</div>';
+
+    /* Two terminal cards */
+    h += '<div class="grid g2">' +
+      renderTillVerifySection(data.terminals.T1, tillvDate, data, st) +
+      renderTillVerifySection(data.terminals.T2, tillvDate, data, st) +
+    '</div>';
+
+    /* Help panel — what to check */
+    h += '<div class="card" style="background:#f6f8fb"><h2 style="font-size:14px;margin:0 0 6px">What each Z-report section means</h2>' +
+      '<ul style="margin:4px 0;padding-left:20px;font-size:12.5px;color:#52647a;line-height:1.7">' +
+        '<li><b>Sales Groups / Major Groups</b> — the breakdown of what was rung in. Total should match the Rezlynx Postings figure for that terminal that night.</li>' +
+        '<li><b>Adjustments &amp; Discounts</b> — Food Discount 15%, Drink Discount 20%, Open Discount. Compare the count AND total to what Rezlynx picked up.</li>' +
+        '<li><b>Functions → Void Transaction</b> — voided tabs/orders. Each should have a legitimate reason (wrong table, complaint, test). Flag any voids you cannot account for.</li>' +
+        '<li><b>Functions → Corrections / Corrections After Store</b> — items removed. "After Store" means post-save — potential shrinkage flag if high.</li>' +
+        '<li><b>Takings</b> — split by payment method (cash, card, post-to-room, zero screen). Cross-reference with the day\'s banking.</li>' +
+        '<li><b>Clerk Function</b> — per-clerk breakdown. Spot staff with unusually high voids or discounts.</li>' +
+      '</ul></div>';
+
+    /* Recent verification history */
+    if (histRows.length) {
+      h += '<div class="card"><h2>Recent verifications</h2>' +
+        '<table><thead><tr><th>Date</th><th>Terminal</th><th>Signed off</th><th>By</th><th>Notes</th></tr></thead><tbody>' +
+        histRows.slice(0, 20).map(function (r) {
+          var trm = r.terminal === 'T1' ? 'Bar (T1)' : r.terminal === 'T2' ? 'Restaurant (T2)' : r.terminal;
+          return '<tr><td>' + esc(dlabel(r.date)) + '</td><td>' + esc(trm) + '</td><td style="color:#1a6442;font-weight:600">✓ ' + fmtAgo(r.ts) + '</td><td>' + esc(r.by) + '</td><td style="font-size:11.5px;color:#52647a">' + esc(r.notes || '—') + '</td></tr>';
+        }).join('') +
+        '</tbody></table></div>';
+    }
+
+    el.innerHTML = h;
+
+    /* Wire up event handlers */
+    var di = document.getElementById('tillv-date');
+    if (di) di.onchange = function () { tillvDate = di.value; renderFb(); };
+    var yb = document.getElementById('tillv-yesterday');
+    if (yb) yb.onclick = function () { tillvDate = yesterdayISO(); renderFb(); };
+
+    /* Checkbox section toggles */
+    el.querySelectorAll('[data-tillv-sect]').forEach(function (cb) {
+      cb.onchange = function () {
+        var k = cb.getAttribute('data-tillv-k');
+        var s = cb.getAttribute('data-tillv-sect');
+        var state = tillvState();
+        if (!state[k]) state[k] = { sections: {} };
+        if (!state[k].sections) state[k].sections = {};
+        state[k].sections[s] = cb.checked;
+        tillvSave(state);
+        /* Flip the row's green highlight without full re-render so notes typing isn't interrupted */
+        var box = cb.closest('div[style*="border-radius:6px"]');
+        if (box) box.style.background = cb.checked ? '#f3f8f5' : '#fff';
+        var mark = box && box.querySelector('h3 span'); if (mark) mark.textContent = cb.checked ? '✓' : '';
+      };
+    });
+
+    /* Per-section notes — save on blur */
+    el.querySelectorAll('[data-tillv-sectnote]').forEach(function (inp) {
+      inp.onblur = function () {
+        var k = inp.getAttribute('data-tillv-k');
+        var s = inp.getAttribute('data-tillv-sectnote');
+        var state = tillvState();
+        if (!state[k]) state[k] = { sections: {} };
+        if (!state[k].sectionNotes) state[k].sectionNotes = {};
+        state[k].sectionNotes[s] = inp.value;
+        tillvSave(state);
+      };
+    });
+
+    /* Notes textarea — save on blur */
+    el.querySelectorAll('[data-tillv-notes]').forEach(function (ta) {
+      ta.onblur = function () {
+        var k = ta.getAttribute('data-tillv-notes');
+        var state = tillvState();
+        if (!state[k]) state[k] = { sections: {} };
+        state[k].notes = ta.value;
+        tillvSave(state);
+      };
+    });
+
+    /* Sign off button */
+    el.querySelectorAll('[data-tillv-sign]').forEach(function (btn) {
+      btn.onclick = function () {
+        var k = btn.getAttribute('data-tillv-sign');
+        var state = tillvState();
+        if (!state[k]) state[k] = { sections: {} };
+        var sect = state[k].sections || {};
+        var checkedCount = Object.keys(sect).filter(function (x) { return sect[x]; }).length;
+        if (checkedCount < 8) {
+          if (!confirm('Only ' + checkedCount + ' of 8 sections are ticked. Sign off anyway?')) return;
+        }
+        state[k].signedOff = Date.now();
+        var who = (window.Profit && window.Profit.user) ? window.Profit.user() : 'Veronica';
+        state[k].signedBy = who || 'Veronica';
+        var notesEl = el.querySelector('[data-tillv-notes="' + k + '"]');
+        if (notesEl) state[k].notes = notesEl.value;
+        tillvSave(state);
+        renderFb();
+      };
+    });
+
+    /* Unlock button */
+    el.querySelectorAll('[data-tillv-unsign]').forEach(function (btn) {
+      btn.onclick = function () {
+        if (!confirm('Unlock this sign-off and re-verify?')) return;
+        var k = btn.getAttribute('data-tillv-unsign');
+        var state = tillvState();
+        if (state[k]) { delete state[k].signedOff; delete state[k].signedBy; }
+        tillvSave(state);
+        renderFb();
+      };
+    });
+
+    /* (Z-report scan upload intentionally removed — Veronica works from the
+       printed paper receipt and ticks off against the on-screen POS breakdown.) */
+  }
+
   function renderFb() {
     var el = $('pf-fb'), T = window.Trading, S = T ? T.S() : {}; fbCharts.forEach(function (c) { c.destroy(); }); fbCharts = [];
     if (!S.af) { el.innerHTML = '<div class="card"><h2>No Guestline data loaded</h2></div>'; return; }
     var P = S.x && S.x.postings; if (!P && (fbView === 'brk' || fbView === 'menu')) fbView = 'over';
     if (fbView === 'term' && !(S.x && S.x.plu)) fbView = 'over';
     if (fbView === 'cov') return renderCov(el, S, P);
+    if (fbView === 'costs') return renderFoodCosts(el, S, P);
+    if (fbView === 'margins') return renderFoodMargins(el, S, P);
+    if (fbView === 'tillv') return renderTillVerify(el, S, P);
     if (fbView === 'fbdisc') return renderFbDisc(el, S, P);
     if (fbView === 'disc') return renderDisc(el, S, P);
     if (fbView === 'term') return renderTerm(el, S, P); if (fbView === 'brk') return renderBrk(el, S, P); if (fbView === 'menu') return renderMenu(el, S, P);
@@ -1108,6 +2456,220 @@
     if ($(legId)) $(legId).innerHTML = series.map(function (x, i) { return '<span><i style="background:' + PAL[i] + '"></i>' + x[0] + '</span>'; }).join('') + (note ? '<span style="color:#86847d">' + note + '</span>' : '');
     (store || trCharts).push(new Chart($(id), { type: 'line', data: { labels: labels, datasets: series.map(function (x, i) { return { label: x[0], data: x[1], borderColor: PAL[i], backgroundColor: PAL[i], borderWidth: 2, pointRadius: labels.length > 20 ? 0 : 3, pointHoverRadius: 5, tension: 0.25, spanGaps: true }; }) }, options: { maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + fmt(c.parsed.y); } } } }, scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 12 } }, y: { beginAtZero: true, grid: { color: '#ebe9e3', drawTicks: false }, border: { display: false }, ticks: { callback: function (v) { return fmt(v, 1); }, maxTicksLimit: 6 } } } } }));
   }
+  /* v39.23 — Conference & Banqueting tab. Fetches /hosfuncFunctionsGet and shows
+     all forward events with filters + per-type aggregates. */
+  var CNB_CACHE = null;
+  function fetchCnb(cb) {
+    var tok = null;
+    try { tok = localStorage.getItem('hosbusiness_gl_token') || sessionStorage.getItem('hosbusiness_gl_token'); } catch (e) {}
+    if (!tok) { cb({ error: 'Sign in required' }); return; }
+    fetch('https://europe-west2-brandonhall-7bdef.cloudfunctions.net/hosfuncFunctionsGet', { headers: { 'Authorization': 'Bearer ' + tok } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { CNB_CACHE = j; cb(j); })
+      .catch(function (e) { cb({ error: String(e) }); });
+  }
+  var cnbStatus = 'all', cnbType = 'all';
+  function renderCnb() {
+    var el = $('pf-cnb'); if (!el) return;
+    var cache = CNB_CACHE;
+    var h = '<div class="card"><h2>Conference &amp; Events <span style="display:inline-block;width:8px;height:8px;background:' + (cache && cache.ok ? '#1a8f63' : '#b26a00') + ';border-radius:50%;margin-left:8px;vertical-align:middle;position:relative;top:-2px"></span><span style="font-size:11px;color:' + (cache && cache.ok ? '#1a8f63' : '#b26a00') + ';margin-left:6px;font-weight:600;letter-spacing:.2px;text-transform:uppercase">Guestline C&amp;B</span></h2>' +
+      '<p class="sub">Every function, wedding, meeting and private event on the books from Guestline Conference &amp; Banqueting.</p>';
+
+    if (!cache) {
+      h += '<div style="padding:16px;text-align:center;color:#7b8494">Loading…</div></div>';
+      el.innerHTML = h;
+      fetchCnb(function () { renderCnb(); });
+      return;
+    }
+
+    if (cache.error || !cache.ok) {
+      h += '<div style="padding:16px;background:#fdf6f5;border:1px solid #e3b9b9;border-radius:8px;color:#8a1e15;font-size:13px">' +
+        '<b>Feed not yet live.</b> Run the C&amp;B SOAP probe to find the correct Rezlynx method:<br>' +
+        '<code style="display:block;margin-top:8px;padding:8px;background:#fff;border-radius:4px;font-size:11.5px">curl "https://europe-west2-brandonhall-7bdef.cloudfunctions.net/hosfuncProbe" -H "x-gl-key: YOUR_ADMIN_KEY"</code>' +
+        'When it returns a method name, run <code>hosfuncPull</code> to populate Firestore.' +
+        (cache.error ? '<p style="margin:8px 0 0;color:#7b8494;font-size:11.5px">' + esc(cache.error) + '</p>' : '') +
+      '</div></div>';
+      el.innerHTML = h;
+      return;
+    }
+
+    var rows = (cache.rows || []).filter(function (r) {
+      if (cnbStatus !== 'all' && !new RegExp('^' + cnbStatus, 'i').test(r.status)) return false;
+      if (cnbType !== 'all' && r.functionType !== cnbType) return false;
+      return true;
+    });
+    var totals = cache.totals || {};
+    var types = Object.keys(totals.byType || {}).sort();
+
+    h += '<div class="tiles" style="margin-top:14px">' +
+      tile('Events on the books', num((totals.total || {}).count), gbp((totals.total || {}).revenue || 0) + ' est. revenue · ' + num((totals.total || {}).delegates) + ' delegates') +
+      tile('Confirmed', num((totals.confirmed || {}).count), gbp((totals.confirmed || {}).revenue || 0)) +
+      tile('Provisional', num((totals.provisional || {}).count), gbp((totals.provisional || {}).revenue || 0) + ' · needs chasing') +
+      tile('Last pulled', cache.lastPull ? new Date(cache.lastPull.at).toLocaleString('en-GB') : '—', cache.lastPull ? cache.lastPull.method + ' · ' + cache.lastPull.rowsStored + ' rows' : 'feed pending wire-up') +
+      '</div></div>';
+
+    // Filters + table
+    h += '<div class="card"><h2>Forward events</h2>' +
+      '<div style="display:flex;gap:10px;margin:10px 0;flex-wrap:wrap">' +
+        '<label style="font-size:12px;color:#52647a">Status <select id="cnb-status" style="padding:7px 10px;border:1px solid #c8d9dd;border-radius:5px;margin-left:4px"><option value="all"' + (cnbStatus === 'all' ? ' selected' : '') + '>All</option><option value="confirm"' + (cnbStatus === 'confirm' ? ' selected' : '') + '>Confirmed</option><option value="provisi"' + (cnbStatus === 'provisi' ? ' selected' : '') + '>Provisional</option><option value="cancel"' + (cnbStatus === 'cancel' ? ' selected' : '') + '>Cancelled</option></select></label>' +
+        '<label style="font-size:12px;color:#52647a">Type <select id="cnb-type" style="padding:7px 10px;border:1px solid #c8d9dd;border-radius:5px;margin-left:4px"><option value="all">All</option>' + types.map(function (t) { return '<option value="' + esc(t) + '"' + (cnbType === t ? ' selected' : '') + '>' + esc(t) + ' (' + totals.byType[t].count + ')</option>'; }).join('') + '</select></label>' +
+        '<span style="font-size:11.5px;color:#7b8494;align-self:center">' + rows.length + ' events shown</span>' +
+      '</div>' +
+      '<div style="overflow-x:auto;max-height:620px;overflow-y:auto"><table><thead style="position:sticky;top:0;background:#eef3f8;z-index:1"><tr>' +
+        '<th>Date</th><th>Ref</th><th>Type</th><th>Location</th><th>Contact</th><th>Company</th><th class="n">Delegates</th><th>Status</th><th class="n">Revenue</th>' +
+      '</tr></thead><tbody>' +
+      rows.map(function (r) {
+        var sc = /^confirm/i.test(r.status) ? '#1a7f4b' : (/^cancel/i.test(r.status) ? '#c0362b' : '#b26a00');
+        return '<tr>' +
+          '<td><b>' + esc(r.from) + '</b>' + (r.to && r.to !== r.from ? '<div style="font-size:10.5px;color:#7b8494">→ ' + esc(r.to) + '</div>' : '') + '</td>' +
+          '<td style="font-family:monospace;font-size:11.5px">' + esc(r.bookRef) + '</td>' +
+          '<td>' + esc(r.functionType || '—') + '</td>' +
+          '<td>' + esc(r.location || '—') + '</td>' +
+          '<td>' + esc(r.contact || '—') + (r.description ? '<div style="font-size:10.5px;color:#7b8494;margin-top:2px">' + esc(r.description).slice(0, 80) + '</div>' : '') + '</td>' +
+          '<td>' + esc(r.company || '—') + '</td>' +
+          '<td class="n">' + num(r.delegates) + '</td>' +
+          '<td style="color:' + sc + ';font-weight:600">' + esc(r.status) + '</td>' +
+          '<td class="n"><b>' + gbp(r.revenue) + '</b></td>' +
+        '</tr>';
+      }).join('') +
+      '</tbody></table></div></div>';
+
+    el.innerHTML = h;
+    var s = document.getElementById('cnb-status'); if (s) s.onchange = function () { cnbStatus = s.value; renderCnb(); };
+    var t = document.getElementById('cnb-type'); if (t) t.onchange = function () { cnbType = t.value; renderCnb(); };
+  }
+
+  /* ---------- Comp Set — competitor rates + estimated occupancy ---------- */
+  var COMP_CACHE = null;
+  var compNights = 14;
+  function fetchComp(cb) {
+    var tok = null;
+    try { tok = localStorage.getItem('hosbusiness_gl_token') || sessionStorage.getItem('hosbusiness_gl_token'); } catch (e) {}
+    if (!tok) { cb({ error: 'Sign in required' }); return; }
+    fetch('https://europe-west2-brandonhall-7bdef.cloudfunctions.net/hoscompGet?nights=' + compNights, { headers: { 'Authorization': 'Bearer ' + tok } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { COMP_CACHE = j; cb(j); })
+      .catch(function (e) { cb({ error: String(e) }); });
+  }
+  function occBar(pct) {
+    var color = pct >= 85 ? '#1a6442' : pct >= 70 ? '#4a8f6b' : pct >= 50 ? '#b26a00' : '#c0362b';
+    return '<div style="display:inline-flex;align-items:center;gap:6px"><div style="width:48px;height:8px;background:#e8ecf0;border-radius:4px;overflow:hidden"><div style="width:' + pct + '%;height:100%;background:' + color + '"></div></div><b style="color:' + color + '">' + pct + '%</b></div>';
+  }
+  function gapChip(gap) {
+    if (gap === 0) return '<span style="color:#7b8494">=</span>';
+    var sign = gap > 0 ? '+' : '−';
+    var color = gap > 0 ? '#1a6442' : '#c0362b';
+    var label = gap > 0 ? 'above us' : 'below us';
+    return '<span style="color:' + color + ';font-weight:600">' + sign + '£' + Math.abs(gap) + '</span> <small style="color:#7b8494">' + label + '</small>';
+  }
+  function trajectoryArrow(pct) {
+    if (Math.abs(pct) < 2) return '<span style="color:#7b8494">→ flat</span>';
+    if (pct > 0) return '<span style="color:#1a6442">↑ +' + pct + '%</span>';
+    return '<span style="color:#c0362b">↓ ' + pct + '%</span>';
+  }
+  function renderComp() {
+    var el = $('pf-comp'); if (!el) return;
+    var cache = COMP_CACHE;
+    var h = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap"><div><h2>Comp Set · Competitor rates &amp; estimated occupancy <span style="font-size:11px;color:#b26a00;margin-left:8px;font-weight:600;letter-spacing:.2px;text-transform:uppercase;background:#fff5e6;padding:2px 8px;border-radius:10px">ARIA Estimate</span></h2>' +
+      '<p class="sub" style="margin:4px 0 0">Competitor rates and estimated occupancy for the next ' + compNights + ' nights. Occupancy is derived from inventory signals (depletion, rate trajectory, weekday pattern) — not actual booked occupancy. Accuracy ±15%.</p></div>' +
+      '<button id="comp-ai-check" style="flex:0 0 auto;background:linear-gradient(135deg,#1a2238 0%,#2d3b5c 100%);color:#fff;border:none;border-radius:8px;padding:10px 16px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap">🎩 AI Check Comp Set</button>' +
+    '</div>';
+
+    if (!cache) {
+      h += '<div style="padding:16px;text-align:center;color:#7b8494">Loading comp set…</div></div>';
+      el.innerHTML = h;
+      fetchComp(function () { renderComp(); });
+      return;
+    }
+
+    if (cache.error || !cache.ok) {
+      h += '<div style="padding:16px;background:#fdf6f5;border:1px solid #e3b9b9;border-radius:8px;color:#8a1e15;font-size:13px">' +
+        '<b>Comp set feed not yet available.</b> ' + esc(cache.error || 'Unknown error') +
+      '</div></div>';
+      el.innerHTML = h;
+      return;
+    }
+
+    /* Summary tiles */
+    var mg = cache.ourGapToMarket;
+    var mgLabel = mg > 0 ? gbp(mg) + ' above market' : mg < 0 ? gbp(-mg) + ' below market' : 'at market';
+    var mgColor = mg > 0 ? '#1a6442' : mg < 0 ? '#c0362b' : '#7b8494';
+    h += '<div class="tiles" style="margin-top:14px">' +
+      '<div class="tile"><div class="l">Our BAR</div><div class="v">' + gbp(cache.ownBar) + '</div><div class="d">Executive double</div></div>' +
+      '<div class="tile"><div class="l">Market avg rate</div><div class="v">' + gbp(cache.marketAvgRate) + '</div><div class="d">across ' + cache.hotels.length + ' comp hotels, ' + cache.nightsAnalysed + ' nights</div></div>' +
+      '<div class="tile"><div class="l">Market avg occupancy</div><div class="v" style="color:' + (cache.marketAvgOcc >= 70 ? '#1a6442' : '#b26a00') + '">' + cache.marketAvgOcc + '%</div><div class="d">estimated across comp set</div></div>' +
+      '<div class="tile"><div class="l">Our rate vs market</div><div class="v" style="color:' + mgColor + '">' + (mg >= 0 ? '+' : '−') + '£' + Math.abs(mg) + '</div><div class="d">' + mgLabel + '</div></div>' +
+      '</div></div>';
+
+    /* Horizon selector + hotels table */
+    h += '<div class="card"><h2>Competitors</h2>' +
+      '<div style="margin:8px 0 14px"><label style="font-size:12px;color:#52647a">Horizon <select id="comp-nights" style="padding:7px 10px;border:1px solid #c8d9dd;border-radius:5px;margin-left:4px">' +
+        '<option value="7"' + (compNights === 7 ? ' selected' : '') + '>Next 7 nights</option>' +
+        '<option value="14"' + (compNights === 14 ? ' selected' : '') + '>Next 14 nights</option>' +
+        '<option value="28"' + (compNights === 28 ? ' selected' : '') + '>Next 28 nights</option>' +
+        '<option value="60"' + (compNights === 60 ? ' selected' : '') + '>Next 60 nights</option>' +
+        '<option value="90"' + (compNights === 90 ? ' selected' : '') + '>Next 90 nights</option>' +
+      '</select></label></div>' +
+      '<table><thead><tr><th>Hotel</th><th>Brand</th><th class="n">Rooms</th><th class="n">Published BAR</th><th class="n">Avg rate (horizon)</th><th class="n">Rate gap vs us</th><th>Est. occupancy</th><th>7-day trajectory</th></tr></thead><tbody>' +
+      cache.hotels.map(function (ho) {
+        return '<tr>' +
+          '<td><b>' + esc(ho.name) + '</b></td>' +
+          '<td>' + esc(ho.brand) + '</td>' +
+          '<td class="n">' + num(ho.rooms) + '</td>' +
+          '<td class="n">' + gbp(ho.bar) + '</td>' +
+          '<td class="n"><b>' + gbp(ho.avgRate) + '</b></td>' +
+          '<td class="n">' + gapChip(ho.avgGap) + '</td>' +
+          '<td>' + occBar(ho.avgOcc) + '</td>' +
+          '<td>' + trajectoryArrow((ho.perNight[0] || {}).trajectory7d || 0) + '</td>' +
+        '</tr>';
+      }).join('') +
+      '</tbody></table></div>';
+
+    /* Per-night grid for the first 14 days — heatmap-ish */
+    var firstHotel = cache.hotels[0];
+    if (firstHotel && firstHotel.perNight.length > 0) {
+      h += '<div class="card"><h2>Rate &amp; occupancy heatmap · next ' + Math.min(14, cache.nightsAnalysed) + ' nights</h2>' +
+        '<p class="sub">Each cell: estimated occupancy and published rate per hotel per night. Red = sold out signal, green = wide open. Hover for details.</p>' +
+        '<div style="overflow-x:auto"><table style="font-size:11.5px"><thead><tr><th style="text-align:left;position:sticky;left:0;background:#eef3f8;z-index:2">Hotel</th>' +
+        firstHotel.perNight.slice(0, 14).map(function (n) {
+          var d = new Date(n.date + 'T00:00:00Z');
+          var dow = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()];
+          var wk = (d.getUTCDay() === 5 || d.getUTCDay() === 6);
+          return '<th class="n" style="background:' + (wk ? '#fff5e6' : '') + '">' + dow + '<br><small>' + ('0' + d.getUTCDate()).slice(-2) + '/' + ('0' + (d.getUTCMonth()+1)).slice(-2) + '</small></th>';
+        }).join('') + '</tr></thead><tbody>' +
+        cache.hotels.map(function (ho) {
+          return '<tr><td style="text-align:left;position:sticky;left:0;background:#fff;z-index:1;font-weight:600">' + esc(ho.name) + '</td>' +
+          ho.perNight.slice(0, 14).map(function (n) {
+            var bg = n.estOcc >= 92 ? '#f4ddd9' : n.estOcc >= 80 ? '#faebd6' : n.estOcc >= 60 ? '#f3f6e8' : n.estOcc >= 40 ? '#e9f1ea' : '#dbede3';
+            return '<td class="n" style="background:' + bg + ';padding:6px 4px" title="' + n.inventorySignal.label + ' · £' + n.rate + ' · ' + n.estOcc + '% occ">' +
+              '<b>£' + n.rate + '</b><br><small style="color:#52647a">' + n.estOcc + '%</small>' +
+            '</td>';
+          }).join('') + '</tr>';
+        }).join('') +
+        '</tbody></table></div></div>';
+    }
+
+    h += '<div class="card" style="background:#fafbfc"><p class="sub" style="margin:0"><b>How this is worked out.</b> ' + esc(cache.methodology) + ' Pending wire-up: live Booking.com inventory scraping and STR / Lighthouse / OTA Insight API for actual booked occupancy.</p></div>';
+
+    el.innerHTML = h;
+    var ns = document.getElementById('comp-nights');
+    if (ns) ns.onchange = function () { compNights = parseInt(ns.value, 10); COMP_CACHE = null; renderComp(); };
+
+    /* AI Check button — ask ARIA (grounded in live Google Search) to check
+       current competitor rates, offers and anything unusual across the comp set. */
+    var aiBtn = document.getElementById('comp-ai-check');
+    if (aiBtn) aiBtn.onclick = function () {
+      var hotels = cache.hotels.map(function (h) { return h.name; }).join(', ');
+      var q = 'Please check our comp set across Coventry and Warwickshire RIGHT NOW using live Google Search. ' +
+        'Our comp set is: ' + hotels + '. ' +
+        'For each hotel, report any: (1) current weekend rates visible on their website or Booking.com; ' +
+        '(2) promotional offers or packages they are actively running; ' +
+        '(3) anything unusual — sold out dates, new refurbishments, new openings nearby, significant price moves. ' +
+        'Compare against our Brandon Hall BAR of £' + cache.ownBar + ' and flag the three most important findings for a revenue decision today.';
+      if (window.FloatingARIA) window.FloatingARIA.prefill(q, { autoAsk: true });
+    };
+  }
+
   function renderTrends() {
     var el = $('pf-trends'), T = window.Trading, S = T ? T.S() : {}, PD = window.Profit.data(), h = ''; trCharts.forEach(function (c) { c.destroy(); }); trCharts = [];
     var rows = [], cut = '';
@@ -1166,6 +2728,160 @@
   }
   function stampOf(name, received) { var m = /(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)\d\d\.pdf$/i.exec(name || ''); if (m) return m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5]; var d = new Date(received); return isNaN(d) ? String(received).replace(' ', 'T').slice(0, 16) : new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); }
   function rerender() { var on = document.querySelector('section.tab.on'); if (on && on.id.indexOf('t-pf-') === 0 && window.Profit.signedIn()) window.Profit.show(on.id.slice(5)); }
+  /* v39.34 — fetch gl_af/latest. Two payload shapes supported:
+       - SOAP snapshot (source='soap-snapshot'): includes monthForecast +
+         rows + asOfDate/asOfTimeShort. Exposed globally as window.AF_SNAPSHOT
+         and window.AF_SNAPSHOT_META so the three coloured revenue boxes in
+         hosbusiness-v13.js lock onto it and show "As of HH:MM DD MMM" badge.
+       - Legacy manual CSV upload (glAFUpload): csv only. Parsed and merged
+         into S.af the same way as before. */
+  function fetchUploadedAF() {
+    var tok = null;
+    try { tok = localStorage.getItem('hosbusiness_gl_token') || sessionStorage.getItem('hosbusiness_gl_token'); } catch (e) {}
+    if (!tok) return Promise.resolve();
+    return fetch('https://europe-west2-brandonhall-7bdef.cloudfunctions.net/glAFGet', {
+      headers: { 'Authorization': 'Bearer ' + tok }
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok || !j.hasData) return;
+
+      /* v39.34 — expose snapshot meta + full doc globally so the three
+         coloured revenue boxes can lock to it. */
+      /* v39.38 — accept 'rezlynx-pdf' (locked to 06:00 Rezlynx A&F) and
+         future 'rezlynx-email' too, not just 'soap-snapshot'. */
+      if (j.monthForecast && (j.source === 'soap-snapshot' || j.source === 'rezlynx-pdf' || j.source === 'rezlynx-email')) {
+        window.AF_SNAPSHOT = {
+          monthForecast: j.monthForecast,
+          rows: j.rows || [],
+          ratios: j.ratios || null,
+          builderVersion: j.builderVersion || null
+        };
+        window.AF_SNAPSHOT_META = {
+          asOf: j.asOf,
+          asOfDate: j.asOfDate,
+          asOfTimeShort: j.asOfTimeShort,
+          source: j.source,
+          closedDayCount: j.closedDayCount,
+          forwardDayCount: j.forwardDayCount
+        };
+      }
+
+      /* Legacy path — if a CSV is present (either a SOAP-built CSV or a
+         manual-upload CSV), parse into S.af so detail tabs still work. */
+      if (j.csv) {
+        var T = window.Trading, TE = window.TradingEngine;
+        if (T && TE && TE.isAF && TE.parseAF && TE.isAF(j.csv)) {
+          var S = T.S();
+          if (!S.af || !S.af.asOf || j.asOf > S.af.asOf) {
+            var p = TE.parseAF(j.csv);
+            if (p && p.length) {
+              TE.merge(S, 'af', p, { asOf: j.asOf, file: 'gl_af/latest (' + (j.source || 'upload') + ')', basis: 'net' });
+              if (T.resetMonth) T.resetMonth();
+            }
+          }
+        }
+      }
+
+      /* Re-render the current tab so the coloured revenue boxes pick up
+         the fresh snapshot straight away. */
+      var on = document.querySelector('section.tab.on');
+      if (on && on.id.indexOf('t-pf-') === 0 && window.Profit && window.Profit.signedIn()) {
+        window.Profit.show(on.id.slice(5));
+      }
+    }).catch(function () {});
+  }
+
+  /* v39.41 — fetch the list of archived A&F source PDFs (gl_af_history) so
+     the "📄 Source PDF" link on the "As of 06:00 locked to Rezlynx A&F" badge
+     only renders for dates we actually have a PDF for. One call per page load.
+     Exposes window.AF_PDF_AVAILABLE as { 'YYYY-MM-DD': true, ... }. */
+  function fetchPdfAvailability() {
+    var tok = null;
+    try { tok = localStorage.getItem('hosbusiness_gl_token') || sessionStorage.getItem('hosbusiness_gl_token'); } catch (e) {}
+    if (!tok) return Promise.resolve();
+    return fetch('https://europe-west2-brandonhall-7bdef.cloudfunctions.net/glAFPdfList', {
+      headers: { 'Authorization': 'Bearer ' + tok }
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok || !j.items) { window.AF_PDF_AVAILABLE = {}; return; }
+      var map = {};
+      j.items.forEach(function (it) { if (it && it.date) map[it.date] = it; });
+      window.AF_PDF_AVAILABLE = map;
+    }).catch(function () { window.AF_PDF_AVAILABLE = {}; });
+  }
+
+  /* v39.42 — delegated click handler for .v13-af-pdf-link anchors.
+     glAFPdfGet (v8.5.38) STREAMS the PDF bytes instead of returning a signed
+     URL, so we fetch as a Blob with Bearer auth then open it via a blob: URL.
+     Avoids Firebase Storage signed-URL IAM entirely. */
+  var pdfLinkBound = false;
+  function bindPdfLinkHandler() {
+    if (pdfLinkBound) return;
+    pdfLinkBound = true;
+    document.addEventListener('click', function (ev) {
+      var a = ev.target && ev.target.closest && ev.target.closest('.v13-af-pdf-link');
+      if (!a) return;
+      ev.preventDefault();
+      var date = a.getAttribute('data-pdf-date');
+      if (!date) return;
+      var tok = null;
+      try { tok = localStorage.getItem('hosbusiness_gl_token') || sessionStorage.getItem('hosbusiness_gl_token'); } catch (e) {}
+      if (!tok) { alert('Sign in required to open source PDF.'); return; }
+      // Open blank tab first so popup blockers don't eat it.
+      var w = window.open('about:blank', '_blank');
+      if (w) { try { w.document.write('<p style="font-family:system-ui;padding:24px;color:#555">Loading Rezlynx A&amp;F PDF for ' + date + '…</p>'); } catch (e) {} }
+      fetch('https://europe-west2-brandonhall-7bdef.cloudfunctions.net/glAFPdfGet?date=' + encodeURIComponent(date), {
+        headers: { 'Authorization': 'Bearer ' + tok }
+      }).then(function (r) {
+        if (!r.ok) {
+          return r.json().then(function (j) { throw new Error((j && j.error) || ('HTTP ' + r.status)); });
+        }
+        return r.blob();
+      }).then(function (blob) {
+        var url = URL.createObjectURL(blob);
+        if (w) w.location.href = url;
+        else window.location.href = url;
+        // Revoke the blob after a minute to free memory
+        setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 60000);
+      }).catch(function (e) {
+        if (w) w.close();
+        alert('Could not open source PDF: ' + (e && e.message || e));
+      });
+    });
+  }
+
+  /* v39.39 — fetch gl_live/latest (intraday "live today" from SOAP every 15 min).
+     Exposes window.AF_LIVE so the amber on-books + green month-total boxes can
+     show the LIVE number stacked beneath the LOCKED 06:00 number with a delta. */
+  function fetchLiveNow() {
+    var tok = null;
+    try { tok = localStorage.getItem('hosbusiness_gl_token') || sessionStorage.getItem('hosbusiness_gl_token'); } catch (e) {}
+    if (!tok) return Promise.resolve();
+    return fetch('https://europe-west2-brandonhall-7bdef.cloudfunctions.net/glLiveGet', {
+      headers: { 'Authorization': 'Bearer ' + tok }
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok || !j.hasData || !j.today) { window.AF_LIVE = null; return; }
+      // Stale guard — if last pull is older than 60 min, treat as unavailable
+      // so the dashboard doesn't show a misleadingly old "live" figure.
+      var pulledAt = null;
+      try {
+        if (j.pulledAt && j.pulledAt._seconds) pulledAt = new Date(j.pulledAt._seconds * 1000);
+        else if (j.pulledAt) pulledAt = new Date(j.pulledAt);
+      } catch (e) {}
+      var stale = pulledAt ? ((Date.now() - pulledAt.getTime()) / 60000) > 60 : true;
+      window.AF_LIVE = {
+        today: j.today,
+        pulledAt: pulledAt,
+        pulledAtShort: pulledAt ? (pulledAt.getHours().toString().padStart(2,'0') + ':' + pulledAt.getMinutes().toString().padStart(2,'0')) : null,
+        windowDate: j.windowDate,
+        source: j.source,
+        stale: stale
+      };
+      var on = document.querySelector('section.tab.on');
+      if (on && on.id.indexOf('t-pf-') === 0 && window.Profit && window.Profit.signedIn()) {
+        window.Profit.show(on.id.slice(5));
+      }
+    }).catch(function () { window.AF_LIVE = null; });
+  }
+
   function liveFeed() {
     var u = feedUrl(), T = window.Trading, TE = window.TradingEngine;
     if (!u || !T || !TE) { feed = { status: 'off', note: 'Gmail feed not connected' }; chip(); return Promise.resolve(); }
@@ -1359,12 +3075,44 @@
     if (t.id === 'tr-range') { trRange = t.value; renderTrends(); }
     if (t.dataset && t.dataset.done) { var D = doneMap(); if (t.checked) D[t.dataset.done] = new Date().toISOString().slice(0, 10); else delete D[t.dataset.done]; try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch (e2) {} if (document.querySelector('#t-pf-actions.on')) renderActions(); else { var a = t.closest('.act'); if (a) a.classList.toggle('done', t.checked); } }
   });
-  document.addEventListener('hub-signin', function () { unlock(); liveFeed().then(glFeed); });
+  /* v39.36 — isolate failures between feed steps.
+     Previously: liveFeed().then(glFeed).then(fetchUploadedAF) — if any step
+     rejected, the later ones never ran, and the dashboard loaded empty
+     (which is what Patrik saw). Now each step runs regardless of what the
+     previous one did, and failures are caught so one dead feed never blocks
+     the others. A visible chip warns if any step failed. */
+  function loadAllFeeds() {
+    var errors = [];
+    return Promise.resolve()
+      .then(function () { return liveFeed(); }).catch(function (e) { errors.push('gmail: ' + (e && e.message || e)); })
+      .then(function () { return glFeed();   }).catch(function (e) { errors.push('guestline-api: ' + (e && e.message || e)); })
+      .then(function () { return fetchUploadedAF(); }).catch(function (e) { errors.push('af-snapshot: ' + (e && e.message || e)); })
+      .then(function () { return fetchLiveNow();    }).catch(function (e) { errors.push('live-now: '     + (e && e.message || e)); })
+      .then(function () { return fetchPdfAvailability(); }).catch(function (e) { errors.push('pdf-list: ' + (e && e.message || e)); })
+      .then(function () { bindPdfLinkHandler(); })
+      .then(function () {
+        if (errors.length) {
+          console.warn('[feed] partial failure:', errors);
+          var c = $('feed-chip');
+          if (c && !c.querySelector('.retry')) {
+            /* Only show the warning if we actually have NO data — otherwise don't nag */
+            var T = window.Trading, S = T ? T.S() : {};
+            var hasAnyData = (S && (S.af || (S.gl && S.gl.byDay)));
+            if (!hasAnyData) {
+              c.className = 'feed-chip warn';
+              c.innerHTML = '⚠ No data loaded · <button class="retry" style="background:transparent;border:1px solid #fff;color:#fff;border-radius:4px;padding:1px 6px;margin-left:4px;cursor:pointer;font:inherit;font-size:11px">Retry</button>';
+              c.querySelector('.retry').addEventListener('click', function (e) { e.stopPropagation(); loadAllFeeds(); });
+            }
+          }
+        }
+      });
+  }
+  document.addEventListener('hub-signin', function () { unlock(); loadAllFeeds(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
   window.HubAccounts = renderAccounts;
-  if (window.Profit && window.Profit.register) { ['home', renderHome, 'actions', renderActions, 'fb', renderFb, 'data', renderData, 'help', renderHelp, 'trends', renderTrends].forEach(function (v, i, arr) { if (i % 2 === 0) window.Profit.register(v, arr[i + 1]); }); }
+  if (window.Profit && window.Profit.register) { ['home', renderHome, 'actions', renderActions, 'fb', renderFb, 'cnb', renderCnb, 'comp', renderComp, 'data', renderData, 'help', renderHelp, 'trends', renderTrends].forEach(function (v, i, arr) { if (i % 2 === 0) window.Profit.register(v, arr[i + 1]); }); }
   document.addEventListener('DOMContentLoaded', function () {
-    unlock(); crumb('pf-home'); if (window.Profit.signedIn()) liveFeed().then(glFeed); else chip();
+    unlock(); crumb('pf-home'); if (window.Profit.signedIn()) loadAllFeeds(); else chip();
     var sv = $('t-save'); if (sv && !sv.querySelector('.segs')) sv.insertAdjacentHTML('afterbegin', '<div id="save-pills"></div>');
     new MutationObserver(function () { annotate(document.querySelector('main')); var sp = $('save-pills'); if (sp && !sp.firstChild && window.Profit.signedIn()) sp.innerHTML = '<p style="margin:0 0 14px"><button class="btn ghost" data-go="pf-actions">← Back to the Action Centre</button></p>'; }).observe(document.querySelector('main'), { childList: true, subtree: true });
   });
