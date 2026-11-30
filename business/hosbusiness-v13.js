@@ -643,7 +643,9 @@
     }
 
     /* "As of" badge for the three coloured boxes — tells the user whether the
-       figures are locked to the 06:10 snapshot or live-derived. */
+       figures are locked to the 06:10 snapshot or live-derived.
+       v39.41 — appends a "📄 Source PDF" link when gl_af/latest has a pdfPath
+       (the raw Rezlynx A&F email PDF archived at 06:12 by the Gmail poller). */
     function asOfBadge() {
       if (snapFresh) {
         var pretty = (function () {
@@ -652,7 +654,12 @@
           var mm = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
           return (snapMeta.asOfTimeShort || '06:10') + ' · ' + d.getDate() + ' ' + mm[d.getMonth()] + ' ' + d.getFullYear();
         })();
-        return '<div class="d" style="font-size:10.5px;opacity:.85;margin-top:3px">As of ' + pretty + ' · locked to Rezlynx 06:00 A&amp;F</div>';
+        var base = '<div class="d" style="font-size:10.5px;opacity:.85;margin-top:3px">As of ' + pretty + ' · locked to Rezlynx 06:00 A&amp;F';
+        // Source-PDF link — only rendered if we know a PDF exists for this snapshot date
+        if (snapMeta.asOfDate && window.AF_PDF_AVAILABLE && window.AF_PDF_AVAILABLE[snapMeta.asOfDate]) {
+          base += ' · <a href="javascript:void(0)" data-pdf-date="' + snapMeta.asOfDate + '" class="v13-af-pdf-link" style="color:inherit;text-decoration:underline;font-weight:600">📄 Source PDF</a>';
+        }
+        return base + '</div>';
       }
       return '<div class="d" style="font-size:10.5px;opacity:.85;margin-top:3px;background:rgba(0,0,0,.18);display:inline-block;padding:2px 6px;border-radius:4px">Live (06:00 snapshot not loaded)</div>';
     }
@@ -771,20 +778,19 @@
       // figures match Raj's 06:00 Rezlynx A&F email all day.
       // Fallback: v39.32 estimate from S.af.rows with per-room ratios.
       // Red/white · Amber/black · Dark-green/white.
+      /* v39.40 — reverted to single-number tiles. Live intraday SOAP probe
+         (v39.39) showed GetArrivals only returns ~3% of actual arrivals
+         (pre-checkin only, not in-house); BRANDHALLAPI template is per-day
+         ledger, not forward A&F. Dashboard sticks to the 06:00 Rezlynx-locked
+         figures which match the A&F email penny-perfect. */
       tc('Revenue closed', gbp(act.total),
          num(act.rooms) + ' rooms sold · 1st → yesterday · actual from Guestline' + asOfBadge(),
          '#b3261e', '#ffffff'),
-      tcDual('Revenue on books',
-         gbp(bks.total),
-         num(bks.rooms || 0) + ' rooms · today → month-end',
-         liveOnBooksRev,
-         (liveOnBooksRooms != null ? num(liveOnBooksRooms) + ' rooms' + deltaRooms(liveOnBooksRooms, bks.rooms || 0) : '') + deltaSmall(liveOnBooksRev, bks.total),
+      tc('Revenue on books', gbp(bks.total),
+         num(bks.rooms || 0) + ' rooms · today → month-end · on the books' + asOfBadge(),
          '#f5a623', '#1a2238'),
-      tcDual('Total for month · ' + MN[+m.slice(5) - 1],
-         gbp(allMonth),
-         pc(allMonthOcc) + ' occupancy · closed + on books',
-         liveMonthTotal,
-         'closed + live on books' + deltaSmall(liveMonthTotal, allMonth),
+      tc('Total for month · ' + MN[+m.slice(5) - 1], gbp(allMonth),
+         pc(allMonthOcc) + ' occupancy · closed + on books' + asOfBadge(),
          '#1a6442', '#ffffff')
     ].join('');
     return '<div class="tiles">' + tiles + '</div>';

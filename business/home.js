@@ -2790,6 +2790,57 @@
     }).catch(function () {});
   }
 
+  /* v39.41 — fetch the list of archived A&F source PDFs (gl_af_history) so
+     the "📄 Source PDF" link on the "As of 06:00 locked to Rezlynx A&F" badge
+     only renders for dates we actually have a PDF for. One call per page load.
+     Exposes window.AF_PDF_AVAILABLE as { 'YYYY-MM-DD': true, ... }. */
+  function fetchPdfAvailability() {
+    var tok = null;
+    try { tok = localStorage.getItem('hosbusiness_gl_token') || sessionStorage.getItem('hosbusiness_gl_token'); } catch (e) {}
+    if (!tok) return Promise.resolve();
+    return fetch('https://europe-west2-brandonhall-7bdef.cloudfunctions.net/glAFPdfList', {
+      headers: { 'Authorization': 'Bearer ' + tok }
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok || !j.items) { window.AF_PDF_AVAILABLE = {}; return; }
+      var map = {};
+      j.items.forEach(function (it) { if (it && it.date) map[it.date] = it; });
+      window.AF_PDF_AVAILABLE = map;
+    }).catch(function () { window.AF_PDF_AVAILABLE = {}; });
+  }
+
+  /* v39.41 — delegated click handler on body for .v13-af-pdf-link anchors.
+     Hits glAFPdfGet, opens the signed URL in a new tab. One listener, binds once. */
+  var pdfLinkBound = false;
+  function bindPdfLinkHandler() {
+    if (pdfLinkBound) return;
+    pdfLinkBound = true;
+    document.addEventListener('click', function (ev) {
+      var a = ev.target && ev.target.closest && ev.target.closest('.v13-af-pdf-link');
+      if (!a) return;
+      ev.preventDefault();
+      var date = a.getAttribute('data-pdf-date');
+      if (!date) return;
+      var tok = null;
+      try { tok = localStorage.getItem('hosbusiness_gl_token') || sessionStorage.getItem('hosbusiness_gl_token'); } catch (e) {}
+      if (!tok) { alert('Sign in required to open source PDF.'); return; }
+      // Open a blank tab immediately so popup blockers don't eat it, then redirect it once the signed URL lands.
+      var w = window.open('about:blank', '_blank');
+      fetch('https://europe-west2-brandonhall-7bdef.cloudfunctions.net/glAFPdfGet?date=' + encodeURIComponent(date), {
+        headers: { 'Authorization': 'Bearer ' + tok }
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        if (j && j.ok && j.url) {
+          if (w) w.location.href = j.url; else window.location.href = j.url;
+        } else {
+          if (w) w.close();
+          alert('No source PDF archived for ' + date + ' yet. PDFs land each morning at 06:12 via the Gmail poller.');
+        }
+      }).catch(function (e) {
+        if (w) w.close();
+        alert('Could not open source PDF: ' + (e && e.message || e));
+      });
+    });
+  }
+
   /* v39.39 — fetch gl_live/latest (intraday "live today" from SOAP every 15 min).
      Exposes window.AF_LIVE so the amber on-books + green month-total boxes can
      show the LIVE number stacked beneath the LOCKED 06:00 number with a delta. */
@@ -3030,6 +3081,8 @@
       .then(function () { return glFeed();   }).catch(function (e) { errors.push('guestline-api: ' + (e && e.message || e)); })
       .then(function () { return fetchUploadedAF(); }).catch(function (e) { errors.push('af-snapshot: ' + (e && e.message || e)); })
       .then(function () { return fetchLiveNow();    }).catch(function (e) { errors.push('live-now: '     + (e && e.message || e)); })
+      .then(function () { return fetchPdfAvailability(); }).catch(function (e) { errors.push('pdf-list: ' + (e && e.message || e)); })
+      .then(function () { bindPdfLinkHandler(); })
       .then(function () {
         if (errors.length) {
           console.warn('[feed] partial failure:', errors);
