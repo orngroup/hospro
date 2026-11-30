@@ -655,9 +655,17 @@
           return (snapMeta.asOfTimeShort || '06:10') + ' · ' + d.getDate() + ' ' + mm[d.getMonth()] + ' ' + d.getFullYear();
         })();
         var base = '<div class="d" style="font-size:10.5px;opacity:.85;margin-top:3px">As of ' + pretty + ' · locked to Rezlynx 06:00 A&amp;F';
-        // Source-PDF link — only rendered if we know a PDF exists for this snapshot date
+        // Source-PDF link. v39.43 — prefer the pre-fetched blob URL (set by
+        // home.js on page load). A real anchor with a blob href never triggers
+        // the popup blocker. Fallback: data-pdf-date attribute hits the JS
+        // click handler, which still works when DevTools is open.
         if (snapMeta.asOfDate && window.AF_PDF_AVAILABLE && window.AF_PDF_AVAILABLE[snapMeta.asOfDate]) {
-          base += ' · <a href="javascript:void(0)" data-pdf-date="' + snapMeta.asOfDate + '" class="v13-af-pdf-link" style="color:inherit;text-decoration:underline;font-weight:600">📄 Source PDF</a>';
+          var blobUrl = window.AF_PDF_BLOB_URLS && window.AF_PDF_BLOB_URLS[snapMeta.asOfDate];
+          if (blobUrl) {
+            base += ' · <a href="' + blobUrl + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;font-weight:600">📄 Source PDF</a>';
+          } else {
+            base += ' · <a href="javascript:void(0)" data-pdf-date="' + snapMeta.asOfDate + '" class="v13-af-pdf-link" style="color:inherit;text-decoration:underline;font-weight:600">📄 Source PDF</a>';
+          }
         }
         return base + '</div>';
       }
