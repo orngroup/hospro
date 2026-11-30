@@ -655,17 +655,13 @@
           return (snapMeta.asOfTimeShort || '06:10') + ' · ' + d.getDate() + ' ' + mm[d.getMonth()] + ' ' + d.getFullYear();
         })();
         var base = '<div class="d" style="font-size:10.5px;opacity:.85;margin-top:3px">As of ' + pretty + ' · locked to Rezlynx 06:00 A&amp;F';
-        // Source-PDF link. v39.43 — prefer the pre-fetched blob URL (set by
-        // home.js on page load). A real anchor with a blob href never triggers
-        // the popup blocker. Fallback: data-pdf-date attribute hits the JS
-        // click handler, which still works when DevTools is open.
-        if (snapMeta.asOfDate && window.AF_PDF_AVAILABLE && window.AF_PDF_AVAILABLE[snapMeta.asOfDate]) {
-          var blobUrl = window.AF_PDF_BLOB_URLS && window.AF_PDF_BLOB_URLS[snapMeta.asOfDate];
-          if (blobUrl) {
-            base += ' · <a href="' + blobUrl + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;font-weight:600">📄 Source PDF</a>';
-          } else {
-            base += ' · <a href="javascript:void(0)" data-pdf-date="' + snapMeta.asOfDate + '" class="v13-af-pdf-link" style="color:inherit;text-decoration:underline;font-weight:600">📄 Source PDF</a>';
-          }
+        // Source-PDF link — v39.44 direct URL with token in query string so the
+        // browser treats it as an ordinary anchor click (no popup blocker, no
+        // blob-URL navigation issues). Server (glAFPdfGet v8.5.39+) accepts the
+        // token via ?tok=. Token is short-lived and signed, not the raw key.
+        if (snapMeta.asOfDate && window.AF_PDF_AVAILABLE && window.AF_PDF_AVAILABLE[snapMeta.asOfDate] && window.AF_PDF_TOKEN) {
+          var pdfUrl = 'https://europe-west2-brandonhall-7bdef.cloudfunctions.net/glAFPdfGet?date=' + encodeURIComponent(snapMeta.asOfDate) + '&tok=' + encodeURIComponent(window.AF_PDF_TOKEN);
+          base += ' · <a href="' + pdfUrl + '" target="_blank" style="color:inherit;text-decoration:underline;font-weight:600">📄 Source PDF</a>';
         }
         return base + '</div>';
       }

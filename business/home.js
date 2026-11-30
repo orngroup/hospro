@@ -2790,18 +2790,16 @@
     }).catch(function () {});
   }
 
-  /* v39.41 — fetch the list of archived A&F source PDFs (gl_af_history) so
-     the "📄 Source PDF" link on the "As of 06:00 locked to Rezlynx A&F" badge
-     only renders for dates we actually have a PDF for. One call per page load.
-     Exposes window.AF_PDF_AVAILABLE as { 'YYYY-MM-DD': true, ... }.
-     v39.43 — ALSO prefetches the 3 most recent PDFs as blob URLs so the link
-     becomes a real anchor with blob href. Popup blockers never intercept a
-     real anchor click (unlike the old window.open + fetch flow). */
+  /* v39.44 — fetch the list of archived A&F source PDFs AND expose the admin
+     token globally so the 📄 Source PDF link can be rendered as a plain anchor
+     pointing at the endpoint URL with ?tok=XXX in the query string. Chrome
+     opens plain anchors with target="_blank" in a new tab, no popup-blocker
+     or blob-URL restrictions. v39.43 tried blob URLs — Chrome blocked them. */
   function fetchPdfAvailability() {
     var tok = null;
     try { tok = localStorage.getItem('hosbusiness_gl_token') || sessionStorage.getItem('hosbusiness_gl_token'); } catch (e) {}
     if (!tok) return Promise.resolve();
-    window.AF_PDF_BLOB_URLS = window.AF_PDF_BLOB_URLS || {};
+    window.AF_PDF_TOKEN = tok;
     return fetch('https://europe-west2-brandonhall-7bdef.cloudfunctions.net/glAFPdfList', {
       headers: { 'Authorization': 'Bearer ' + tok }
     }).then(function (r) { return r.json(); }).then(function (j) {
@@ -2809,22 +2807,11 @@
       var map = {};
       j.items.forEach(function (it) { if (it && it.date) map[it.date] = it; });
       window.AF_PDF_AVAILABLE = map;
-      // Prefetch the 3 most recent PDFs as blob URLs
-      var dates = j.items.slice(0, 3).map(function (it) { return it.date; }).filter(Boolean);
-      return Promise.all(dates.map(function (d) {
-        if (window.AF_PDF_BLOB_URLS[d]) return;    // already cached
-        return fetch('https://europe-west2-brandonhall-7bdef.cloudfunctions.net/glAFPdfGet?date=' + encodeURIComponent(d), {
-          headers: { 'Authorization': 'Bearer ' + tok }
-        }).then(function (r) { return r.ok ? r.blob() : null; })
-          .then(function (blob) { if (blob) window.AF_PDF_BLOB_URLS[d] = URL.createObjectURL(blob); })
-          .catch(function () {});
-      })).then(function () {
-        // Re-render so the badge picks up the new blob URLs
-        var on = document.querySelector('section.tab.on');
-        if (on && on.id.indexOf('t-pf-') === 0 && window.Profit && window.Profit.signedIn()) {
-          window.Profit.show(on.id.slice(5));
-        }
-      });
+      // Re-render so the badge picks up the available dates
+      var on = document.querySelector('section.tab.on');
+      if (on && on.id.indexOf('t-pf-') === 0 && window.Profit && window.Profit.signedIn()) {
+        window.Profit.show(on.id.slice(5));
+      }
     }).catch(function () { window.AF_PDF_AVAILABLE = {}; });
   }
 
