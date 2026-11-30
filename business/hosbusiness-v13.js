@@ -657,6 +657,78 @@
       return '<div class="d" style="font-size:10.5px;opacity:.85;margin-top:3px;background:rgba(0,0,0,.18);display:inline-block;padding:2px 6px;border-radius:4px">Live (06:00 snapshot not loaded)</div>';
     }
 
+    /* v39.39 — compute live on-books and live month-end totals by combining
+       the 06:00 locked snapshot (rest of month beyond today) with the
+       intraday live SOAP pull (today only, from gl_live/latest · AF_LIVE). */
+    var live = window.AF_LIVE || null;
+    var liveReady = live && live.today && !live.stale && snapFresh;
+    var liveTodayRevNet = liveReady ? Number(live.today.revenueNet || 0) : null;
+    var liveTodayRooms  = liveReady ? Number(live.today.rooms || 0) : null;
+    var lockedTodayRev = 0, lockedTodayRooms = 0;
+    if (snapFresh && window.AF_SNAPSHOT && window.AF_SNAPSHOT.rows) {
+      var _trow = window.AF_SNAPSHOT.rows.filter(function (r) { return r.date === _todayIso; })[0];
+      if (_trow) {
+        // The snapshot stores accommodation net separately — for an apples-to-apples
+        // comparison against glLive (accommodation only from GetArrivals), use accomNet.
+        lockedTodayRev   = Number(_trow.accomNet   || _trow.revenueNet || 0);
+        lockedTodayRooms = Number(_trow.roomsSold  || 0);
+      }
+    }
+    // Rest of month (tomorrow → month-end) stays locked whether live or not —
+    // only "today" is replaced by the live figure.
+    var restOfMonthRev   = Math.max(0, (bks.acc || bks.total || 0) - lockedTodayRev);
+    var restOfMonthRooms = Math.max(0, (bks.rooms || 0) - lockedTodayRooms);
+    var liveOnBooksRev   = liveReady ? (liveTodayRevNet + restOfMonthRev) : null;
+    var liveOnBooksRooms = liveReady ? (liveTodayRooms  + restOfMonthRooms) : null;
+    var liveMonthTotal   = liveReady ? (act.total + liveOnBooksRev) : null;
+
+    function deltaSmall(live, locked) {
+      if (live == null || locked == null) return '';
+      var d = live - locked;
+      if (Math.abs(d) < 0.5) return ' <span style="opacity:.75">· no change</span>';
+      var sign = d > 0 ? '+' : '−';
+      var col = d > 0 ? 'rgba(0,120,0,.95)' : 'rgba(180,0,0,.95)';
+      return ' <span style="color:' + col + ';font-weight:600">· ' + sign + gbp(Math.abs(d)).replace('£','£') + '</span>';
+    }
+    function deltaRooms(live, locked) {
+      if (live == null || locked == null) return '';
+      var d = live - locked;
+      if (d === 0) return '';
+      var sign = d > 0 ? '+' : '−';
+      return ' <span style="opacity:.78">(' + sign + Math.abs(d) + ')</span>';
+    }
+
+    /* Coloured dual-number tile — LOCKED at 06:00 on top, LIVE now beneath.
+       Used for Revenue on books and Total for month. */
+    function tcDual(label, lockedVal, lockedSub, liveVal, liveSub, bg, fg) {
+      var subFg = fg === '#ffffff' ? 'rgba(255,255,255,.88)' : 'rgba(0,0,0,.72)';
+      var labFg = fg === '#ffffff' ? 'rgba(255,255,255,.78)' : 'rgba(0,0,0,.65)';
+      var dividerCol = fg === '#ffffff' ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.18)';
+      var tagStyle = 'font-size:9.5px;letter-spacing:.06em;font-weight:600;opacity:.82;text-transform:uppercase';
+      var liveBlock = '';
+      if (liveVal != null) {
+        liveBlock =
+          '<div style="margin-top:8px;padding-top:7px;border-top:1px solid ' + dividerCol + '">' +
+            '<div style="' + tagStyle + ';color:' + labFg + '">Live ' + (live && live.pulledAtShort ? '· ' + live.pulledAtShort : '') + '</div>' +
+            '<div style="font-size:19px;font-weight:700;line-height:1.1;margin-top:2px">' + gbp(liveVal) + '</div>' +
+            (liveSub ? '<div style="font-size:10.5px;opacity:.82;margin-top:2px">' + liveSub + '</div>' : '') +
+          '</div>';
+      } else if (snapFresh) {
+        liveBlock =
+          '<div style="margin-top:8px;padding-top:7px;border-top:1px solid ' + dividerCol + '">' +
+            '<div style="' + tagStyle + ';color:' + labFg + '">Live</div>' +
+            '<div style="font-size:11px;opacity:.78;margin-top:2px">Awaiting next 15-min pull</div>' +
+          '</div>';
+      }
+      return '<div class="tile" style="background:' + bg + ' !important;border-color:' + bg + ' !important;color:' + fg + ' !important">' +
+        '<div class="l" style="color:' + labFg + ' !important">' + label + '</div>' +
+        '<div style="' + tagStyle + ';color:' + labFg + ';margin-bottom:2px">Locked 06:00</div>' +
+        '<div class="v" style="color:' + fg + ' !important">' + lockedVal + '</div>' +
+        (lockedSub ? '<div class="d" style="color:' + subFg + ' !important">' + lockedSub + '</div>' : '') +
+        liveBlock +
+      '</div>';
+    }
+
     function t(label, value, sub) {
       return '<div class="tile"><div class="l">' + label + '</div><div class="v">' + value + '</div>' + (sub ? '<div class="d">' + sub + '</div>' : '') + '</div>';
     }
@@ -702,11 +774,17 @@
       tc('Revenue closed', gbp(act.total),
          num(act.rooms) + ' rooms sold · 1st → yesterday · actual from Guestline' + asOfBadge(),
          '#b3261e', '#ffffff'),
-      tc('Revenue on books', gbp(bks.total),
-         num(bks.rooms || 0) + ' rooms · today → month-end · on the books' + asOfBadge(),
+      tcDual('Revenue on books',
+         gbp(bks.total),
+         num(bks.rooms || 0) + ' rooms · today → month-end',
+         liveOnBooksRev,
+         (liveOnBooksRooms != null ? num(liveOnBooksRooms) + ' rooms' + deltaRooms(liveOnBooksRooms, bks.rooms || 0) : '') + deltaSmall(liveOnBooksRev, bks.total),
          '#f5a623', '#1a2238'),
-      tc('Total for month · ' + MN[+m.slice(5) - 1], gbp(allMonth),
-         pc(allMonthOcc) + ' occupancy · closed + on books' + asOfBadge(),
+      tcDual('Total for month · ' + MN[+m.slice(5) - 1],
+         gbp(allMonth),
+         pc(allMonthOcc) + ' occupancy · closed + on books',
+         liveMonthTotal,
+         'closed + live on books' + deltaSmall(liveMonthTotal, allMonth),
          '#1a6442', '#ffffff')
     ].join('');
     return '<div class="tiles">' + tiles + '</div>';

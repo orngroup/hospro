@@ -2790,6 +2790,40 @@
     }).catch(function () {});
   }
 
+  /* v39.39 — fetch gl_live/latest (intraday "live today" from SOAP every 15 min).
+     Exposes window.AF_LIVE so the amber on-books + green month-total boxes can
+     show the LIVE number stacked beneath the LOCKED 06:00 number with a delta. */
+  function fetchLiveNow() {
+    var tok = null;
+    try { tok = localStorage.getItem('hosbusiness_gl_token') || sessionStorage.getItem('hosbusiness_gl_token'); } catch (e) {}
+    if (!tok) return Promise.resolve();
+    return fetch('https://europe-west2-brandonhall-7bdef.cloudfunctions.net/glLiveGet', {
+      headers: { 'Authorization': 'Bearer ' + tok }
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok || !j.hasData || !j.today) { window.AF_LIVE = null; return; }
+      // Stale guard — if last pull is older than 60 min, treat as unavailable
+      // so the dashboard doesn't show a misleadingly old "live" figure.
+      var pulledAt = null;
+      try {
+        if (j.pulledAt && j.pulledAt._seconds) pulledAt = new Date(j.pulledAt._seconds * 1000);
+        else if (j.pulledAt) pulledAt = new Date(j.pulledAt);
+      } catch (e) {}
+      var stale = pulledAt ? ((Date.now() - pulledAt.getTime()) / 60000) > 60 : true;
+      window.AF_LIVE = {
+        today: j.today,
+        pulledAt: pulledAt,
+        pulledAtShort: pulledAt ? (pulledAt.getHours().toString().padStart(2,'0') + ':' + pulledAt.getMinutes().toString().padStart(2,'0')) : null,
+        windowDate: j.windowDate,
+        source: j.source,
+        stale: stale
+      };
+      var on = document.querySelector('section.tab.on');
+      if (on && on.id.indexOf('t-pf-') === 0 && window.Profit && window.Profit.signedIn()) {
+        window.Profit.show(on.id.slice(5));
+      }
+    }).catch(function () { window.AF_LIVE = null; });
+  }
+
   function liveFeed() {
     var u = feedUrl(), T = window.Trading, TE = window.TradingEngine;
     if (!u || !T || !TE) { feed = { status: 'off', note: 'Gmail feed not connected' }; chip(); return Promise.resolve(); }
@@ -2995,6 +3029,7 @@
       .then(function () { return liveFeed(); }).catch(function (e) { errors.push('gmail: ' + (e && e.message || e)); })
       .then(function () { return glFeed();   }).catch(function (e) { errors.push('guestline-api: ' + (e && e.message || e)); })
       .then(function () { return fetchUploadedAF(); }).catch(function (e) { errors.push('af-snapshot: ' + (e && e.message || e)); })
+      .then(function () { return fetchLiveNow();    }).catch(function (e) { errors.push('live-now: '     + (e && e.message || e)); })
       .then(function () {
         if (errors.length) {
           console.warn('[feed] partial failure:', errors);
