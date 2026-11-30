@@ -36,7 +36,7 @@ td.c,th.c{text-align:center}
 .muted{color:var(--muted)}
 </style></head><body>
 <div class="wrap">
-  <div class="hd"><div style="font-size:30px">⏱️</div><div style="flex:1"><div class="lg">HosTIME — Reports</div><div class="sb">Clock-in vs rota · attendance, hours &amp; variances · Brandon Hall Hotel &amp; Spa</div></div></div>
+  <div class="hd"><div style="font-size:30px">⏱️</div><div style="flex:1"><div class="lg">HosTIME — Reports</div><div class="sb">Clock-in vs rota · attendance, hours &amp; variances · Brandon Hall Hotel &amp; Spa</div></div><span id="who" style="font-size:12px;opacity:.9"></span></div>
 
   <div class="card">
     <div class="presets" id="presets"></div>
@@ -60,14 +60,44 @@ td.c,th.c{text-align:center}
   <div class="muted" style="font-size:12px;padding:0 2px">Scheduled hours come from the published rota; actual hours from clock-in punches. “Late” / “Left early” use a 5-minute grace. Overnight shifts (e.g. 23:00–07:00) are handled.</div>
 </div>
 
+<div id="gate" style="position:fixed;inset:0;background:linear-gradient(135deg,#1a2b3a,#0e1b29);z-index:500;display:flex;align-items:center;justify-content:center;padding:18px">
+  <div style="background:#fff;border-radius:18px;max-width:380px;width:100%;padding:26px 24px;box-shadow:0 20px 60px rgba(0,0,0,.4)">
+    <div style="font-size:30px;text-align:center;margin-bottom:4px">⏱️</div>
+    <div style="font:900 20px Lato;text-align:center;color:#1a2b3a">HosTIME Reports</div>
+    <div style="font-size:12.5px;color:#67768a;text-align:center;margin:4px 0 18px">Manager sign-in — use your HosPRO portal login</div>
+    <label class="fl">Portal email</label>
+    <input id="g-email" type="email" autocomplete="username" placeholder="firstname.surname@brandonhall.portal">
+    <label class="fl" style="margin-top:10px">Password</label>
+    <input id="g-pass" type="password" autocomplete="current-password" placeholder="Your portal password" onkeydown="if(event.key==='Enter')gLogin()">
+    <div id="g-err" style="color:#b3261e;font-size:12.5px;min-height:16px;margin:8px 0"></div>
+    <button class="btn btn-go" style="width:100%" onclick="gLogin()">Sign in</button>
+    <div style="font-size:11px;color:#9aa7b5;text-align:center;margin-top:12px">Attendance data is protected — only managers can open reports.</div>
+  </div>
+</div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script>
 var GRACE=5;
 var DLABEL={admin:'Admin / Events',reception:'Reception',nights:'Nights',maintenance:'Maintenance',kitchen:'Kitchen',bar:'Bar',restaurant:'Restaurant F&B',housekeeping:'Housekeeping'};
-var db=null, ROWS=[], ROTA=null;
-try{ if(typeof firebase!=='undefined' && typeof firebaseConfig!=='undefined'){ if(!firebase.apps.length) firebase.initializeApp(firebaseConfig); db=firebase.firestore(); } }catch(e){ console.warn(e); }
+var db=null, auth=null, ROWS=[], ROTA=null;
+try{ if(typeof firebase!=='undefined' && typeof firebaseConfig!=='undefined'){ if(!firebase.apps.length) firebase.initializeApp(firebaseConfig); db=firebase.firestore(); auth=firebase.auth(); } }catch(e){ console.warn(e); }
+function gLogin(){
+  var em=(document.getElementById('g-email').value||'').trim(), pw=document.getElementById('g-pass').value||'';
+  var er=document.getElementById('g-err'); er.textContent='';
+  if(!em||!pw){ er.textContent='Enter your email and password.'; return; }
+  if(em.indexOf('@')<0) em=em+'@brandonhall.portal';
+  if(!auth){ er.textContent='No connection — open this on brandon.hospro.co.uk.'; return; }
+  er.textContent='Signing in…';
+  auth.signInWithEmailAndPassword(em,pw).catch(function(e){ er.textContent=(e.code==='auth/wrong-password'||e.code==='auth/user-not-found'||e.code==='auth/invalid-credential')?'Email or password not recognised.':('Sign-in failed: '+(e.message||e.code)); });
+}
+function gLogout(){ if(auth) auth.signOut(); }
+if(auth){ auth.onAuthStateChanged(function(user){
+  var gate=document.getElementById('gate'), who=document.getElementById('who');
+  if(user){ if(gate) gate.style.display='none'; if(who) who.innerHTML='👤 '+esc(user.email)+' · <a onclick="gLogout()" style="color:#BB9979;cursor:pointer;text-decoration:underline">sign out</a>'; }
+  else { if(gate) gate.style.display='flex'; if(who) who.textContent=''; ROWS=[]; try{render();}catch(e){} }
+}); } else { var g=document.getElementById('gate'); if(g){ var e2=document.getElementById('g-err'); if(e2) e2.textContent='Open this on brandon.hospro.co.uk to sign in.'; } }
 function $(id){return document.getElementById(id);}
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 function dstr(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
