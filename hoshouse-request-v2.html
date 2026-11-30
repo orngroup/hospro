@@ -333,13 +333,13 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
   <nav id="hd2-side">
     <div id="hd2-brand"><div style="font-size:22px">🖥️</div><div><div class="lg">HosDESK</div><div class="sb">Brandon Hall · Reception</div></div></div>
     <div class="hd2-i solo" data-sec="dashboard" onclick="hd2Go('dashboard')"><span class="ic">📊</span>Dashboard</div>
-    <div class="hd2-i solo gold" data-sec="__charges" onclick="hd2Close();window.open('guest-request.html','_blank')"><span class="ic">💷</span>Guest Charges</div>
 
     <div class="hd2-group">
       <div class="hd2-gh" onclick="hd2GroupToggle(this)"><span>Guests</span><span class="chev">▾</span></div>
       <div class="hd2-gi">
         <div class="hd2-i" data-sec="requests" onclick="hd2Go('requests')"><span class="ic">🧹</span>HosGUEST<span class="bd" id="nv-req">0</span></div>
         <div class="hd2-i" data-sec="deliveries" onclick="hd2Go('deliveries')"><span class="ic">📦</span>HosPARCEL<span class="bd" id="nv-del">0</span></div>
+        <div class="hd2-i" data-sec="charges" onclick="hd2Go('charges')"><span class="ic">💷</span>Guest Charges</div>
         <div class="hd2-i" data-sec="rooms" onclick="hd2Go('rooms')"><span class="ic">🛏️</span>HosROOMS</div>
         <div class="hd2-i" data-sec="priority" onclick="hd2Go('priority')"><span class="ic">⚡</span>HosPRIORITY</div>
         <div class="hd2-i" data-sec="hostv" onclick="hd2Go('hostv')"><span class="ic">📺</span>HosTV</div>
@@ -852,26 +852,27 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
       </div>
     </div>
 
-    <!-- ===== v2 DASHBOARD (overview landing) ===== -->
+    <!-- ===== v2 DASHBOARD (overview landing — reference-grade) ===== -->
     <div class="pane" id="pane-dashboard">
-      <div id="d2-overdue" style="display:none;align-items:center;gap:12px;background:#fde8e8;border:2px solid #b3261e;color:#b3261e;border-radius:14px;padding:12px 16px;margin-bottom:14px;font:700 13.5px Lato;animation:sbflash 1.2s steps(1,end) infinite"></div>
-      <div class="d2card" style="margin-bottom:14px">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
-          <div class="d2h" style="margin:0;flex:1">📅 Today — <span id="d2-date">—</span></div>
-          <button onclick="d2EditFigs()" style="border:1px solid var(--line);background:#f3f5f8;border-radius:9px;padding:8px 13px;font:700 12px Lato;cursor:pointer">✎ Update figures</button>
+      <div class="db-greet">
+        <div><div class="db-hi" id="db-greet">Good day, Reception</div><div class="db-sub" id="d2-date">—</div></div>
+        <div class="db-actions">
+          <button class="db-btn ghost" onclick="d2EditFigs()">✎ Update figures</button>
+          <button class="db-btn ghost" onclick="hd2Go('requests')">＋ Guest request</button>
+          <button class="db-btn solid" onclick="hd2Go('maintenance')">🔧 Log a fault</button>
         </div>
-        <div class="d2grid" id="d2-figs"></div>
-        <div class="muted" style="font-size:11px;margin-top:9px">Occupancy, arrivals &amp; last-night figures are taken from Guestline and entered each morning.</div>
       </div>
-      <div class="d2h" style="margin:2px 0 9px">⚡ Live right now</div>
-      <div class="d2grid" id="d2-kpis" style="margin-bottom:16px"></div>
-      <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-bottom:14px" id="d2-chartrow">
-        <div class="d2card"><div class="d2h">🛏️ Room status — today</div><div style="position:relative;height:190px"><canvas id="d2-rooms-c"></canvas></div><div id="d2-rooms-fb" class="muted" style="font-size:12px"></div></div>
-        <div class="d2card"><div class="d2h">🔧 Maintenance by status</div><div style="position:relative;height:190px"><canvas id="d2-mnt-c"></canvas></div><div id="d2-mnt-fb" class="muted" style="font-size:12px"></div></div>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" id="d2-tworail">
-        <div class="d2card"><div class="d2h">✓ Rooms ready <span class="muted" id="d2-rr-c" style="font-weight:600;font-size:12px"></span></div><div id="d2-rr"><div class="muted" style="font-size:12px">Loading…</div></div></div>
-        <div class="d2card"><div class="d2h">🔧 Maintenance — needs attention <span class="muted" id="d2-mq-c" style="font-weight:600;font-size:12px"></span></div><div id="d2-mq"><div class="muted" style="font-size:12px">Loading…</div></div></div>
+      <div id="d2-overdue" style="display:none;align-items:center;gap:12px;background:#fde8e8;border:1px solid #f1b9b4;color:#b3261e;border-radius:14px;padding:12px 16px;margin-bottom:16px;font:700 13.5px Lato"></div>
+      <div class="db-kpis" id="d2-kpis"></div>
+      <div class="db-main">
+        <div class="db-col">
+          <div class="db-card"><div class="db-ch"><span>🧹 Open guest requests</span><a onclick="hd2Go('requests')">View all →</a></div><div id="db-reqs"><div class="muted" style="padding:12px 2px;font-size:13px">Loading…</div></div></div>
+          <div class="db-card"><div class="db-ch"><span>🔧 Maintenance — needs attention</span><a onclick="hd2Go('maintenance')">View all →</a></div><div id="db-mnt"><div class="muted" style="padding:12px 2px;font-size:13px">Loading…</div></div></div>
+        </div>
+        <div class="db-col">
+          <div class="db-card"><div class="db-ch"><span>🛏️ Room status</span><a onclick="hd2Go('rooms')">HosROOMS →</a></div><div id="db-roomstat"><div class="muted" style="padding:12px 2px;font-size:13px">Loading…</div></div></div>
+          <div class="db-card"><div class="db-ch"><span>📦 Parcels to collect</span><a onclick="hd2Go('deliveries')">HosPARCEL →</a></div><div id="db-parcels"><div class="muted" style="padding:12px 2px;font-size:13px">Loading…</div></div></div>
+        </div>
       </div>
     </div>
 
@@ -925,6 +926,11 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
         </div>
         <div id="rota-body" style="padding:18px"><div class="muted" style="text-align:center;padding:30px">Loading rota…</div></div>
       </div>
+    </div>
+
+    <!-- ===== v2 Guest Charges (in-portal, embedded) ===== -->
+    <div class="pane" id="pane-charges">
+      <iframe id="charges-frame" data-src="guest-request.html" title="Guest Charges" style="width:100%;height:calc(100vh - 92px);border:0;border-radius:16px;background:#fff;box-shadow:0 1px 4px rgba(16,32,48,.05)"></iframe>
     </div>
 
   </div>
@@ -1065,6 +1071,51 @@ body.console .card{border-radius:16px;border:1px solid #e8edf3;box-shadow:0 1px 
 body.console .pane-list{border-radius:16px}
 body.console .btn,body.console .btn-go,body.console button.go{border-radius:12px}
 body.console .sechd{font-weight:900;color:var(--navy);letter-spacing:-.2px}
+/* ----- reference-grade dashboard ----- */
+.db-greet{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.db-hi{font:900 23px Lato;color:var(--navy);letter-spacing:-.3px}
+.db-sub{font-size:13px;color:#67768a;margin-top:3px}
+.db-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.db-btn{border-radius:10px;padding:9px 14px;font:800 12.5px Lato;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--navy)}
+.db-btn:hover{background:#f6f8fb}
+.db-btn.solid{background:#1a2b3a;color:#fff;border-color:#1a2b3a}
+.db-btn.solid:hover{background:#24364a}
+.db-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+.db-kpi{background:#fff;border:1px solid #e8edf3;border-radius:16px;padding:15px 16px;box-shadow:0 1px 3px rgba(16,32,48,.04)}
+.db-kpi .k{font:700 11.5px Lato;color:#67768a}
+.db-kpi .v{font:900 27px Lato;color:var(--navy);line-height:1.05;margin-top:7px}
+.db-kpi .sub{font:600 11px Lato;color:#8794a1;margin-top:6px}
+.db-kpi.hi{background:linear-gradient(150deg,#1a2b3a,#132235);border-color:#132235;color:#fff}
+.db-kpi.hi .k{color:rgba(255,255,255,.7)}
+.db-kpi.hi .v{color:#fff;font-size:30px}
+.db-kpi.hi .sub{color:rgba(255,255,255,.65)}
+.db-kpi.hi .bar{height:6px;border-radius:4px;background:rgba(255,255,255,.18);margin-top:9px;overflow:hidden}
+.db-kpi.hi .bar span{display:block;height:100%;background:var(--gold);border-radius:4px}
+.db-main{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}
+.db-col{display:flex;flex-direction:column;gap:14px}
+.db-card{background:#fff;border:1px solid #e8edf3;border-radius:16px;padding:16px 18px;box-shadow:0 1px 3px rgba(16,32,48,.04)}
+.db-ch{display:flex;align-items:center;margin-bottom:10px}
+.db-ch span{font:800 14px Lato;color:var(--navy);flex:1}
+.db-ch a{font:700 12px Lato;color:var(--gold);cursor:pointer;text-decoration:none}
+.db-ch a:hover{text-decoration:underline}
+.db-row{display:flex;align-items:center;gap:12px;padding:9px 6px;border-bottom:1px solid #f1f4f7;cursor:pointer}
+.db-row:last-child{border-bottom:none}
+.db-row:hover{background:#fafbfc;border-radius:10px}
+.db-av{width:40px;height:40px;border-radius:11px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:#fff;font:900 13px Lato}
+.db-rc{flex:1;min-width:0}
+.db-rt{font:800 13.5px Lato;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.db-rs{font:600 12px Lato;color:#8794a1;margin-top:1px}
+.db-pill{flex:0 0 auto;border-radius:999px;padding:3px 10px;font:800 11px Lato}
+.db-pill.u{background:#fde8e8;color:#b3261e}.db-pill.ip{background:#fff4d6;color:#8a5a00}.db-pill.p{background:#eef1f5;color:#5b6b7b}
+.db-empty{color:#8794a1;font-size:13px;padding:14px 4px;text-align:center}
+.db-seg{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#eef1f5}
+.db-seg span{display:block}
+.db-leg{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin-top:14px}
+.db-lg{display:flex;align-items:center;font:700 12.5px Lato;color:#5b6b7b}
+.db-lg .dot{width:9px;height:9px;border-radius:50%;margin-right:8px}
+.db-lg b{margin-left:auto;color:var(--navy);font-weight:900}
+@media(max-width:1080px){.db-kpis{grid-template-columns:repeat(3,1fr)}.db-main{grid-template-columns:1fr}}
+@media(max-width:620px){.db-kpis{grid-template-columns:repeat(2,1fr)}}
 #hd2-burger{position:fixed;top:11px;left:11px;z-index:61;width:40px;height:40px;align-items:center;justify-content:center;background:#14263a;color:#fff;border:none;border-radius:10px;font-size:18px;cursor:pointer;box-shadow:0 2px 10px rgba(8,15,24,.25)}
 @media(min-width:861px){body.console #hd2-burger{display:none}}
 .d2grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px}
@@ -1073,7 +1124,8 @@ body.console .sechd{font-weight:900;color:var(--navy);letter-spacing:-.2px}
 .d2kpi .k{font:700 12px Lato;color:#5b6b7b;margin-top:5px}
 .d2card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 1px 4px rgba(16,32,48,.05)}
 .d2h{font:800 14px Lato;color:var(--navy);margin:0 0 10px}
-#pane-dashboard.on,#pane-keys.on,#pane-rota.on,#pane-directory.on{display:block}
+#pane-dashboard.on,#pane-keys.on,#pane-rota.on,#pane-directory.on,#pane-charges.on{display:block}
+body.console #pane-charges.on{padding:14px clamp(16px,2.6vw,30px) 0}
 .staffgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
 .staffcard{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px;cursor:pointer;box-shadow:0 1px 3px rgba(16,32,48,.05);transition:transform .08s,box-shadow .12s}
 .staffcard:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(16,32,48,.12);border-color:#d9c7ad}
@@ -1299,7 +1351,7 @@ async function startBoard(){
 function stopBoard(){ if(B_UNSUB){ B_UNSUB(); B_UNSUB=null; } if(H_UNSUB){ H_UNSUB(); H_UNSUB=null; } stopVD(); B_READY=false; M_READY=false; }
 function bSetFilter(f){ B_FILTER=f; $('b-chips').innerHTML=B_FILTERS.map(([ff,l])=>`<button class="chip ${B_FILTER===ff?'on':''}" onclick="bSetFilter('${ff}')">${l}</button>`).join(''); bRender(); }
 // Maintenance and Shift Handover are gated by a staff code (remove a name from GATED to open that section to all).
-const SECTIONS=['dashboard','rooms','requests','deliveries','maintenance','handover','directory','hostv','priority','notes','info','firelog','procedures','keys','rota'];
+const SECTIONS=['dashboard','rooms','requests','deliveries','maintenance','handover','directory','hostv','priority','notes','info','firelog','procedures','keys','rota','charges'];
 const GATED={keys:true};  // HosFIX now open (3132 removed); HosKEY stays code-protected (2222)
 const UNLOCKED={};
 let GATE_TARGET=null;
@@ -1310,12 +1362,13 @@ function checkCode(){ const v=($('cg-in').value||'').trim(); const code=(GATE_TA
 function openFire(){ $('ovl-fire').classList.add('on'); }
 function closeFire(){ $('ovl-fire').classList.remove('on'); }
 // Tap a big card → that section takes over the whole page. goHome() returns to the cards.
-const SEC_TITLES={dashboard:'📊 Dashboard — Reception overview', keys:'🔑 HosKEY — Master-key register', rota:'👥 Staff Rota — who’s on today', rooms:'🛏️ HosROOMS — Rooms today & room check', requests:'🧹 HosGUEST — Guest requests', deliveries:'📦 HosPARCEL — Deliveries', maintenance:'🔧 HosFIX — Maintenance', handover:'🔄 HosSHIFT — Handover', directory:'👥 Staff Directory — phone & roles', hostv:'📺 HosTV — TV audit', priority:'⚡ HosPRIORITY', notes:'📝 HosNOTES — Reception notes', info:'ℹ️ Information for Reception', firelog:'🔥 HosFIRE Log — Fire alarms & drills', procedures:'📘 Procedures — guides & documents'};
+const SEC_TITLES={dashboard:'📊 Dashboard — Reception overview', keys:'🔑 HosKEY — Master-key register', rota:'👥 Staff Rota — who’s on today', charges:'💷 Guest Charges — supplementary spend', rooms:'🛏️ HosROOMS — Rooms today & room check', requests:'🧹 HosGUEST — Guest requests', deliveries:'📦 HosPARCEL — Deliveries', maintenance:'🔧 HosFIX — Maintenance', handover:'🔄 HosSHIFT — Handover', directory:'👥 Staff Directory — phone & roles', hostv:'📺 HosTV — TV audit', priority:'⚡ HosPRIORITY', notes:'📝 HosNOTES — Reception notes', info:'ℹ️ Information for Reception', firelog:'🔥 HosFIRE Log — Fire alarms & drills', procedures:'📘 Procedures — guides & documents'};
 function showSection(x){
   if(GATED[x] && !UNLOCKED[x]){ openCodeGate(x); return; }
   if(x==='dashboard'){ try{ dashInit(); }catch(e){} }
   if(x==='keys'){ try{ keysInit(); }catch(e){} }
   if(x==='rota'){ try{ rotaInit(); }catch(e){} }
+  if(x==='charges'){ try{ chargesInit(); }catch(e){} }
   if(x==='handover'){ try{ soInit(); clInit(); }catch(e){} }
   if(x==='directory'){ try{ dirInit(); }catch(e){} }
   if(x==='rooms'){ try{ rmInit(); }catch(e){} }
@@ -1355,6 +1408,7 @@ function hd2Clock(){ try{ var el=$('hd2-clock'); if(!el) return; var d=new Date(
 function hd2Go(sec){ hd2Close(); showSection(sec); }
 function hd2Home(){ hd2Close(); showSection('dashboard'); }
 function hd2GroupToggle(h){ try{ h.parentElement.classList.toggle('collapsed'); }catch(e){} }
+function chargesInit(){ try{ var f=$('charges-frame'); if(f && !f.src && f.getAttribute('data-src')) f.src=f.getAttribute('data-src'); }catch(e){} }
 function hd2Badges(){
   try{ var ro=B_ROWS.filter(function(r){return r.status==='pending'||r.status==='in_progress';}).length; var e=$('nv-req'); if(e) e.textContent=ro; }catch(e){}
   try{ var dd=(typeof D_ROWS!=='undefined'?D_ROWS:[]).filter(function(r){return !r.collected && !r.collectedAt;}).length; var e2=$('nv-del'); if(e2) e2.textContent=dd; }catch(e){}
@@ -1364,17 +1418,18 @@ function hd2Tick(){ hd2Badges(); try{ if($('pane-dashboard') && $('pane-dashboar
 
 /* ---- Dashboard ---- */
 let D2_RC=null, D2_MC=null, D2_FIGS={}, D2_FSUB=null;
-const D2_FIG_DEFS=[['occ','Occupancy','%'],['lastnight','Rooms sold last night',''],['arrivals','Arrivals today',''],['checkins','Checked in',''],['checkouts','Check-outs','']];
+const D2_FIG_DEFS=[['occ','Occupancy today','%'],['occLast','Last night','%'],['arrivals','Arrivals today',''],['departures','Departures today',''],['inhouse','In-house tonight','']];
 function d2Key(){ return new Date().toLocaleDateString('en-CA'); }
 function dashInit(){
-  try{ $('d2-date').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}); }catch(e){}
-  if(db && !D2_FSUB){ try{ D2_FSUB=db.collection('hoshouse_dash').doc(d2Key()).onSnapshot(function(s){ D2_FIGS=s.exists?(s.data()||{}):{}; d2RenderFigs(); }, function(){}); }catch(e){} }
+  if(db && !D2_FSUB){ try{ D2_FSUB=db.collection('hoshouse_dash').doc(d2Key()).onSnapshot(function(s){ D2_FIGS=s.exists?(s.data()||{}):{}; d2Render(); }, function(){}); }catch(e){} }
   d2Render();
 }
+function d2GreetWord(){ var h=new Date().getHours(); return h<12?'Good morning':(h<17?'Good afternoon':'Good evening'); }
+function d2Fig(k){ var v=D2_FIGS[k]; return (v===undefined||v===''||v===null)?null:v; }
 function d2RenderFigs(){
   var box=$('d2-figs'); if(!box) return;
   box.innerHTML=D2_FIG_DEFS.map(function(f){ var v=D2_FIGS[f[0]]; var show=(v===undefined||v===''||v===null)?'—':(esc(String(v))+(f[2]||''));
-    return '<div class="d2kpi"><div class="v" style="color:var(--navy);font-size:26px">'+show+'</div><div class="k">'+f[1]+'</div></div>'; }).join('');
+    return '<div class="d2hf"><div class="v">'+show+'</div><div class="k">'+f[1]+'</div></div>'; }).join('');
 }
 function d2EditFigs(){
   var ov=$('ovl-figs');
@@ -1387,7 +1442,7 @@ function d2EditFigs(){
 function d2SaveFigs(){
   var patch={date:d2Key(), updatedAt:new Date().toISOString()};
   D2_FIG_DEFS.forEach(function(f){ var el=$('fig-'+f[0]); if(el){ var val=el.value.trim(); patch[f[0]]=(val===''?'':Number(val)); } });
-  D2_FIGS=Object.assign({}, D2_FIGS, patch); d2RenderFigs();
+  D2_FIGS=Object.assign({}, D2_FIGS, patch); try{ d2Render(); }catch(e){}
   if(db){ db.collection('hoshouse_dash').doc(d2Key()).set(patch,{merge:true}).catch(function(){}); }
   var ov=$('ovl-figs'); if(ov) ov.style.display='none';
   if(typeof toast==='function') toast('Figures saved');
@@ -1395,33 +1450,58 @@ function d2SaveFigs(){
 function d2Mins(iso){ try{ return (Date.now()-new Date(iso).getTime())/60000; }catch(e){ return 0; } }
 function d2Age(iso){ var m=d2Mins(iso); if(m<60) return Math.round(m)+'m'; if(m<1440) return Math.round(m/60)+'h'; return Math.round(m/1440)+'d'; }
 function d2Render(){
-  d2RenderFigs();
+  try{ $('db-greet').textContent=d2GreetWord()+', Reception'; }catch(e){}
+  try{ $('d2-date').textContent='Brandon Hall Hotel & Spa — '+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+' · '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }catch(e){}
   var mOpen=M_ROWS.filter(function(j){return j.status!=='done';});
   var mUrg=mOpen.filter(function(j){return j.priority==='urgent';});
-  var mProg=M_ROWS.filter(function(j){return j.status==='in_progress';});
-  var mDone=M_ROWS.filter(function(j){return j.status==='done';});
-  var mPend=M_ROWS.filter(function(j){return j.status==='pending';});
   var bOpen=B_ROWS.filter(function(r){return r.status==='pending'||r.status==='in_progress';});
   var dIn=(typeof D_ROWS!=='undefined'?D_ROWS:[]).filter(function(r){return !r.collected && !r.collectedAt;});
   var rooms=(typeof rmRooms==='function')?rmRooms():[];
   var rTotal=rooms.length, rDone=rooms.filter(function(r){return rmStatus(r)==='done';}).length;
-  var kpis=[['#b3261e',mUrg.length,'Urgent repairs'],['#c45c00',mOpen.length,'Maintenance open'],['#1a2b3a',bOpen.length,'Guest requests'],['#6a4df4',dIn.length,'Parcels to collect'],['#1d7a4d',(rTotal?rDone+'/'+rTotal:'—'),'Rooms ready']];
-  var kb=$('d2-kpis'); if(kb) kb.innerHTML=kpis.map(function(k){ return '<div class="d2kpi"><div class="v" style="color:'+k[0]+'">'+k[1]+'</div><div class="k">'+k[2]+'</div></div>'; }).join('');
-  // Overdue banner (open >24h)
+  // ----- KPI tiles (occupancy highlighted) -----
+  var occ=d2Fig('occ'), TOTAL=72, occP=(occ==null)?0:Math.max(0,Math.min(100,Number(occ)));
+  function tile(label,val,sub,accent){ return '<div class="db-kpi"><div class="k">'+label+'</div><div class="v"'+(accent?(' style="color:'+accent+'"'):'')+'>'+val+'</div>'+(sub?('<div class="sub">'+sub+'</div>'):'')+'</div>'; }
+  var tiles='<div class="db-kpi hi"><div class="k">Occupancy today</div><div class="v">'+(occ==null?'—':esc(String(occ))+'%')+'</div><div class="bar"><span style="width:'+occP+'%"></span></div><div class="sub">of '+TOTAL+' rooms</div></div>';
+  tiles+=tile('In-house tonight', d2Fig('inhouse')==null?'—':esc(String(d2Fig('inhouse'))), 'Guests staying');
+  tiles+=tile('Arrivals today', d2Fig('arrivals')==null?'—':esc(String(d2Fig('arrivals'))), 'Checking in');
+  tiles+=tile('Departures today', d2Fig('departures')==null?'—':esc(String(d2Fig('departures'))), 'Checking out');
+  tiles+=tile('Rooms ready', (rTotal?rDone+'/'+rTotal:'—'), 'Clean &amp; ready', '#1d7a4d');
+  tiles+=tile('Open jobs', (bOpen.length+mOpen.length), (mUrg.length?(mUrg.length+' urgent'):'Requests &amp; faults'), (mUrg.length?'#b3261e':'#1a2b3a'));
+  var kb=$('d2-kpis'); if(kb) kb.innerHTML=tiles;
+  // ----- overdue banner -----
   var over=mOpen.filter(function(j){ return j.createdAt && d2Mins(j.createdAt)>1440; });
   var ob=$('d2-overdue');
-  if(ob){ if(over.length){ ob.style.display='flex'; ob.innerHTML='<span style="font-size:20px">⏰</span><div style="flex:1"><b>'+over.length+' maintenance job'+(over.length>1?'s':'')+' overdue by 24h+.</b> These have been open more than a day — please chase.</div><button onclick="hd2Go(\'maintenance\')" style="background:#fff;border:none;border-radius:9px;padding:9px 14px;font:800 12px Lato;color:#b3261e;cursor:pointer;white-space:nowrap">Open HosFIX →</button>'; } else { ob.style.display='none'; ob.innerHTML=''; } }
-  // Charts
-  d2RoomsChart(rooms); d2MntChart({pending:mPend.length,prog:mProg.length,done:mDone.length});
-  // Rooms ready list
-  var rr=$('d2-rr'); if(rr){ var ready=rooms.filter(function(r){return rmStatus(r)==='done';}).map(function(r){return r.room;}).sort(function(a,b){return (parseInt(a,10)||0)-(parseInt(b,10)||0);});
-    if($('d2-rr-c')) $('d2-rr-c').textContent=rTotal?('· '+rDone+' of '+rTotal):'';
-    rr.innerHTML=ready.length?('<div style="display:flex;flex-wrap:wrap;gap:6px">'+ready.map(function(n){return '<span style="background:#e8f6ee;border:1px solid #bfe3cd;color:#1d7a4d;border-radius:9px;padding:5px 10px;font:800 13px Lato">'+esc(String(n))+'</span>';}).join('')+'</div>'):('<div class="muted" style="font-size:12px">'+(rTotal?'No rooms ready yet today.':'Housekeeping hasn’t set today’s rooms yet.')+'</div>'); }
-  // Maintenance quick-view (item 7)
-  var mq=$('d2-mq'); if(mq){ if($('d2-mq-c')) $('d2-mq-c').textContent=mOpen.length?('· '+mOpen.length+' open'):'';
-    var list=mOpen.slice().sort(function(a,b){ var ua=(a.priority==='urgent')?1:0, ub=(b.priority==='urgent')?1:0; if(ua!==ub) return ub-ua; return (a.createdAt||'').localeCompare(b.createdAt||''); }).slice(0,8);
-    mq.innerHTML=list.length?list.map(function(j){ var urg=j.priority==='urgent'; var loc=j.room||j.area||j.location||'—'; var ttl=j.title||j.detail||j.issue||j.description||'Repair'; var o24=(j.createdAt&&d2Mins(j.createdAt)>1440);
-      return '<div onclick="hd2Go(\'maintenance\')" style="display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid '+(urg?'#f0b4b0':'var(--line)')+';background:'+(urg?'#fdeceb':'#fff')+';border-radius:11px;margin-bottom:7px;cursor:pointer"><span style="font:900 13px Lato;color:'+(urg?'#b3261e':'#1a2b3a')+';min-width:42px">'+esc(String(loc))+'</span><span style="flex:1;font:700 13px Lato;color:#1a2b3a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(String(ttl))+'</span>'+(urg?'<span style="background:#b3261e;color:#fff;border-radius:999px;padding:2px 8px;font:800 10px Lato">URGENT</span>':'')+'<span class="muted" style="font-size:11px;'+(o24?'color:#b3261e;font-weight:800':'')+'">'+d2Age(j.createdAt)+'</span></div>'; }).join(''):'<div class="muted" style="font-size:12px">No open maintenance — all clear. ✓</div>'; }
+  if(ob){ if(over.length){ ob.style.display='flex'; ob.innerHTML='<span style="font-size:19px">⏰</span><div style="flex:1"><b>'+over.length+' maintenance job'+(over.length>1?'s':'')+' overdue by 24h+.</b> Open more than a day — please chase.</div><button onclick="hd2Go(\'maintenance\')" style="background:#fff;border:1px solid #f1b9b4;border-radius:9px;padding:8px 13px;font:800 12px Lato;color:#b3261e;cursor:pointer;white-space:nowrap">Open HosFIX →</button>'; } else { ob.style.display='none'; } }
+  // ----- lists + room status -----
+  d2RoomStatus(rooms, rTotal, rDone);
+  d2ReqList(bOpen);
+  d2MntList(mOpen);
+  d2ParcelList(dIn);
+}
+function d2RoomStatus(rooms,rTotal,rDone){ var el=$('db-roomstat'); if(!el) return;
+  if(!rTotal){ el.innerHTML='<div class="db-empty">Housekeeping hasn’t set today’s rooms yet.</div>'; return; }
+  var done=rDone, prog=rooms.filter(function(r){return rmStatus(r)==='prog';}).length, todo=rooms.filter(function(r){return rmStatus(r)==='todo';}).length, blk=rooms.filter(function(r){return rmStatus(r)==='blocked';}).length;
+  var segs=[['#1d7a4d',done],['#e0a000',prog],['#b02a5b',todo],['#b3261e',blk]];
+  var html='<div class="db-seg">'+segs.map(function(s){return s[1]?'<span style="flex:'+s[1]+';background:'+s[0]+'"></span>':'';}).join('')+'</div>';
+  var leg=[['#1d7a4d','Ready',done],['#e0a000','Cleaning',prog],['#b02a5b','Not started',todo],['#b3261e','Blocked / DND',blk]];
+  html+='<div class="db-leg">'+leg.map(function(l){return '<div class="db-lg"><span class="dot" style="background:'+l[0]+'"></span>'+l[1]+'<b>'+l[2]+'</b></div>';}).join('')+'</div>';
+  el.innerHTML=html;
+}
+function d2ReqList(rows){ var el=$('db-reqs'); if(!el) return;
+  if(!rows.length){ el.innerHTML='<div class="db-empty">No open requests — all caught up ✓</div>'; return; }
+  var r2=rows.slice().sort(function(a,b){ var ua=a.priority==='urgent'?1:0,ub=b.priority==='urgent'?1:0; if(ua!==ub)return ub-ua; return (b.createdAt||'').localeCompare(a.createdAt||''); }).slice(0,6);
+  el.innerHTML=r2.map(function(r){ var urg=r.priority==='urgent'&&r.status!=='done'; var item=(typeof reqItems==='function')?reqItems(r):'Request'; var src=r.source==='guest'?'Guest':'Front desk';
+    return '<div class="db-row" onclick="hd2Go(\'requests\')"><div class="db-av" style="background:'+(urg?'#b3261e':'#1a2b3a')+'">'+esc(String(r.room||'?'))+'</div><div class="db-rc"><div class="db-rt">'+esc(item)+'</div><div class="db-rs">'+src+' · '+d2Age(r.createdAt)+' ago</div></div>'+(urg?'<span class="db-pill u">Urgent</span>':'<span class="db-pill '+(r.status==='in_progress'?'ip':'p')+'">'+(r.status==='in_progress'?'In progress':'Pending')+'</span>')+'</div>'; }).join('');
+}
+function d2MntList(rows){ var el=$('db-mnt'); if(!el) return;
+  if(!rows.length){ el.innerHTML='<div class="db-empty">No open maintenance — all clear ✓</div>'; return; }
+  var r2=rows.slice().sort(function(a,b){ var ua=a.priority==='urgent'?1:0,ub=b.priority==='urgent'?1:0; if(ua!==ub)return ub-ua; return (a.createdAt||'').localeCompare(b.createdAt||''); }).slice(0,6);
+  el.innerHTML=r2.map(function(j){ var urg=j.priority==='urgent'; var loc=j.room||j.area||j.location||'—'; var ttl=j.title||j.detail||j.issue||j.description||'Repair'; var o24=j.createdAt&&d2Mins(j.createdAt)>1440;
+    return '<div class="db-row" onclick="hd2Go(\'maintenance\')"><div class="db-av" style="background:'+(urg?'#b3261e':'#8a5a2a')+'">'+esc(String(loc).slice(0,4))+'</div><div class="db-rc"><div class="db-rt">'+esc(ttl)+'</div><div class="db-rs">'+(o24?'<span style="color:#b3261e;font-weight:800">Overdue · </span>':'')+d2Age(j.createdAt)+' ago</div></div>'+(urg?'<span class="db-pill u">Urgent</span>':'<span class="db-pill '+(j.status==='in_progress'?'ip':'p')+'">'+(j.status==='in_progress'?'In progress':'Pending')+'</span>')+'</div>'; }).join('');
+}
+function d2ParcelList(rows){ var el=$('db-parcels'); if(!el) return;
+  if(!rows.length){ el.innerHTML='<div class="db-empty">No parcels waiting ✓</div>'; return; }
+  el.innerHTML=rows.slice(0,6).map(function(r){ return '<div class="db-row" onclick="hd2Go(\'deliveries\')"><div class="db-av" style="background:#5b6b7b;font-size:16px">📦</div><div class="db-rc"><div class="db-rt">'+esc(r.supplier||'Parcel')+(r.dept?(' · '+esc(r.dept)):'')+'</div><div class="db-rs">'+(r.forWho?('For '+esc(r.forWho)+' · '):'')+d2Age(r.createdAt)+' ago</div></div></div>'; }).join('');
 }
 function d2RoomsChart(rooms){
   var fb=$('d2-rooms-fb'), cv=$('d2-rooms-c'); if(!cv) return;
