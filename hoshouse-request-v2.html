@@ -332,28 +332,52 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
   <button id="hd2-burger" type="button" onclick="hd2Toggle()">☰</button>
   <nav id="hd2-side">
     <div id="hd2-brand"><div style="font-size:22px">🖥️</div><div><div class="lg">HosDESK</div><div class="sb">Brandon Hall · Reception</div></div></div>
-    <div class="hd2-grp">Overview</div>
-    <div class="hd2-i" data-sec="dashboard" onclick="hd2Go('dashboard')"><span class="ic">📊</span>Dashboard</div>
-    <div class="hd2-i" data-sec="__home" onclick="hd2Home()"><span class="ic">🔲</span>All tiles</div>
-    <div class="hd2-grp">Guests</div>
-    <div class="hd2-i" data-sec="requests" onclick="hd2Go('requests')"><span class="ic">🧹</span>HosGUEST<span class="bd" id="nv-req">0</span></div>
-    <div class="hd2-i" data-sec="deliveries" onclick="hd2Go('deliveries')"><span class="ic">📦</span>HosPARCEL<span class="bd" id="nv-del">0</span></div>
-    <div class="hd2-i" data-sec="rooms" onclick="hd2Go('rooms')"><span class="ic">🛏️</span>HosROOMS</div>
-    <div class="hd2-grp">Rooms &amp; Maintenance</div>
-    <div class="hd2-i" data-sec="maintenance" onclick="hd2Go('maintenance')"><span class="ic">🔧</span>HosFIX<span class="bd" id="nv-mnt">0</span></div>
-    <div class="hd2-i" data-sec="priority" onclick="hd2Go('priority')"><span class="ic">⚡</span>HosPRIORITY</div>
-    <div class="hd2-i" data-sec="hostv" onclick="hd2Go('hostv')"><span class="ic">📺</span>HosTV</div>
-    <div class="hd2-grp">Team</div>
-    <div class="hd2-i" data-sec="__rota" onclick="hd2Close();rotaOpen()"><span class="ic">👥</span>Staff Rota</div>
-    <div class="hd2-i" data-sec="directory" onclick="hd2Go('directory')"><span class="ic">📇</span>Staff Directory</div>
-    <div class="hd2-i" data-sec="keys" onclick="hd2Go('keys')"><span class="ic">🔑</span>HosKEY</div>
-    <div class="hd2-i" data-sec="handover" onclick="hd2Go('handover')"><span class="ic">🔄</span>HosSHIFT</div>
-    <div class="hd2-grp">Desk</div>
-    <div class="hd2-i" data-sec="notes" onclick="hd2Go('notes')"><span class="ic">📝</span>HosNOTES</div>
-    <div class="hd2-i" data-sec="procedures" onclick="hd2Go('procedures')"><span class="ic">📘</span>Procedures</div>
-    <div class="hd2-i" data-sec="info" onclick="hd2Go('info')"><span class="ic">ℹ️</span>Information</div>
-    <div class="hd2-i" data-sec="__charges" onclick="hd2Close();window.open('guest-request.html','_blank')"><span class="ic">💐</span>Guest Charges</div>
-    <div class="hd2-i" data-sec="firelog" onclick="hd2Go('firelog')"><span class="ic">🔥</span>HosFIRE Log</div>
+    <div class="hd2-i solo" data-sec="dashboard" onclick="hd2Go('dashboard')"><span class="ic">📊</span>Dashboard</div>
+    <div class="hd2-i solo gold" data-sec="__charges" onclick="hd2Close();window.open('guest-request.html','_blank')"><span class="ic">💷</span>Guest Charges</div>
+
+    <div class="hd2-group">
+      <div class="hd2-gh" onclick="hd2GroupToggle(this)"><span>Guests</span><span class="chev">▾</span></div>
+      <div class="hd2-gi">
+        <div class="hd2-i" data-sec="requests" onclick="hd2Go('requests')"><span class="ic">🧹</span>HosGUEST<span class="bd" id="nv-req">0</span></div>
+        <div class="hd2-i" data-sec="deliveries" onclick="hd2Go('deliveries')"><span class="ic">📦</span>HosPARCEL<span class="bd" id="nv-del">0</span></div>
+        <div class="hd2-i" data-sec="rooms" onclick="hd2Go('rooms')"><span class="ic">🛏️</span>HosROOMS</div>
+        <div class="hd2-i" data-sec="priority" onclick="hd2Go('priority')"><span class="ic">⚡</span>HosPRIORITY</div>
+        <div class="hd2-i" data-sec="hostv" onclick="hd2Go('hostv')"><span class="ic">📺</span>HosTV</div>
+      </div>
+    </div>
+
+    <div class="hd2-group">
+      <div class="hd2-gh" onclick="hd2GroupToggle(this)"><span>Staffing</span><span class="chev">▾</span></div>
+      <div class="hd2-gi">
+        <div class="hd2-i" data-sec="rota" onclick="hd2Go('rota')"><span class="ic">👥</span>Staff Rota</div>
+        <div class="hd2-i" data-sec="directory" onclick="hd2Go('directory')"><span class="ic">📇</span>Staff Directory</div>
+        <div class="hd2-i" data-sec="keys" onclick="hd2Go('keys')"><span class="ic">🔑</span>HosKEY</div>
+      </div>
+    </div>
+
+    <div class="hd2-group">
+      <div class="hd2-gh" onclick="hd2GroupToggle(this)"><span>Maintenance</span><span class="chev">▾</span></div>
+      <div class="hd2-gi">
+        <div class="hd2-i" data-sec="maintenance" onclick="hd2Go('maintenance')"><span class="ic">🔧</span>HosFIX<span class="bd" id="nv-mnt">0</span></div>
+      </div>
+    </div>
+
+    <div class="hd2-group">
+      <div class="hd2-gh" onclick="hd2GroupToggle(this)"><span>Reception</span><span class="chev">▾</span></div>
+      <div class="hd2-gi">
+        <div class="hd2-i" data-sec="handover" onclick="hd2Go('handover')"><span class="ic">🔄</span>HosSHIFT</div>
+        <div class="hd2-i" data-sec="notes" onclick="hd2Go('notes')"><span class="ic">📝</span>HosNOTES</div>
+        <div class="hd2-i" data-sec="procedures" onclick="hd2Go('procedures')"><span class="ic">📘</span>Procedures</div>
+        <div class="hd2-i" data-sec="info" onclick="hd2Go('info')"><span class="ic">ℹ️</span>Information</div>
+      </div>
+    </div>
+
+    <div class="hd2-group">
+      <div class="hd2-gh" onclick="hd2GroupToggle(this)"><span>Operations</span><span class="chev">▾</span></div>
+      <div class="hd2-gi">
+        <div class="hd2-i" data-sec="firelog" onclick="hd2Go('firelog')"><span class="ic">🔥</span>HosFIRE Log</div>
+      </div>
+    </div>
   </nav>
   <div id="scr-board" class="hide">
 
@@ -1024,6 +1048,23 @@ body.console #scr-board{padding-left:248px;transition:padding .18s}
 .hd2-i .ic{font-size:15px;width:20px;text-align:center}
 .hd2-i .bd{margin-left:auto;background:rgba(255,255,255,.16);border-radius:999px;padding:1px 8px;font:800 11px Lato}
 .hd2-i.on .bd{background:rgba(0,0,0,.14)}
+.hd2-i.solo{margin:2px 10px}
+.hd2-i.gold{background:rgba(187,153,121,.16);color:#f1ddc6}
+.hd2-i.gold:hover{background:rgba(187,153,121,.26)}
+.hd2-i.gold.on{background:var(--gold);color:#1a1208}
+.hd2-group{margin-top:4px}
+.hd2-gh{display:flex;align-items:center;justify-content:space-between;padding:12px 18px 5px;font:800 10px Lato;letter-spacing:1.3px;text-transform:uppercase;color:rgba(255,255,255,.42);cursor:pointer;user-select:none}
+.hd2-gh:hover{color:rgba(255,255,255,.7)}
+.hd2-gh .chev{transition:transform .16s;font-size:10px;opacity:.7}
+.hd2-group.collapsed .hd2-gi{display:none}
+.hd2-group.collapsed .hd2-gh .chev{transform:rotate(-90deg)}
+/* modern polish (console only) */
+body.console input,body.console select,body.console textarea{border-radius:11px;border:1px solid #e2e8f0;padding:11px 13px;font-size:14px;transition:border-color .12s,box-shadow .12s}
+body.console input:focus,body.console select:focus,body.console textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(187,153,121,.18)}
+body.console .card{border-radius:16px;border:1px solid #e8edf3;box-shadow:0 1px 4px rgba(16,32,48,.05)}
+body.console .pane-list{border-radius:16px}
+body.console .btn,body.console .btn-go,body.console button.go{border-radius:12px}
+body.console .sechd{font-weight:900;color:var(--navy);letter-spacing:-.2px}
 #hd2-burger{position:fixed;top:11px;left:11px;z-index:61;width:40px;height:40px;align-items:center;justify-content:center;background:#14263a;color:#fff;border:none;border-radius:10px;font-size:18px;cursor:pointer;box-shadow:0 2px 10px rgba(8,15,24,.25)}
 @media(min-width:861px){body.console #hd2-burger{display:none}}
 .d2grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px}
@@ -1291,11 +1332,12 @@ function showSection(x){
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function goHome(){
-  SECTIONS.forEach(s=>{ const p=$('pane-'+s); if(p) p.classList.remove('on'); });
-  const home=$('hd-home'); if(home) home.classList.remove('hide');
-  const bk=$('hd-back'); if(bk) bk.classList.add('hide');
-  try{ hd2Active('__home'); }catch(e){}
+  // v2: "home" is the Dashboard, not the old tile board
   try{ renderStatusBanners(); renderNoticeRail(); renderHomeAlert(); }catch(e){}
+  try{ showSection('dashboard'); }catch(e){
+    SECTIONS.forEach(s=>{ const p=$('pane-'+s); if(p) p.classList.remove('on'); });
+    const home=$('hd-home'); if(home) home.classList.remove('hide');
+  }
   window.scrollTo({top:0,behavior:'smooth'});
 }
 // Dashboard tile tapped → open the requests section and switch its filter.
@@ -1311,7 +1353,8 @@ function hd2Close(){ document.body.classList.remove('hd2-open'); }
 function hd2Active(sec){ try{ document.querySelectorAll('#hd2-side .hd2-i').forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-sec')===sec); }); var tt=$('hd2-title'); if(tt) tt.textContent=(sec==='__home')?'🏠 Home · All tiles':(SEC_TITLES[sec]||'HosDesk'); }catch(e){} }
 function hd2Clock(){ try{ var el=$('hd2-clock'); if(!el) return; var d=new Date(); el.innerHTML=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'<br>'+d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}); }catch(e){} }
 function hd2Go(sec){ hd2Close(); showSection(sec); }
-function hd2Home(){ hd2Close(); goHome(); }
+function hd2Home(){ hd2Close(); showSection('dashboard'); }
+function hd2GroupToggle(h){ try{ h.parentElement.classList.toggle('collapsed'); }catch(e){} }
 function hd2Badges(){
   try{ var ro=B_ROWS.filter(function(r){return r.status==='pending'||r.status==='in_progress';}).length; var e=$('nv-req'); if(e) e.textContent=ro; }catch(e){}
   try{ var dd=(typeof D_ROWS!=='undefined'?D_ROWS:[]).filter(function(r){return !r.collected && !r.collectedAt;}).length; var e2=$('nv-del'); if(e2) e2.textContent=dd; }catch(e){}
