@@ -27,7 +27,7 @@
   .poster p{color:#dfe5ea;max-width:460px;margin:8px auto 0}
   .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
   @page{size:A4;margin:12mm}
-  @media print{.controls,.top,.crumbs{display:none!important}.wrap{padding:0;max-width:none}.sheet{grid-template-columns:repeat(3,1fr);gap:8mm}.poster{-webkit-print-color-adjust:exact;print-color-adjust:exact}.qc{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+  @media print{.controls,.top,.crumbs,.wrap>p.muted{display:none!important}.sheet{grid-auto-rows:84mm}.qc{display:flex;flex-direction:column;justify-content:center}.qc svg{max-width:46mm}.qc h3{font-size:14px}.wrap{padding:0;max-width:none}.sheet{grid-template-columns:repeat(3,1fr);gap:8mm}.poster{-webkit-print-color-adjust:exact;print-color-adjust:exact}.qc{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -39,14 +39,14 @@
     <label class="small"><input type="checkbox" id="showPoster" checked> Include the main poster</label>
     <button class="btn btn-gold" onclick="print()">Print (A4)</button>
   </div>
-  <p class="muted">Print on card or sticker paper and place each code at the station shown. Staff scan it, sign in with their HosTIME number and PIN, and go straight to that module.</p>
+  <p class="muted">Print on card or sticker paper and place each code at the station shown. Staff scan it, tap their name, enter PIN 2222 and go straight to that module.</p>
   <section class="poster" id="poster">
     <img src="../bh-logo.svg" alt="">
     <div class="sub" style="margin-top:10px">Brandon Hall Hotel and Spa</div>
     <h1>The Clarendon Training Academy</h1>
     <div class="qrbox" id="mainqr"></div>
     <div style="font-family:var(--display);font-size:22px">Scan to start your F&amp;B training</div>
-    <p>15 service modules, our menus, flashcards and tests. Sign in with your HosTIME employee number and PIN.</p>
+    <p>15 service modules in four sections, our menus, flashcards and tests. Tap your name and enter PIN 2222.</p>
     <p class="small" id="mainurl" style="color:var(--gold-lt)"></p>
   </section>
   <div class="sheet" id="sheet"></div>

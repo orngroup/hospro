@@ -25,6 +25,8 @@ module.exports = {
     ["How quickly must a guest be greeted?", "Within 60 seconds", "Within 5 minutes", "Within 3 minutes", "When they reach the table"],
     ["When do you do the quality check after food arrives?", "After 2 minutes or two bites", "When they finish", "Straight away as you put it down", "Only if they call you"],
     ["Which side do you serve food from?", "The guest's left", "The guest's right", "Whichever is easier", "From behind"],
+    ["Which side do you serve drinks from?", "The guest's right", "The guest's left", "Whichever is easier", "From behind"],
+    ["Which side do you clear plates and glasses from?", "The guest's right", "The guest's left", "Either side", "From behind"],
     ["When do you present the bill?", "Only when the guest asks", "With the desserts", "As soon as mains are cleared", "When the next booking is due"],
     ["What do you say instead of 'Are you finished?'", "May I take your plate?", "Done?", "Can I clear?", "Shall I take this?"]
   ],
@@ -38,6 +40,7 @@ module.exports = {
   m6: [
     ["How many plates do you carry before your trainer signs you off for three?", "Two", "Three", "Four", "One"],
     ["When do you clear a table's plates?", "When everyone at the table has finished", "As each guest finishes", "When the next course is ready", "When the guests leave"],
+    ["Which side do you clear plates from?", "The guest's right", "The guest's left", "Whichever is nearest", "From behind"],
     ["When do you crumb down?", "Before desserts", "Before starters", "After the bill", "Never"],
     ["A glass breaks at a table. What do you do?", "Keep guests seated, sweep with dustpan and brush, use the broken-glass bin", "Pick up the pieces by hand", "Leave it until the end of service", "Ask the guests to move and leave it"]
   ],

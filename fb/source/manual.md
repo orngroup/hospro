@@ -40,6 +40,16 @@ Every member of the Brandon Hall Hotel and Spa food and beverage team completes 
 
 Menu content in this manual is taken from the published Clarendon menus on brandonhallhotelandspa.com and the HosF&B dish list (November 2026). When the chef changes a menu, the F&B Manager updates the menu modules the same week.
 
+**The online academy**
+
+Everything in this manual is also online at [brandon.hospro.co.uk/fb](https://brandon.hospro.co.uk/fb/), on any phone, tablet or computer.
+
+- **Sign in:** tap your name, then enter PIN 2222.
+- **Four sections:** 1 Start here (Modules 1–2), 2 Service basics (Modules 3–6 and the food menus), 3 Bar, wine, breakfast and Sunday (Modules 7–10 and drinks), 4 Selling, complaints, bills and events (Modules 11–14 and festive). Supervisors also do Module 15.
+- **Each module:** read it, pass the quick check, then your trainer signs you off on shift with their own HosTIME PIN.
+- **QR codes** at each station open the right module. Print them from [brandon.hospro.co.uk/fb/qr.html](https://brandon.hospro.co.uk/fb/qr.html).
+- **Team dashboard** on the home screen shows everyone's progress.
+
 ## The F&B team and training roster
 
 Glenn Tarry, F&B Manager, owns this training programme and signs off every team member at Silver. Names are from the HosPEOPLE staff list as at 12 November 2026; the F&B Manager adds new starters on their first day.
@@ -221,6 +231,15 @@ Re-lay the correct cutlery for each course after the order is taken: steak knife
 
 Every table gets the same 12 steps, in the same order, inside the same times. Learn the times: they are what the supervisor checks on the floor.
 
+**The golden rule: serve food from the LEFT, serve drinks from the RIGHT, clear plates and glasses from the RIGHT.**
+
+| What | Side | How |
+| --- | --- | --- |
+| Food | Guest's left | With your left hand, so your arm never crosses in front of the guest |
+| Drinks (water, wine, soft drinks, cocktails) | Guest's right | With your right hand; glasses sit above the knife on the right |
+| Clearing plates, cutlery and glasses | Guest's right | With your right hand, stacking away from the table at the side station |
+| Bread, side plates, butter | Guest's left | The side plate sits on the left |
+
 | Step | What you do | Within |
 | --- | --- | --- |
 | 1. Greet | Smile, "Good evening, welcome to The Clarendon". Ask for the booking name; check ResDiary. | 60 seconds of arrival |
@@ -319,7 +338,7 @@ Carry safely, clear quietly, and keep every table looking as it did when the gue
 **Clearing**
 
 - Clear when the whole table has finished (cutlery together on the plate).
-- Clear from the guest's right, with your back to nobody; scrape and stack away from the table, at the side station.
+- Clear plates and glasses from the guest's right, with your right hand. Never scrape or stack in front of guests: do it away from the table, at the side station.
 - Clear side plates and butter after mains; crumb down before desserts.
 - Clear empty glasses as you pass; offer another drink each time.
 
