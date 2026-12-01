@@ -329,7 +329,72 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
   </div>
 
   <!-- ===== RECEPTION CONSOLE — dashboard + three columns (no login) ===== -->
+  <button id="hd2-burger" type="button" onclick="hd2Toggle()">☰</button>
+  <nav id="hd2-side">
+    <div id="hd2-brand"><div style="font-size:22px">🖥️</div><div><div class="lg">HosDESK</div><div class="sb">Brandon Hall · Reception</div></div></div>
+    <div class="hd2-i solo" data-sec="dashboard" onclick="hd2Go('dashboard')"><span class="ic">📊</span>Dashboard</div>
+
+    <div class="hd2-group">
+      <div class="hd2-gh" onclick="hd2GroupToggle(this)"><span>Guests</span><span class="chev">▾</span></div>
+      <div class="hd2-gi">
+        <div class="hd2-i" data-sec="requests" onclick="hd2Go('requests')"><span class="ic">🧹</span>HosGUEST<span class="bd" id="nv-req">0</span></div>
+        <div class="hd2-i" data-sec="deliveries" onclick="hd2Go('deliveries')"><span class="ic">📦</span>HosPARCEL<span class="bd" id="nv-del">0</span></div>
+        <div class="hd2-i" data-sec="charges" onclick="hd2Go('charges')"><span class="ic">💷</span>Guest Charges</div>
+        <div class="hd2-i" data-sec="rooms" onclick="hd2Go('rooms')"><span class="ic">🛏️</span>HosROOMS</div>
+        <div class="hd2-i" data-sec="priority" onclick="hd2Go('priority')"><span class="ic">⚡</span>HosPRIORITY</div>
+        <div class="hd2-i" data-sec="hostv" onclick="hd2Go('hostv')"><span class="ic">📺</span>HosTV</div>
+      </div>
+    </div>
+
+    <div class="hd2-group">
+      <div class="hd2-gh" onclick="hd2GroupToggle(this)"><span>Staffing</span><span class="chev">▾</span></div>
+      <div class="hd2-gi">
+        <div class="hd2-i" data-sec="rota" onclick="hd2Go('rota')"><span class="ic">👥</span>Staff Rota</div>
+        <div class="hd2-i" data-sec="directory" onclick="hd2Go('directory')"><span class="ic">📇</span>Staff Directory</div>
+        <div class="hd2-i" data-sec="keys" onclick="hd2Go('keys')"><span class="ic">🔑</span>HosKEY</div>
+      </div>
+    </div>
+
+    <div class="hd2-group">
+      <div class="hd2-gh" onclick="hd2GroupToggle(this)"><span>Maintenance</span><span class="chev">▾</span></div>
+      <div class="hd2-gi">
+        <div class="hd2-i" data-sec="maintenance" onclick="hd2Go('maintenance')"><span class="ic">🔧</span>HosFIX<span class="bd" id="nv-mnt">0</span></div>
+      </div>
+    </div>
+
+    <div class="hd2-group">
+      <div class="hd2-gh" onclick="hd2GroupToggle(this)"><span>Reception</span><span class="chev">▾</span></div>
+      <div class="hd2-gi">
+        <div class="hd2-i" data-sec="handover" onclick="hd2Go('handover')"><span class="ic">🔄</span>HosSHIFT</div>
+        <div class="hd2-i" data-sec="notes" onclick="hd2Go('notes')"><span class="ic">📝</span>HosNOTES</div>
+        <div class="hd2-i" data-sec="procedures" onclick="hd2Go('procedures')"><span class="ic">📘</span>Procedures</div>
+        <div class="hd2-i" data-sec="info" onclick="hd2Go('info')"><span class="ic">ℹ️</span>Information</div>
+      </div>
+    </div>
+
+    <div class="hd2-group">
+      <div class="hd2-gh" onclick="hd2GroupToggle(this)"><span>Operations</span><span class="chev">▾</span></div>
+      <div class="hd2-gi">
+        <div class="hd2-i" data-sec="firelog" onclick="hd2Go('firelog')"><span class="ic">🔥</span>HosFIRE Log</div>
+      </div>
+    </div>
+  </nav>
   <div id="scr-board" class="hide">
+
+    <!-- v2 slim top bar — section title + quick shortcuts -->
+    <header id="hd2-top">
+      <button id="hd2-top-burger" onclick="hd2Toggle()">☰</button>
+      <div id="hd2-title">Dashboard</div>
+      <div class="hd2-t-right">
+        <a class="hd2-sc opt" title="Hotel Information" href="https://www.brandonhallhotelandspa.com/information" target="_blank" rel="noopener">ℹ️</a>
+        <a class="hd2-sc opt" title="Hotel Website" href="https://www.brandonhallhotelandspa.com" target="_blank" rel="noopener">🌐</a>
+        <a class="hd2-sc opt" title="Google Maps" href="https://www.google.com/maps/search/?api=1&amp;query=Brandon%20Hall%20Hotel%20%26%20Spa%2C%20Main%20Street%2C%20Brandon%2C%20Coventry%20CV8%203FW" target="_blank" rel="noopener">📍</a>
+        <a class="hd2-sc opt" title="Local Information" href="https://shakespeares-england.co.uk/places/" target="_blank" rel="noopener">🗺️</a>
+        <a class="hd2-sc" title="Guestline (PMS)" href="https://guestline.eu.auth0.com/login?state=hKFo2SB1Tm10UXUtUGIxdWZ2OGIwakFRVnhvQmtkTE41ZmxIWKFupWxvZ2luo3RpZNkgNmdrV2N4UE5ua05kOEsxeE5PWGNGNHk3cno1Zks2Zm-jY2lk2SBhM1RTRmg3OVpzWXBFcnZFSU5Pa2VvekhiSVBZUTNvYw&amp;client=a3TSFh79ZsYpErvEINOkeozHbIPYQ3oc&amp;protocol=oauth2&amp;useRefreshTokensFallback=true&amp;issuer=https%3A%2F%2Fguestline.eu.auth0.com%2F&amp;scope=openid%20profile%20email%20offline_access&amp;audience=https%3A%2F%2Fguestline.app&amp;redirect_uri=https%3A%2F%2Fpms.eu.guestline.net%2Frezlynx%2FRLXWebForms%2Fsys%2Fwfrm_sys_LogOn.aspx%3Fsso_autoLogon%3Dtrue%26siteId%3DBRANDHALL&amp;siteid=BRANDHALL&amp;rezlynxlogin=true&amp;siteidrequired=true&amp;sso_autologon=true&amp;siteId=BRANDHALL&amp;siteIdRequired=true&amp;response_type=code&amp;response_mode=query&amp;nonce=cXZySlRLMHR1Rl9PRlFiYlpZcW9paGFLcHN4QVNTZlZMbkJGNk9KTWpmRA%3D%3D&amp;code_challenge=fIHeDxFIfh5Ktjczx3JfxWSJ4zUdsTicSZyN6-DMPvs&amp;code_challenge_method=S256&amp;auth0Client=eyJuYW1lIjoiYXV0aDAtc3BhLWpzIiwidmVyc2lvbiI6IjEuMjIuNiJ9" target="_blank" rel="noopener">🛎️</a>
+        <button class="hd2-sc fire" title="HosFIRE" onclick="openFire()">🔥</button>
+        <div id="hd2-clock">—</div>
+      </div>
+    </header>
 
     <!-- Quick links — hotel info, maps, local area, fire -->
     <div class="qlinks">
@@ -364,7 +429,7 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
       <div class="bigcards">
         <div class="bigcard" id="card-requests" onclick="showSection('requests')"><div class="bc-n" id="bc-req-n">0</div><div class="bc-banner"><div class="bc-t">HosGUEST</div><div class="bc-s">Guest requests · housekeeping</div></div></div>
         <div class="bigcard" id="card-deliveries" onclick="showSection('deliveries')"><div class="bc-n" id="bc-del-n">0</div><div class="bc-banner"><div class="bc-t">HosPARCEL</div><div class="bc-s">Parcels in</div></div></div>
-        <div class="bigcard" id="card-maintenance" onclick="showSection('maintenance')"><div class="bc-n" id="bc-mnt-n">0</div><div class="bc-banner"><div class="bc-t">HosFIX 🔒</div><div class="bc-s">Repairs &amp; faults · code needed</div></div></div>
+        <div class="bigcard" id="card-maintenance" onclick="showSection('maintenance')"><div class="bc-n" id="bc-mnt-n">0</div><div class="bc-banner"><div class="bc-t">HosFIX</div><div class="bc-s">Repairs &amp; faults</div></div></div>
         <div class="bigcard" id="card-handover" onclick="showSection('handover')"><div class="bc-n" id="bc-hand-n">0</div><div class="bc-banner"><div class="bc-t">HosSHIFT</div><div class="bc-s">Reception · code needed</div></div></div>
         <div class="bigcard" id="card-rooms" onclick="showSection('rooms')"><div class="bc-n" id="bc-rooms-n">—</div><div class="bc-banner"><div class="bc-t">HosROOMS</div><div class="bc-s">Today's rooms · status &amp; room check</div></div></div>
         <div class="bigcard" id="card-directory" onclick="showSection('directory')"><div class="bc-banner"><div class="bc-t">HosSTAFF</div><div class="bc-s">By department · phone numbers</div></div></div>
@@ -504,8 +569,10 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
             <button type="button" class="szb on" onclick="setSize('medium')">Medium</button>
             <button type="button" class="szb" onclick="setSize('large')">Large</button>
           </div>
-          <label class="fl" style="margin-top:12px">Who it's for</label>
-          <input id="d-for" type="text" list="staff-list" placeholder="Name or department">
+          <label class="fl" style="margin-top:12px">Department</label>
+          <select id="d-dept"><option value="">Select department…</option><option>Reception</option><option>Housekeeping</option><option>Maintenance</option><option>Kitchen</option><option>Restaurant / F&amp;B</option><option>Bar</option><option>Spa</option><option>Events &amp; Sales</option><option>Admin / Management</option><option>Guest</option></select>
+          <label class="fl" style="margin-top:12px">Who it's for <span style="font-weight:400;text-transform:none;color:#9aa7b5">(person's name)</span></label>
+          <input id="d-for" type="text" list="staff-list" placeholder="Name of the person">
           <label class="fl" style="margin-top:12px">Where left</label>
           <input id="d-loc" type="text" placeholder="e.g. Reception, back office, kitchen">
           <label class="fl" style="margin-top:12px">Delivery ref <span style="font-weight:400;text-transform:none;color:#9aa7b5">(optional)</span></label>
@@ -514,7 +581,7 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
           <button class="btn btn-go" style="margin-top:12px" onclick="logDelivery()">Log delivery →</button>
         </div>
       </div>
-      <div class="pane-list"><div class="sechd" style="margin-top:0">Deliveries</div><div id="d-list"></div></div>
+      <div class="pane-list"><div class="sechd" style="margin-top:0">Deliveries</div><div class="chips" id="d-chips" style="margin:4px 0 12px"></div><div id="d-list"></div></div>
     </div>
 
     <!-- Maintenance: log (left) · all jobs (right). Logs straight to the HosFIX app. -->
@@ -628,16 +695,14 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
 
     <!-- Staff Directory: by department, with phone numbers -->
     <div class="pane" id="pane-directory">
-      <div class="pane-form">
-        <div class="card">
-          <label class="fl">Find someone</label>
-          <input id="dir-search" type="text" placeholder="Name, role or department…" oninput="renderDirectory()">
-          <label class="fl" style="margin-top:12px">Department</label>
-          <select id="dir-dept" onchange="renderDirectory()"><option value="">All departments</option></select>
-          <div class="muted" style="font-size:12px;margin-top:12px">Tap a phone number to call. Tap ✎ to add or update a number — it's saved for everyone on HosDesk.</div>
+      <div class="d2card" style="margin-bottom:14px">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+          <input id="dir-search" type="text" placeholder="🔍 Search name, role or department…" oninput="renderDirectory()" style="flex:1;min-width:240px">
+          <span id="dir-total" class="muted" style="font-size:12px;font-weight:700;white-space:nowrap"></span>
         </div>
+        <div class="chips" id="dir-chips" style="margin-top:12px"></div>
       </div>
-      <div class="pane-list"><div class="sechd" style="margin-top:0">Staff directory</div><div id="dir-out"></div></div>
+      <div id="dir-out"></div>
     </div>
 
     <!-- HosTV: bedroom TV audit -->
@@ -787,6 +852,87 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
       </div>
     </div>
 
+    <!-- ===== v2 DASHBOARD (overview landing — reference-grade) ===== -->
+    <div class="pane" id="pane-dashboard">
+      <div class="db-greet">
+        <div><div class="db-hi" id="db-greet">Good day, Reception</div><div class="db-sub" id="d2-date">—</div></div>
+        <div class="db-actions">
+          <button class="db-btn ghost" onclick="d2EditFigs()">✎ Update figures</button>
+          <button class="db-btn ghost" onclick="hd2Go('requests')">＋ Guest request</button>
+          <button class="db-btn solid" onclick="hd2Go('maintenance')">🔧 Log a fault</button>
+        </div>
+      </div>
+      <div id="d2-overdue" style="display:none;align-items:center;gap:12px;background:#fde8e8;border:1px solid #f1b9b4;color:#b3261e;border-radius:14px;padding:12px 16px;margin-bottom:16px;font:700 13.5px Lato"></div>
+      <div class="db-kpis" id="d2-kpis"></div>
+      <div class="db-main">
+        <div class="db-col">
+          <div class="db-card"><div class="db-ch"><span>🧹 Open guest requests</span><a onclick="hd2Go('requests')">View all →</a></div><div id="db-reqs"><div class="muted" style="padding:12px 2px;font-size:13px">Loading…</div></div></div>
+          <div class="db-card"><div class="db-ch"><span>🔧 Maintenance — needs attention</span><a onclick="hd2Go('maintenance')">View all →</a></div><div id="db-mnt"><div class="muted" style="padding:12px 2px;font-size:13px">Loading…</div></div></div>
+        </div>
+        <div class="db-col">
+          <div class="db-card"><div class="db-ch"><span>🛏️ Room status</span><a onclick="hd2Go('rooms')">HosROOMS →</a></div><div id="db-roomstat"><div class="muted" style="padding:12px 2px;font-size:13px">Loading…</div></div></div>
+          <div class="db-card"><div class="db-ch"><span>📦 Parcels to collect</span><a onclick="hd2Go('deliveries')">HosPARCEL →</a></div><div id="db-parcels"><div class="muted" style="padding:12px 2px;font-size:13px">Loading…</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== v2 HosKEY (master-key register) ===== -->
+    <div class="pane" id="pane-keys">
+      <div style="display:grid;grid-template-columns:1fr 1.1fr;gap:14px" id="keys-grid">
+        <div>
+          <div class="d2card" style="margin-bottom:14px">
+            <div class="d2h">🔑 Master keys — who holds what now</div>
+            <div id="k-holders"><div class="muted" style="font-size:12px">Loading…</div></div>
+          </div>
+          <div class="d2card">
+            <div class="d2h">📥 Hand a key out / take one back</div>
+            <label class="fl">Master key</label>
+            <select id="k-key"></select>
+            <label class="fl" style="margin-top:10px">Given to</label>
+            <input id="k-person" list="staff-list" placeholder="Name of the person taking the key">
+            <label class="fl" style="margin-top:10px">Handed out by</label>
+            <input id="k-by" list="staff-list" placeholder="Your name (reception)">
+            <div id="k-msg" style="font-size:12px;min-height:14px;margin:8px 0;color:#b3261e"></div>
+            <div style="display:flex;gap:9px;flex-wrap:wrap">
+              <button class="btn btn-go" style="flex:1;background:#1d7a4d" onclick="kIssue()">📤 Issue key →</button>
+              <button class="btn" style="flex:1;background:#7a1f14;color:#fff" onclick="kReturn()">📥 Mark returned</button>
+            </div>
+          </div>
+        </div>
+        <div class="d2card">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><div class="d2h" style="margin:0;flex:1">📜 Key log — who, when &amp; by whom</div><select id="k-filter" onchange="kRender()" style="width:auto;padding:7px 10px;font-size:13px"><option value="all">All keys</option></select></div>
+          <div id="k-log"><div class="muted" style="font-size:12px">Loading…</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== v2 Staff Rota (in-page, not a popup) ===== -->
+    <div class="pane" id="pane-rota">
+      <div class="d2card" style="padding:0;overflow:hidden">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);background:#fbfcfe">
+          <select id="rota-dept" onchange="rotaRender()" style="width:auto;min-width:170px"><option value="all">All departments</option></select>
+          <div style="display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden">
+            <button id="rota-vd" onclick="rotaView('day')" style="border:none;padding:9px 16px;font:800 13px Lato;cursor:pointer;background:#1a2b3a;color:#fff">Day</button>
+            <button id="rota-vw" onclick="rotaView('week')" style="border:none;padding:9px 16px;font:800 13px Lato;cursor:pointer;background:#fff;color:var(--navy)">Week</button>
+            <button id="rota-vm" onclick="rotaView('month')" style="border:none;padding:9px 16px;font:800 13px Lato;cursor:pointer;background:#fff;color:var(--navy)">Month</button>
+          </div>
+          <span id="rota-upd" class="muted" style="font-size:12px"></span>
+          <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
+            <button onclick="rotaNav(-1)" style="background:#f3f5f8;border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;font:700 13px Lato">←</button>
+            <div id="rota-period" style="font:800 14px Lato;color:var(--navy);min-width:140px;text-align:center"></div>
+            <button onclick="rotaNav(1)" style="background:#f3f5f8;border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;font:700 13px Lato">→</button>
+            <button onclick="rotaToday()" style="background:#f3efe7;border:1px solid #e4d8c4;color:#7a5a2a;border-radius:9px;padding:8px 12px;cursor:pointer;font:800 13px Lato">Today</button>
+          </div>
+        </div>
+        <div id="rota-body" style="padding:18px"><div class="muted" style="text-align:center;padding:30px">Loading rota…</div></div>
+      </div>
+    </div>
+
+    <!-- ===== v2 Guest Charges (in-portal, embedded) ===== -->
+    <div class="pane" id="pane-charges">
+      <iframe id="charges-frame" data-src="guest-request.html" title="Guest Charges" style="width:100%;height:calc(100vh - 92px);border:0;border-radius:16px;background:#fff;box-shadow:0 1px 4px rgba(16,32,48,.05)"></iframe>
+    </div>
+
   </div>
 
 </div>
@@ -826,29 +972,6 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
   </div>
 </div>
 <!-- Staff Rota viewer -->
-<div id="rota-ov" style="display:none;position:fixed;inset:0;background:rgba(8,12,18,.5);z-index:1300;align-items:flex-start;justify-content:center;padding:24px;overflow:auto">
-  <div style="background:#fff;border-radius:16px;max-width:1000px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden">
-    <div style="display:flex;align-items:center;gap:10px;padding:15px 20px;background:#1a2b3a;color:#fff">
-      <span style="font:900 17px Lato">👥 Staff Rota</span>
-      <span id="rota-upd" style="font-size:12px;opacity:.8"></span>
-      <button onclick="rotaClose()" style="margin-left:auto;background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:9px;width:34px;height:34px;font-size:16px;cursor:pointer">✕</button>
-    </div>
-    <div style="padding:13px 20px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)">
-      <select id="rota-dept" onchange="rotaRender()" style="width:auto;min-width:170px"><option value="all">All departments</option></select>
-      <div style="display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden">
-        <button id="rota-vd" onclick="rotaView('day')" style="border:none;padding:9px 16px;font:800 13px Lato;cursor:pointer;background:#1a2b3a;color:#fff">Day</button>
-        <button id="rota-vw" onclick="rotaView('week')" style="border:none;padding:9px 16px;font:800 13px Lato;cursor:pointer;background:#fff;color:var(--navy)">Week</button>
-      </div>
-      <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
-        <button onclick="rotaNav(-1)" style="background:#f3f5f8;border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;font:700 13px Lato">←</button>
-        <div id="rota-period" style="font:800 14px Lato;color:var(--navy);min-width:140px;text-align:center"></div>
-        <button onclick="rotaNav(1)" style="background:#f3f5f8;border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;font:700 13px Lato">→</button>
-        <button onclick="rotaToday()" style="background:#eef2f7;border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;font:700 13px Lato">Today</button>
-      </div>
-    </div>
-    <div id="rota-body" style="padding:16px 20px;max-height:66vh;overflow:auto"><div class="muted" style="text-align:center;padding:30px">Loading rota…</div></div>
-  </div>
-</div>
 <!-- Image lightbox (HosNOTES attachments) -->
 <div id="img-ov" style="display:none;position:fixed;inset:0;background:rgba(8,12,18,.86);z-index:1400;align-items:center;justify-content:center;padding:20px" onclick="ntCloseLightbox()">
   <img id="img-ov-img" src="" style="max-width:96%;max-height:92vh;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.5)">
@@ -916,6 +1039,129 @@ body.console::before{content:'';position:fixed;inset:0;z-index:-1;background:lin
   </div>
 </div>
 
+<style id="hd2css">
+body.console #hd2-side,body.console #hd2-burger{display:flex}
+#hd2-side,#hd2-burger{display:none}
+#hd2-side{flex-direction:column;position:fixed;top:0;left:0;width:224px;height:100vh;background:linear-gradient(180deg,#14263a,#0e1b29);color:#fff;z-index:60;overflow-y:auto;padding:0 0 24px;box-shadow:2px 0 18px rgba(8,15,24,.18)}
+body.console #scr-board{padding-left:248px;transition:padding .18s}
+#hd2-brand{padding:18px 18px 14px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:11px}
+#hd2-brand .lg{font:900 18px Lato;letter-spacing:.3px}
+#hd2-brand .sb{font-size:10.5px;opacity:.55;margin-top:2px}
+.hd2-grp{padding:13px 16px 3px;font:800 10px Lato;letter-spacing:1.4px;text-transform:uppercase;opacity:.4}
+.hd2-i{display:flex;align-items:center;gap:11px;margin:1px 10px;padding:9px 12px;border-radius:10px;cursor:pointer;font:700 13.5px Lato;color:#dbe6f1;user-select:none}
+.hd2-i:hover{background:rgba(255,255,255,.07)}
+.hd2-i.on{background:#BB9979;color:#1a1208;font-weight:800}
+.hd2-i .ic{font-size:15px;width:20px;text-align:center}
+.hd2-i .bd{margin-left:auto;background:rgba(255,255,255,.16);border-radius:999px;padding:1px 8px;font:800 11px Lato}
+.hd2-i.on .bd{background:rgba(0,0,0,.14)}
+.hd2-i.solo{margin:2px 10px}
+.hd2-i.gold{background:rgba(187,153,121,.16);color:#f1ddc6}
+.hd2-i.gold:hover{background:rgba(187,153,121,.26)}
+.hd2-i.gold.on{background:var(--gold);color:#1a1208}
+.hd2-group{margin-top:4px}
+.hd2-gh{display:flex;align-items:center;justify-content:space-between;padding:12px 18px 5px;font:800 10px Lato;letter-spacing:1.3px;text-transform:uppercase;color:rgba(255,255,255,.42);cursor:pointer;user-select:none}
+.hd2-gh:hover{color:rgba(255,255,255,.7)}
+.hd2-gh .chev{transition:transform .16s;font-size:10px;opacity:.7}
+.hd2-group.collapsed .hd2-gi{display:none}
+.hd2-group.collapsed .hd2-gh .chev{transform:rotate(-90deg)}
+/* modern polish (console only) */
+body.console input,body.console select,body.console textarea{border-radius:11px;border:1px solid #e2e8f0;padding:11px 13px;font-size:14px;transition:border-color .12s,box-shadow .12s}
+body.console input:focus,body.console select:focus,body.console textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(187,153,121,.18)}
+body.console .card{border-radius:16px;border:1px solid #e8edf3;box-shadow:0 1px 4px rgba(16,32,48,.05)}
+body.console .pane-list{border-radius:16px}
+body.console .btn,body.console .btn-go,body.console button.go{border-radius:12px}
+body.console .sechd{font-weight:900;color:var(--navy);letter-spacing:-.2px}
+/* ----- reference-grade dashboard ----- */
+.db-greet{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.db-hi{font:900 23px Lato;color:var(--navy);letter-spacing:-.3px}
+.db-sub{font-size:13px;color:#67768a;margin-top:3px}
+.db-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.db-btn{border-radius:10px;padding:9px 14px;font:800 12.5px Lato;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--navy)}
+.db-btn:hover{background:#f6f8fb}
+.db-btn.solid{background:#1a2b3a;color:#fff;border-color:#1a2b3a}
+.db-btn.solid:hover{background:#24364a}
+.db-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+.db-kpi{background:#fff;border:1px solid #e8edf3;border-radius:16px;padding:15px 16px;box-shadow:0 1px 3px rgba(16,32,48,.04)}
+.db-kpi .k{font:700 11.5px Lato;color:#67768a}
+.db-kpi .v{font:900 27px Lato;color:var(--navy);line-height:1.05;margin-top:7px}
+.db-kpi .sub{font:600 11px Lato;color:#8794a1;margin-top:6px}
+.db-kpi.hi{background:linear-gradient(150deg,#1a2b3a,#132235);border-color:#132235;color:#fff}
+.db-kpi.hi .k{color:rgba(255,255,255,.7)}
+.db-kpi.hi .v{color:#fff;font-size:30px}
+.db-kpi.hi .sub{color:rgba(255,255,255,.65)}
+.db-kpi.hi .bar{height:6px;border-radius:4px;background:rgba(255,255,255,.18);margin-top:9px;overflow:hidden}
+.db-kpi.hi .bar span{display:block;height:100%;background:var(--gold);border-radius:4px}
+.db-main{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}
+.db-col{display:flex;flex-direction:column;gap:14px}
+.db-card{background:#fff;border:1px solid #e8edf3;border-radius:16px;padding:16px 18px;box-shadow:0 1px 3px rgba(16,32,48,.04)}
+.db-ch{display:flex;align-items:center;margin-bottom:10px}
+.db-ch span{font:800 14px Lato;color:var(--navy);flex:1}
+.db-ch a{font:700 12px Lato;color:var(--gold);cursor:pointer;text-decoration:none}
+.db-ch a:hover{text-decoration:underline}
+.db-row{display:flex;align-items:center;gap:12px;padding:9px 6px;border-bottom:1px solid #f1f4f7;cursor:pointer}
+.db-row:last-child{border-bottom:none}
+.db-row:hover{background:#fafbfc;border-radius:10px}
+.db-av{width:40px;height:40px;border-radius:11px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:#fff;font:900 13px Lato}
+.db-rc{flex:1;min-width:0}
+.db-rt{font:800 13.5px Lato;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.db-rs{font:600 12px Lato;color:#8794a1;margin-top:1px}
+.db-pill{flex:0 0 auto;border-radius:999px;padding:3px 10px;font:800 11px Lato}
+.db-pill.u{background:#fde8e8;color:#b3261e}.db-pill.ip{background:#fff4d6;color:#8a5a00}.db-pill.p{background:#eef1f5;color:#5b6b7b}
+.db-empty{color:#8794a1;font-size:13px;padding:14px 4px;text-align:center}
+.db-seg{display:flex;height:14px;border-radius:7px;overflow:hidden;background:#eef1f5}
+.db-seg span{display:block}
+.db-leg{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin-top:14px}
+.db-lg{display:flex;align-items:center;font:700 12.5px Lato;color:#5b6b7b}
+.db-lg .dot{width:9px;height:9px;border-radius:50%;margin-right:8px}
+.db-lg b{margin-left:auto;color:var(--navy);font-weight:900}
+@media(max-width:1080px){.db-kpis{grid-template-columns:repeat(3,1fr)}.db-main{grid-template-columns:1fr}}
+@media(max-width:620px){.db-kpis{grid-template-columns:repeat(2,1fr)}}
+#hd2-burger{position:fixed;top:11px;left:11px;z-index:61;width:40px;height:40px;align-items:center;justify-content:center;background:#14263a;color:#fff;border:none;border-radius:10px;font-size:18px;cursor:pointer;box-shadow:0 2px 10px rgba(8,15,24,.25)}
+@media(min-width:861px){body.console #hd2-burger{display:none}}
+.d2grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px}
+.d2kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 15px;box-shadow:0 1px 4px rgba(16,32,48,.05)}
+.d2kpi .v{font:900 30px Lato;line-height:1}
+.d2kpi .k{font:700 12px Lato;color:#5b6b7b;margin-top:5px}
+.d2card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 1px 4px rgba(16,32,48,.05)}
+.d2h{font:800 14px Lato;color:var(--navy);margin:0 0 10px}
+#pane-dashboard.on,#pane-keys.on,#pane-rota.on,#pane-directory.on,#pane-charges.on{display:block}
+body.console #pane-charges.on{padding:14px clamp(16px,2.6vw,30px) 0}
+.staffgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.staffcard{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px;cursor:pointer;box-shadow:0 1px 3px rgba(16,32,48,.05);transition:transform .08s,box-shadow .12s}
+.staffcard:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(16,32,48,.12);border-color:#d9c7ad}
+.stav{width:44px;height:44px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:#fff;font:900 15px Lato;letter-spacing:.5px}
+.stnm{font:800 14px Lato;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strole{font:600 12px Lato;color:#7b8794;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stcall{flex:0 0 auto;width:40px;height:40px;border-radius:11px;background:#e8f6ee;border:1px solid #bfe3cd;display:flex;align-items:center;justify-content:center;font-size:17px;text-decoration:none}
+.stcall:hover{background:#d7eede}
+.stnonum{flex:0 0 auto;width:40px;text-align:center;color:#c2ccd6;font-weight:800}
+/* ---- v2 app frame: drop old chrome, full-width content, slim top bar ---- */
+body.console .top{display:none}
+body.console .wrap{max-width:none;margin:0;padding:0}
+body.console{background:#eef1f5}
+body.console::before{background:#eef1f5!important}
+body.console .qlinks{display:none}
+body.console #hd-back{display:none}
+body.console #hd2-burger{display:none}
+body.console #scr-board{padding:0 0 46px 224px}
+#hd2-top{position:sticky;top:0;z-index:55;display:flex;align-items:center;gap:14px;background:#fff;border-bottom:1px solid var(--line);padding:0 clamp(16px,2.5vw,30px);height:58px;box-shadow:0 1px 8px rgba(16,32,48,.06)}
+#hd2-top-burger{display:none;align-items:center;justify-content:center;width:38px;height:38px;border:none;background:none;font-size:20px;cursor:pointer;color:var(--navy)}
+#hd2-title{font:900 18.5px Lato;color:var(--navy);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hd2-t-right{display:flex;align-items:center;gap:6px}
+.hd2-sc{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#f7f8fc;color:var(--navy);font-size:16px;cursor:pointer;text-decoration:none}
+.hd2-sc:hover{background:#eceff3}
+.hd2-sc.fire{background:#fdeceb;border-color:#f0c4c0}
+#hd2-clock{font:800 12px Lato;color:#5b6b7b;margin-left:8px;white-space:nowrap;text-align:right;line-height:1.3}
+body.console #hd-home,body.console .pane.on{padding:20px clamp(16px,2.6vw,30px) 0}
+body.console .pane.on{margin-top:0}
+body.console .pane-form .card:first-child{margin-top:0}
+body.console .pane-list{background:#fff;box-shadow:0 1px 4px rgba(16,32,48,.05)}
+body.console .pane-list .rec,body.console .pane-list .req{background:#fbfcfe}
+@media(max-width:860px){ body.console #scr-board{padding-left:0} #hd2-top-burger{display:inline-flex} .hd2-sc{width:34px;height:34px;font-size:15px} #hd2-clock{display:none} }
+@media(max-width:620px){ .hd2-sc.opt{display:none} }
+@media(max-width:860px){body.console #scr-board{padding-left:12px}#hd2-side{transform:translateX(-100%);transition:transform .2s}body.console.hd2-open #hd2-side{transform:translateX(0)}#d2-chartrow,#d2-tworail{grid-template-columns:1fr!important}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
@@ -1098,24 +1344,31 @@ async function startBoard(){
     const prime=()=>{ unlockAudio(); try{ if('Notification' in window && Notification.permission==='default') Notification.requestPermission(); }catch(e){} window.removeEventListener('pointerdown',prime); };
     window.addEventListener('pointerdown',prime,{once:true});
   }catch(e){}
+  try{ keysSubscribe(); }catch(e){}
+  try{ hd2Clock(); if(!window._hd2clk) window._hd2clk=setInterval(hd2Clock,1000); }catch(e){}
+  try{ showSection('dashboard'); }catch(e){}   // v2 — land on the overview dashboard
 }
 function stopBoard(){ if(B_UNSUB){ B_UNSUB(); B_UNSUB=null; } if(H_UNSUB){ H_UNSUB(); H_UNSUB=null; } stopVD(); B_READY=false; M_READY=false; }
 function bSetFilter(f){ B_FILTER=f; $('b-chips').innerHTML=B_FILTERS.map(([ff,l])=>`<button class="chip ${B_FILTER===ff?'on':''}" onclick="bSetFilter('${ff}')">${l}</button>`).join(''); bRender(); }
 // Maintenance and Shift Handover are gated by a staff code (remove a name from GATED to open that section to all).
-const SECTIONS=['rooms','requests','deliveries','maintenance','handover','directory','hostv','priority','notes','info','firelog','procedures'];
-const GATED={maintenance:true};  // only HosFIX stays code-protected; everything else is open
+const SECTIONS=['dashboard','rooms','requests','deliveries','maintenance','handover','directory','hostv','priority','notes','info','firelog','procedures','keys','rota','charges'];
+const GATED={keys:true};  // HosFIX now open (3132 removed); HosKEY stays code-protected (2222)
 const UNLOCKED={};
 let GATE_TARGET=null;
-const GATE_LABELS={maintenance:{t:'HosFIX — staff code', s:'Enter the code to open the maintenance log.'}, handover:{t:'HosSHIFT — staff code', s:'Enter the code to open the shift handover.'}, roomcheck:{t:'HosROOM — staff code', s:'Enter the code to open Room Check.'}, directory:{t:'HosSTAFF — staff code', s:'Enter the code to open the staff directory.'}, priority:{t:'HosPRIORITY — staff code', s:'Enter the code to flag priority rooms.'}, hostv:{t:'HosTV — staff code', s:'Enter the code to open the TV audit.'}};
+const GATE_LABELS={maintenance:{t:'HosFIX — staff code', s:'Enter the code to open the maintenance log.'}, handover:{t:'HosSHIFT — staff code', s:'Enter the code to open the shift handover.'}, roomcheck:{t:'HosROOM — staff code', s:'Enter the code to open Room Check.'}, directory:{t:'HosSTAFF — staff code', s:'Enter the code to open the staff directory.'}, priority:{t:'HosPRIORITY — staff code', s:'Enter the code to flag priority rooms.'}, hostv:{t:'HosTV — staff code', s:'Enter the code to open the TV audit.'}, keys:{t:'🔑 HosKEY — access code', s:'Enter the access code (2222) to open the master-key register.'}};
 function openCodeGate(target){ GATE_TARGET=target||'maintenance'; const lab=GATE_LABELS[GATE_TARGET]||{t:'Staff code',s:'Enter the code to open this section.'}; const tt=$('cg-title'); if(tt) tt.textContent=lab.t; const sb=$('cg-sub'); if(sb) sb.textContent=lab.s; const i=$('cg-in'); if(i) i.value=''; const e=$('cg-err'); if(e) e.textContent=''; $('ovl-code').classList.add('on'); setTimeout(()=>{ try{ $('cg-in').focus(); }catch(e){} },80); }
 function closeCodeGate(){ $('ovl-code').classList.remove('on'); }
-function checkCode(){ const v=($('cg-in').value||'').trim(); if(v==='3132'){ const t=GATE_TARGET; if(t) UNLOCKED[t]=true; closeCodeGate(); showSection(t); } else { $('cg-err').textContent='Incorrect code — try again'; $('cg-in').value=''; try{ $('cg-in').focus(); }catch(e){} } }
+function checkCode(){ const v=($('cg-in').value||'').trim(); const code=(GATE_TARGET==='keys')?'2222':'3132'; if(v===code){ const t=GATE_TARGET; if(t) UNLOCKED[t]=true; closeCodeGate(); showSection(t); } else { $('cg-err').textContent='Incorrect code — try again'; $('cg-in').value=''; try{ $('cg-in').focus(); }catch(e){} } }
 function openFire(){ $('ovl-fire').classList.add('on'); }
 function closeFire(){ $('ovl-fire').classList.remove('on'); }
 // Tap a big card → that section takes over the whole page. goHome() returns to the cards.
-const SEC_TITLES={rooms:'🛏️ HosROOMS — Rooms today & room check', requests:'🧹 HosGUEST — Guest requests', deliveries:'📦 HosPARCEL — Deliveries', maintenance:'🔧 HosFIX — Maintenance', handover:'🔄 HosSHIFT — Handover', directory:'📇 HosSTAFF — Directory', hostv:'📺 HosTV — TV audit', priority:'⚡ HosPRIORITY', notes:'📝 HosNOTES — Reception notes', info:'ℹ️ Information for Reception', firelog:'🔥 HosFIRE Log — Fire alarms & drills', procedures:'📘 Procedures — guides & documents'};
+const SEC_TITLES={dashboard:'📊 Dashboard — Reception overview', keys:'🔑 HosKEY — Master-key register', rota:'👥 Staff Rota — who’s on today', charges:'💷 Guest Charges — supplementary spend', rooms:'🛏️ HosROOMS — Rooms today & room check', requests:'🧹 HosGUEST — Guest requests', deliveries:'📦 HosPARCEL — Deliveries', maintenance:'🔧 HosFIX — Maintenance', handover:'🔄 HosSHIFT — Handover', directory:'👥 Staff Directory — phone & roles', hostv:'📺 HosTV — TV audit', priority:'⚡ HosPRIORITY', notes:'📝 HosNOTES — Reception notes', info:'ℹ️ Information for Reception', firelog:'🔥 HosFIRE Log — Fire alarms & drills', procedures:'📘 Procedures — guides & documents'};
 function showSection(x){
   if(GATED[x] && !UNLOCKED[x]){ openCodeGate(x); return; }
+  if(x==='dashboard'){ try{ dashInit(); }catch(e){} }
+  if(x==='keys'){ try{ keysInit(); }catch(e){} }
+  if(x==='rota'){ try{ rotaInit(); }catch(e){} }
+  if(x==='charges'){ try{ chargesInit(); }catch(e){} }
   if(x==='handover'){ try{ soInit(); clInit(); }catch(e){} }
   if(x==='directory'){ try{ dirInit(); }catch(e){} }
   if(x==='rooms'){ try{ rmInit(); }catch(e){} }
@@ -1128,13 +1381,16 @@ function showSection(x){
   const home=$('hd-home'); if(home) home.classList.add('hide');
   const t=$('hd-sec-title'); if(t) t.textContent=SEC_TITLES[x]||'';
   const bk=$('hd-back'); if(bk) bk.classList.remove('hide');
+  try{ hd2Active(x); }catch(e){}
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function goHome(){
-  SECTIONS.forEach(s=>{ const p=$('pane-'+s); if(p) p.classList.remove('on'); });
-  const home=$('hd-home'); if(home) home.classList.remove('hide');
-  const bk=$('hd-back'); if(bk) bk.classList.add('hide');
+  // v2: "home" is the Dashboard, not the old tile board
   try{ renderStatusBanners(); renderNoticeRail(); renderHomeAlert(); }catch(e){}
+  try{ showSection('dashboard'); }catch(e){
+    SECTIONS.forEach(s=>{ const p=$('pane-'+s); if(p) p.classList.remove('on'); });
+    const home=$('hd-home'); if(home) home.classList.remove('hide');
+  }
   window.scrollTo({top:0,behavior:'smooth'});
 }
 // Dashboard tile tapped → open the requests section and switch its filter.
@@ -1143,6 +1399,182 @@ function bTile(f){ showSection('requests'); bSetFilter(f); }
 function bShowAll(){ showSection('requests'); bSetFilter('all'); }
 // Back → return to the default overview (today, open/to-do).
 function recBack(){ B_FILTER='open'; M_FILTER_ALL=false; setRange('today'); goHome(); }
+
+/* ===================== v2 — Sidebar, Dashboard & HosKEY ===================== */
+function hd2Toggle(){ document.body.classList.toggle('hd2-open'); }
+function hd2Close(){ document.body.classList.remove('hd2-open'); }
+function hd2Active(sec){ try{ document.querySelectorAll('#hd2-side .hd2-i').forEach(function(el){ el.classList.toggle('on', el.getAttribute('data-sec')===sec); }); var tt=$('hd2-title'); if(tt) tt.textContent=(sec==='__home')?'🏠 Home · All tiles':(SEC_TITLES[sec]||'HosDesk'); }catch(e){} }
+function hd2Clock(){ try{ var el=$('hd2-clock'); if(!el) return; var d=new Date(); el.innerHTML=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'<br>'+d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}); }catch(e){} }
+function hd2Go(sec){ hd2Close(); showSection(sec); }
+function hd2Home(){ hd2Close(); showSection('dashboard'); }
+function hd2GroupToggle(h){ try{ h.parentElement.classList.toggle('collapsed'); }catch(e){} }
+function chargesInit(){ try{ var f=$('charges-frame'); if(f && !f.src && f.getAttribute('data-src')) f.src=f.getAttribute('data-src'); }catch(e){} }
+function hd2Badges(){
+  try{ var ro=B_ROWS.filter(function(r){return r.status==='pending'||r.status==='in_progress';}).length; var e=$('nv-req'); if(e) e.textContent=ro; }catch(e){}
+  try{ var dd=(typeof D_ROWS!=='undefined'?D_ROWS:[]).filter(function(r){return !r.collected && !r.collectedAt;}).length; var e2=$('nv-del'); if(e2) e2.textContent=dd; }catch(e){}
+  try{ var mo=M_ROWS.filter(mIsOpen).length; var e3=$('nv-mnt'); if(e3) e3.textContent=mo; }catch(e){}
+}
+function hd2Tick(){ hd2Badges(); try{ if($('pane-dashboard') && $('pane-dashboard').classList.contains('on')) d2Render(); }catch(e){} }
+
+/* ---- Dashboard ---- */
+let D2_RC=null, D2_MC=null, D2_FIGS={}, D2_FSUB=null;
+const D2_FIG_DEFS=[['occ','Occupancy today','%'],['occLast','Rooms sold last night',''],['arrivals','Arrivals today',''],['departures','Departures today',''],['inhouse','In-house tonight','']];
+function d2Key(){ return new Date().toLocaleDateString('en-CA'); }
+function dashInit(){
+  if(db && !D2_FSUB){ try{ D2_FSUB=db.collection('hoshouse_dash').doc(d2Key()).onSnapshot(function(s){ D2_FIGS=s.exists?(s.data()||{}):{}; d2Render(); }, function(){}); }catch(e){} }
+  d2Render();
+}
+function d2GreetWord(){ var h=new Date().getHours(); return h<12?'Good morning':(h<17?'Good afternoon':'Good evening'); }
+function d2Fig(k){ var v=D2_FIGS[k]; return (v===undefined||v===''||v===null)?null:v; }
+function d2RenderFigs(){
+  var box=$('d2-figs'); if(!box) return;
+  box.innerHTML=D2_FIG_DEFS.map(function(f){ var v=D2_FIGS[f[0]]; var show=(v===undefined||v===''||v===null)?'—':(esc(String(v))+(f[2]||''));
+    return '<div class="d2hf"><div class="v">'+show+'</div><div class="k">'+f[1]+'</div></div>'; }).join('');
+}
+function d2EditFigs(){
+  var ov=$('ovl-figs');
+  if(!ov){ ov=document.createElement('div'); ov.id='ovl-figs'; ov.style.cssText='position:fixed;inset:0;background:rgba(10,18,26,.5);display:flex;align-items:center;justify-content:center;z-index:140;padding:16px'; ov.onclick=function(e){ if(e.target===ov) ov.style.display='none'; }; document.body.appendChild(ov); }
+  ov.innerHTML='<div style="background:#fff;border-radius:16px;max-width:420px;width:94%;padding:20px"><div style="font:900 18px Lato;color:var(--navy);margin-bottom:4px">Today’s figures</div><div class="muted" style="font-size:12px;margin-bottom:14px">From Guestline — enter the morning numbers.</div>'
+    +D2_FIG_DEFS.map(function(f){ var v=(D2_FIGS[f[0]]!==undefined&&D2_FIGS[f[0]]!==null)?D2_FIGS[f[0]]:''; return '<label class="fl" style="margin-top:8px">'+f[1]+(f[2]?(' ('+f[2].trim()+')'):'')+'</label><input id="fig-'+f[0]+'" type="number" inputmode="numeric" value="'+esc(String(v))+'" style="width:100%">'; }).join('')
+    +'<div style="display:flex;gap:9px;margin-top:16px"><button onclick="d2SaveFigs()" class="btn btn-go" style="flex:1;background:#1d7a4d">Save</button><button onclick="document.getElementById(\'ovl-figs\').style.display=\'none\'" class="btn" style="flex:0 0 auto;background:#eef1f5;color:#1a2b3a">Cancel</button></div></div>';
+  ov.style.display='flex';
+}
+function d2SaveFigs(){
+  var patch={date:d2Key(), updatedAt:new Date().toISOString()};
+  D2_FIG_DEFS.forEach(function(f){ var el=$('fig-'+f[0]); if(el){ var val=el.value.trim(); patch[f[0]]=(val===''?'':Number(val)); } });
+  D2_FIGS=Object.assign({}, D2_FIGS, patch); try{ d2Render(); }catch(e){}
+  if(db){ db.collection('hoshouse_dash').doc(d2Key()).set(patch,{merge:true}).catch(function(){}); }
+  var ov=$('ovl-figs'); if(ov) ov.style.display='none';
+  if(typeof toast==='function') toast('Figures saved');
+}
+function mIsOpen(j){ var s=((j&&j.status)||'').toLowerCase(); return s!=='complete'&&s!=='completed'&&s!=='done'&&s!=='cancelled'; }
+function d2Mins(iso){ try{ return (Date.now()-new Date(iso).getTime())/60000; }catch(e){ return 0; } }
+function d2Age(iso){ var m=d2Mins(iso); if(m<60) return Math.round(m)+'m'; if(m<1440) return Math.round(m/60)+'h'; return Math.round(m/1440)+'d'; }
+function d2Render(){
+  try{ $('db-greet').textContent=d2GreetWord()+', Reception'; }catch(e){}
+  try{ $('d2-date').textContent='Brandon Hall Hotel & Spa — '+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+' · '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }catch(e){}
+  var mOpen=M_ROWS.filter(mIsOpen);
+  var mUrg=mOpen.filter(function(j){return j.priority==='urgent';});
+  var bOpen=B_ROWS.filter(function(r){return r.status==='pending'||r.status==='in_progress';});
+  var dIn=(typeof D_ROWS!=='undefined'?D_ROWS:[]).filter(function(r){return !r.collected && !r.collectedAt;});
+  var rooms=(typeof rmRooms==='function')?rmRooms():[];
+  var rTotal=rooms.length, rDone=rooms.filter(function(r){return rmStatus(r)==='done';}).length;
+  // ----- KPI tiles (occupancy highlighted) -----
+  var occ=d2Fig('occ'), TOTAL=(rTotal||72), occP=(occ==null)?0:Math.max(0,Math.min(100,Number(occ)));
+  function tile(label,val,sub,accent){ return '<div class="db-kpi"><div class="k">'+label+'</div><div class="v"'+(accent?(' style="color:'+accent+'"'):'')+'>'+val+'</div>'+(sub?('<div class="sub">'+sub+'</div>'):'')+'</div>'; }
+  var tiles='<div class="db-kpi hi"><div class="k">Occupancy today</div><div class="v">'+(occ==null?'—':esc(String(occ))+'%')+'</div><div class="bar"><span style="width:'+occP+'%"></span></div><div class="sub">of '+TOTAL+' rooms</div></div>';
+  tiles+=tile('In-house tonight', d2Fig('inhouse')==null?'—':esc(String(d2Fig('inhouse'))), 'Guests staying');
+  tiles+=tile('Arrivals today', d2Fig('arrivals')==null?'—':esc(String(d2Fig('arrivals'))), 'Checking in');
+  tiles+=tile('Departures today', d2Fig('departures')==null?'—':esc(String(d2Fig('departures'))), 'Checking out');
+  tiles+=tile('Rooms ready', (rTotal?rDone+'/'+rTotal:'—'), 'Clean &amp; ready', '#1d7a4d');
+  tiles+=tile('Open jobs', (bOpen.length+mOpen.length), (mUrg.length?(mUrg.length+' urgent'):'Requests &amp; faults'), (mUrg.length?'#b3261e':'#1a2b3a'));
+  var kb=$('d2-kpis'); if(kb) kb.innerHTML=tiles;
+  // ----- overdue banner -----
+  var over=mOpen.filter(function(j){ return j.createdAt && d2Mins(j.createdAt)>1440; });
+  var ob=$('d2-overdue');
+  if(ob){ if(over.length){ ob.style.display='flex'; ob.innerHTML='<span style="font-size:19px">⏰</span><div style="flex:1"><b>'+over.length+' maintenance job'+(over.length>1?'s':'')+' overdue by 24h+.</b> Open more than a day — please chase.</div><button onclick="hd2Go(\'maintenance\')" style="background:#fff;border:1px solid #f1b9b4;border-radius:9px;padding:8px 13px;font:800 12px Lato;color:#b3261e;cursor:pointer;white-space:nowrap">Open HosFIX →</button>'; } else { ob.style.display='none'; } }
+  // ----- lists + room status -----
+  d2RoomStatus(rooms, rTotal, rDone);
+  d2ReqList(bOpen);
+  d2MntList(mOpen);
+  d2ParcelList(dIn);
+}
+function d2RoomStatus(rooms,rTotal,rDone){ var el=$('db-roomstat'); if(!el) return;
+  if(!rTotal){ el.innerHTML='<div class="db-empty">Housekeeping hasn’t set today’s rooms yet.</div>'; return; }
+  var done=rDone, prog=rooms.filter(function(r){return rmStatus(r)==='prog';}).length, todo=rooms.filter(function(r){return rmStatus(r)==='todo';}).length, blk=rooms.filter(function(r){return rmStatus(r)==='blocked';}).length;
+  var segs=[['#1d7a4d',done],['#e0a000',prog],['#b02a5b',todo],['#b3261e',blk]];
+  var html='<div class="db-seg">'+segs.map(function(s){return s[1]?'<span style="flex:'+s[1]+';background:'+s[0]+'"></span>':'';}).join('')+'</div>';
+  var leg=[['#1d7a4d','Ready',done],['#e0a000','Cleaning',prog],['#b02a5b','Not started',todo],['#b3261e','Blocked / DND',blk]];
+  html+='<div class="db-leg">'+leg.map(function(l){return '<div class="db-lg"><span class="dot" style="background:'+l[0]+'"></span>'+l[1]+'<b>'+l[2]+'</b></div>';}).join('')+'</div>';
+  el.innerHTML=html;
+}
+function d2ReqList(rows){ var el=$('db-reqs'); if(!el) return;
+  if(!rows.length){ el.innerHTML='<div class="db-empty">No open requests — all caught up ✓</div>'; return; }
+  var r2=rows.slice().sort(function(a,b){ var ua=a.priority==='urgent'?1:0,ub=b.priority==='urgent'?1:0; if(ua!==ub)return ub-ua; return (b.createdAt||'').localeCompare(a.createdAt||''); }).slice(0,6);
+  el.innerHTML=r2.map(function(r){ var urg=r.priority==='urgent'&&r.status!=='done'; var item=(typeof reqItems==='function')?reqItems(r):'Request'; var src=r.source==='guest'?'Guest':'Front desk';
+    return '<div class="db-row" onclick="hd2Go(\'requests\')"><div class="db-av" style="background:'+(urg?'#b3261e':'#1a2b3a')+'">'+esc(String(r.room||'?'))+'</div><div class="db-rc"><div class="db-rt">'+esc(item)+'</div><div class="db-rs">'+src+' · '+d2Age(r.createdAt)+' ago</div></div>'+(urg?'<span class="db-pill u">Urgent</span>':'<span class="db-pill '+(r.status==='in_progress'?'ip':'p')+'">'+(r.status==='in_progress'?'In progress':'Pending')+'</span>')+'</div>'; }).join('');
+}
+function d2MntList(rows){ var el=$('db-mnt'); if(!el) return;
+  if(!rows.length){ el.innerHTML='<div class="db-empty">No open maintenance — all clear ✓</div>'; return; }
+  var r2=rows.slice().sort(function(a,b){ var ua=a.priority==='urgent'?1:0,ub=b.priority==='urgent'?1:0; if(ua!==ub)return ub-ua; return (a.createdAt||'').localeCompare(b.createdAt||''); }).slice(0,6);
+  el.innerHTML=r2.map(function(j){ var urg=j.priority==='urgent'; var loc=j.room||j.area||j.location||'—'; var ttl=j.title||j.detail||j.issue||j.description||'Repair'; var o24=j.createdAt&&d2Mins(j.createdAt)>1440;
+    return '<div class="db-row" onclick="hd2Go(\'maintenance\')"><div class="db-av" style="background:'+(urg?'#b3261e':'#8a5a2a')+'">'+esc(String(loc).slice(0,4))+'</div><div class="db-rc"><div class="db-rt">'+esc(ttl)+'</div><div class="db-rs">'+(o24?'<span style="color:#b3261e;font-weight:800">Overdue · </span>':'')+d2Age(j.createdAt)+' ago</div></div>'+(urg?'<span class="db-pill u">Urgent</span>':'<span class="db-pill '+(j.status==='in_progress'?'ip':'p')+'">'+(j.status==='in_progress'?'In progress':'Pending')+'</span>')+'</div>'; }).join('');
+}
+function d2ParcelList(rows){ var el=$('db-parcels'); if(!el) return;
+  if(!rows.length){ el.innerHTML='<div class="db-empty">No parcels waiting ✓</div>'; return; }
+  el.innerHTML=rows.slice(0,6).map(function(r){ return '<div class="db-row" onclick="hd2Go(\'deliveries\')"><div class="db-av" style="background:#5b6b7b;font-size:16px">📦</div><div class="db-rc"><div class="db-rt">'+esc(r.supplier||'Parcel')+(r.dept?(' · '+esc(r.dept)):'')+'</div><div class="db-rs">'+(r.forWho?('For '+esc(r.forWho)+' · '):'')+d2Age(r.createdAt)+' ago</div></div></div>'; }).join('');
+}
+function d2RoomsChart(rooms){
+  var fb=$('d2-rooms-fb'), cv=$('d2-rooms-c'); if(!cv) return;
+  var todo=rooms.filter(function(r){return rmStatus(r)==='todo';}).length, prog=rooms.filter(function(r){return rmStatus(r)==='prog';}).length, done=rooms.filter(function(r){return rmStatus(r)==='done';}).length, blk=rooms.filter(function(r){return rmStatus(r)==='blocked';}).length;
+  if(!rooms.length){ if(fb) fb.textContent='Housekeeping hasn’t set today’s rooms yet.'; if(D2_RC){ D2_RC.destroy(); D2_RC=null; } cv.style.display='none'; return; }
+  cv.style.display=''; if(fb) fb.textContent='';
+  if(typeof Chart==='undefined'){ if(fb) fb.innerHTML='Not started: <b>'+todo+'</b> · Cleaning: <b>'+prog+'</b> · Ready: <b>'+done+'</b> · Blocked: <b>'+blk+'</b>'; return; }
+  var data={labels:['Ready','Cleaning','Not started','Blocked/DND'],datasets:[{data:[done,prog,todo,blk],backgroundColor:['#1d7a4d','#e0a000','#b02a5b','#b3261e'],borderWidth:0}]};
+  if(D2_RC){ D2_RC.data=data; D2_RC.update(); } else { D2_RC=new Chart(cv.getContext('2d'),{type:'doughnut',data:data,options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'bottom',labels:{font:{size:11},boxWidth:12,padding:10}}}}}); }
+}
+function d2MntChart(c){
+  var fb=$('d2-mnt-fb'), cv=$('d2-mnt-c'); if(!cv) return;
+  var total=c.pending+c.prog+c.done;
+  if(!total){ if(fb) fb.textContent='No maintenance jobs logged today.'; if(D2_MC){ D2_MC.destroy(); D2_MC=null; } cv.style.display='none'; return; }
+  cv.style.display=''; if(fb) fb.textContent='';
+  if(typeof Chart==='undefined'){ if(fb) fb.innerHTML='Pending: <b>'+c.pending+'</b> · In progress: <b>'+c.prog+'</b> · Done: <b>'+c.done+'</b>'; return; }
+  var data={labels:['Pending','In progress','Done'],datasets:[{data:[c.pending,c.prog,c.done],backgroundColor:['#b02a5b','#c45c00','#1d7a4d'],borderRadius:6,borderWidth:0}]};
+  if(D2_MC){ D2_MC.data=data; D2_MC.update(); } else { D2_MC=new Chart(cv.getContext('2d'),{type:'bar',data:data,options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}}); }
+}
+
+/* ---- HosKEY — master-key register ---- */
+const K_KEYS=['Master 2 (Toyo)','Master 7 (Aryan)','Master 8 (Yarwanth)','Master 9 (Jitu)','Manager — Alia Taub','Manager — Raj Kumar','Manager — Ajay Kawa'];
+let K_SUB=null, K_ROWS=[], K_READY=false;
+function keysSubscribe(){
+  if(!db || K_SUB) return;
+  try{ K_SUB=db.collection('hoshouse_keys').onSnapshot(function(qs){ K_ROWS=qs.docs.map(function(d){ var v=d.data()||{}; v.id=d.id; return v; }).sort(function(a,b){ return (b.at||'').localeCompare(a.at||''); }); K_READY=true; kRender(); }, function(){}); }catch(e){}
+}
+function keysInit(){
+  keysSubscribe();
+  var sel=$('k-key'); if(sel && !sel.options.length){ sel.innerHTML=K_KEYS.map(function(k){return '<option>'+esc(k)+'</option>';}).join(''); }
+  var fil=$('k-filter'); if(fil && fil.options.length<=1){ fil.innerHTML='<option value="all">All keys</option>'+K_KEYS.map(function(k){return '<option>'+esc(k)+'</option>';}).join(''); }
+  try{ fillStaffDatalist(); }catch(e){}
+  kRender();
+}
+function kCurrent(){ // latest action per key
+  var map={}; K_KEYS.forEach(function(k){ map[k]=null; });
+  // K_ROWS already newest-first; take first per key
+  K_ROWS.forEach(function(r){ if(r.key && map[r.key]===null) map[r.key]=r; });
+  return map;
+}
+function kRender(){
+  var cur=kCurrent();
+  var hold=$('k-holders');
+  if(hold){ hold.innerHTML=K_KEYS.map(function(k){ var r=cur[k]; var out=r && r.action==='issue';
+    var who=out?('<b style="color:#b3261e">Out</b> · '+esc(r.person||'?')+(r.at?(' <span class="muted" style="font-size:11px">since '+kFmt(r.at)+'</span>'):'')):'<b style="color:#1d7a4d">In</b> <span class="muted" style="font-size:11px">· available</span>';
+    return '<div style="display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid '+(out?'#f0c4c0':'var(--line)')+';background:'+(out?'#fdeceb':'#fff')+';border-radius:11px;margin-bottom:7px"><span style="font:800 13px Lato;color:var(--navy);flex:1">🔑 '+esc(k)+'</span><span style="font:700 12.5px Lato">'+who+'</span></div>'; }).join(''); }
+  var log=$('k-log');
+  if(log){ var f=($('k-filter')&&$('k-filter').value)||'all'; var rows=K_ROWS.filter(function(r){ return f==='all'||r.key===f; });
+    if(!rows.length){ log.innerHTML='<div class="muted" style="font-size:12px">No key movements logged yet.</div>'; }
+    else log.innerHTML=rows.slice(0,80).map(function(r){ var iss=r.action==='issue';
+      return '<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-left:3px solid '+(iss?'#b3261e':'#1d7a4d')+';background:#f8fafc;border-radius:0 9px 9px 0;margin-bottom:6px"><span style="font-size:15px">'+(iss?'📤':'📥')+'</span><div style="flex:1"><div style="font:800 13px Lato;color:var(--navy)">'+esc(r.key||'')+' — '+(iss?'issued to '+esc(r.person||'?'):'returned')+'</div><div class="muted" style="font-size:11.5px">'+(iss?('by '+esc(r.by||'?')+' · '):'')+kFmt(r.at)+'</div></div></div>'; }).join(''); }
+}
+function kFmt(iso){ try{ return new Date(iso).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
+function kAdd(rec){
+  rec.at=new Date().toISOString();
+  if(db){ db.collection('hoshouse_keys').add(rec).catch(function(){ if(typeof toast==='function') toast('Could not save — check rules'); }); }
+  else { rec.id='local_'+Date.now(); K_ROWS.unshift(rec); kRender(); }
+}
+function kIssue(){
+  var key=($('k-key')&&$('k-key').value)||'', person=($('k-person')&&$('k-person').value||'').trim(), by=($('k-by')&&$('k-by').value||'').trim();
+  var msg=$('k-msg'); if(msg) msg.textContent='';
+  if(!person){ if(msg) msg.textContent='Enter who is taking the key.'; return; }
+  if(!by){ if(msg) msg.textContent='Enter who is handing it out.'; return; }
+  kAdd({key:key, action:'issue', person:person, by:by});
+  if($('k-person')) $('k-person').value=''; if(typeof toast==='function') toast('🔑 Key issued to '+person);
+}
+function kReturn(){
+  var key=($('k-key')&&$('k-key').value)||'', by=($('k-by')&&$('k-by').value||'').trim();
+  var msg=$('k-msg'); if(msg) msg.textContent='';
+  kAdd({key:key, action:'return', by:by});
+  if(typeof toast==='function') toast('📥 '+key+' marked returned');
+}
 
 /* ---- Date filter: view previous days or a range ---- */
 let DATE_FROM=todayISO(), DATE_TO=todayISO();
@@ -1302,27 +1734,43 @@ function notifyNew(){ alertNew('🧹 New housekeeping request','A guest / front-
 function notifyNewMaint(){ alertNew('🔧 New maintenance job','A new maintenance issue was logged.'); toast('🔧 New maintenance job'); }
 function reqItems(r){ if(r.items&&r.items.length) return r.items.map(it=>`${TYPE_EMOJI(it.type)} ${esc(it.label)}${it.qty>1?(' ×'+it.qty):''}`).join('  ·  '); return `${TYPE_EMOJI(r.type)} ${esc(r.typeLabel||'')}`; }
 
+function bDupKey(r){ return String(r.room||'')+'|'+reqItems(r).toLowerCase().replace(/\s+/g,' ').trim(); }
+async function bArchiveDone(){
+  const done=B_ROWS.filter(r=>!r.archived && r.status==='done');
+  if(!done.length){ toast('Nothing completed to archive'); return; }
+  if(!confirm('Archive '+done.length+' completed request'+(done.length>1?'s':'')+'? They leave the list but stay in the record.')) return;
+  const now=new Date().toISOString();
+  if(db){ try{ const batch=db.batch(); done.forEach(r=>{ if(r.id) batch.set(db.collection('hoshouse_requests').doc(r.id),{archived:true,archivedAt:now},{merge:true}); }); await batch.commit(); }catch(e){ toast('Could not archive — check connection'); return; } }
+  else { done.forEach(r=>{ r.archived=true; r.archivedAt=now; }); bRender(); }
+  toast('🗂 Archived '+done.length+' completed');
+}
 function bRender(){
-  // Counts + list are scoped to the selected date range (by the day each was logged).
-  const inR=B_ROWS.filter(r=>dInRange(r.createdAt));
+  try{ hd2Tick(); }catch(e){}
+  // Counts + list are scoped to the selected date range (by the day each was logged). Archived rows drop out.
+  const inR=B_ROWS.filter(r=>!r.archived && dInRange(r.createdAt));
   const pend=inR.filter(r=>r.status==='pending'), urg=inR.filter(r=>r.status!=='done'&&r.priority==='urgent');
   const ip=inR.filter(r=>r.status==='in_progress'), doneT=inR.filter(r=>r.status==='done');
   $('t-pend').textContent=pend.length; $('t-urg').textContent=urg.length; $('t-ip').textContent=ip.length; $('t-done').textContent=doneT.length;
   try{ const el=$('bc-req-n'); if(el) el.textContent=pend.length+ip.length; }catch(e){}
+  // Duplicate detection — same room + same item among open requests
+  const dupCount={}; inR.filter(r=>r.status==='pending'||r.status==='in_progress').forEach(r=>{ const k=bDupKey(r); dupCount[k]=(dupCount[k]||0)+1; });
   let rows=inR.slice();
   if(B_FILTER==='open') rows=rows.filter(r=>r.status==='pending'||r.status==='in_progress');
   else if(B_FILTER==='urgent') rows=rows.filter(r=>r.status!=='done'&&r.priority==='urgent');
   else if(B_FILTER==='in_progress') rows=rows.filter(r=>r.status==='in_progress');
   else if(B_FILTER==='done') rows=rows.filter(r=>r.status==='done');
   rows.sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
-  if(!rows.length){ $('b-list').innerHTML='<div class="muted" style="padding:26px;text-align:center">Nothing here — all clear ✓</div>'; return; }
+  const archBar=doneT.length?`<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><span class="muted" style="font-size:12px;flex:1">${doneT.length} completed in view</span><button onclick="bArchiveDone()" style="border:1px solid var(--line);background:#f3f5f8;border-radius:9px;padding:7px 12px;font:800 12px Lato;color:var(--navy);cursor:pointer">🗂 Archive completed</button></div>`:'';
+  if(!rows.length){ $('b-list').innerHTML=archBar+'<div class="muted" style="padding:26px;text-align:center">Nothing here — all clear ✓</div>'; return; }
   const staffOpts=u=>`<option value="">— allocate —</option>`+B_STAFF.map(s=>`<option value="${s.id}" ${u===s.id?'selected':''}>${esc(s.name)}</option>`).join('');
-  $('b-list').innerHTML=rows.map(r=>{
+  $('b-list').innerHTML=archBar+rows.map(r=>{
     const st=(r.priority==='urgent'&&r.status!=='done')?'urgent':r.status;
     const bdg=r.status==='done'?'<span class="bdg d">✓ Done</span>':r.status==='in_progress'?'<span class="bdg ip">In progress</span>':(r.priority==='urgent'?'<span class="bdg u">Urgent</span>':'<span class="bdg p">Pending</span>');
+    const isDup=(r.status==='pending'||r.status==='in_progress')&&dupCount[bDupKey(r)]>1;
+    const dupBdg=isDup?'<span class="bdg" style="background:#fff4d6;color:#8a5a00;border:1px solid #f0d79a">⚠ possible duplicate</span>':'';
     const resp=(r.status==='done'&&r.completedAt&&r.createdAt)?('· done in '+Math.max(1,Math.round((new Date(r.completedAt)-new Date(r.createdAt))/60000))+'m'):'';
     return `<div class="req s-${st}">
-      <div class="r1"><span class="rm">Room ${esc(r.room)}</span><span class="ty">${reqItems(r)}</span>${bdg}</div>
+      <div class="r1"><span class="rm">Room ${esc(r.room)}</span><span class="ty">${reqItems(r)}</span>${bdg}${dupBdg}</div>
       ${r.detail?`<div class="meta">${esc(r.detail)}</div>`:''}
       <div class="meta">${esc(r.source==='reception'?'Front desk':'Guest')} · ${recWhen(r.createdAt)} ${r.assignedName?('· 👤 '+esc(r.assignedName)):''}${r.startedAt?(' · ▶ '+recTime(r.startedAt)):''}${r.completedAt?(' · ✓ '+recTime(r.completedAt)):''} ${resp}</div>
       <div class="meta"><a onclick="hdReqAddPhoto('${r.id}')" style="color:#8a6a44;cursor:pointer;font-weight:700">＋ photo</a>${(r.photos&&r.photos.length)?` · <a onclick="hdReqPhotos('${r.id}')" style="color:#2747a6;cursor:pointer;font-weight:700">📷 ${r.photos.length} photo${r.photos.length>1?'s':''}</a>`:''}</div>
@@ -2215,8 +2663,9 @@ function infoDelete(id){ if(!infoAuth()) return; if(!confirm('Delete this inform
 let ROTA=null, ROTA_VIEW='day', ROTA_OFF=0, ROTA_DEPTF='all';
 const RT_DEPT_FALLBACK={admin:'Admin / Events',reception:'Reception',nights:'Nights',maintenance:'Maintenance',kitchen:'Kitchen',bar:'Bar',restaurant:'Restaurant F&B',housekeeping:'Housekeeping'};
 const RT_DEPT_COL={admin:'#be185d',reception:'#4a86c7',nights:'#1a2b3a',maintenance:'#b8860b',kitchen:'#c45c00',bar:'#8b5c8f',restaurant:'#4a9d7f',housekeeping:'#2a6a4a'};
-function rotaOpen(){ var o=$('rota-ov'); if(!o) return; o.style.display='flex'; if(!ROTA) rotaLoad(); else rotaRender(); }
-function rotaClose(){ var o=$('rota-ov'); if(o) o.style.display='none'; }
+function rotaOpen(){ try{ showSection('rota'); }catch(e){} }
+function rotaInit(){ if(!ROTA) rotaLoad(); else rotaRender(); }
+function rotaClose(){ try{ goHome(); }catch(e){} }
 async function rotaLoad(){
   var body=$('rota-body');
   if(!db){ if(body) body.innerHTML='<div class="muted" style="text-align:center;padding:30px">Offline — cannot load the rota.</div>'; return; }
@@ -2238,7 +2687,7 @@ function rotaFillDepts(){
   sel.innerHTML=opts; sel.value=ROTA_DEPTF;
   var up=$('rota-upd'); if(up&&ROTA.updated){ try{ up.textContent='updated '+new Date(ROTA.updated).toLocaleDateString('en-GB',{day:'numeric',month:'short'}); }catch(e){} }
 }
-function rotaView(v){ ROTA_VIEW=v; var dvd=$('rota-vd'), dvw=$('rota-vw'); if(dvd){ dvd.style.background=v==='day'?'#1a2b3a':'#fff'; dvd.style.color=v==='day'?'#fff':'var(--navy)'; } if(dvw){ dvw.style.background=v==='week'?'#1a2b3a':'#fff'; dvw.style.color=v==='week'?'#fff':'var(--navy)'; } ROTA_OFF=0; rotaRender(); }
+function rotaView(v){ ROTA_VIEW=v; [['rota-vd','day'],['rota-vw','week'],['rota-vm','month']].forEach(function(p){ var el=$(p[0]); if(el){ el.style.background=(v===p[1])?'#1a2b3a':'#fff'; el.style.color=(v===p[1])?'#fff':'var(--navy)'; } }); ROTA_OFF=0; rotaRender(); }
 function rotaToday(){ ROTA_OFF=0; rotaRender(); }
 function rotaNav(n){ ROTA_OFF+=n; rotaRender(); }
 function rtResolve(k,staff){ if(staff.some(function(x){return x.id===k;})) return k; var p=String(k).split('_'),first=p[0],num=p[p.length-1]; var c=staff.filter(function(x){ var q=String(x.id).split('_'); return q[0]===first||q[0].indexOf(first)===0; }); if(c.length>1){ var bn=c.filter(function(x){return String(x.id).split('_').pop()===num;}); if(bn.length)c=bn; } return c.length===1?c[0].id:k; }
@@ -2268,7 +2717,7 @@ function rotaRender(){
         +'</div>';
     }).join('');
     body.innerHTML=html||'<div class="muted" style="text-align:center;padding:30px">No staff in this department.</div>';
-  } else {
+  } else if(ROTA_VIEW==='week'){
     var mon=rtMonday(ROTA_OFF), days=[]; for(var i=0;i<7;i++){ var x=new Date(mon); x.setDate(mon.getDate()+i); days.push(x); }
     var pe2=$('rota-period'); if(pe2) pe2.textContent='w/c '+mon.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
     var maps=days.map(function(x){ return rtDayMap(rtDK(x)); });
@@ -2280,6 +2729,22 @@ function rotaRender(){
       html+='</table></div></div>';
     });
     body.innerHTML=html||'<div class="muted" style="text-align:center;padding:30px">No staff in this department.</div>';
+  } else {
+    // MONTH — ROTA_OFF counts months; leave (holiday/sick) shows as coloured cells
+    var base=new Date(); base.setDate(1); base.setMonth(base.getMonth()+ROTA_OFF);
+    var yy=base.getFullYear(), mm=base.getMonth(), nd=new Date(yy,mm+1,0).getDate();
+    var mdays=[]; for(var i=1;i<=nd;i++) mdays.push(new Date(yy,mm,i));
+    var pe3=$('rota-period'); if(pe3) pe3.textContent=base.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+    var mmaps=mdays.map(function(x){ return rtDayMap(rtDK(x)); });
+    var mh='';
+    depts.forEach(function(dep){ var staff=staffByDept(dep.id); if(!staff.length) return;
+      mh+='<div style="margin-bottom:14px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="width:10px;height:10px;border-radius:50%;background:'+dep.colour+'"></span><span style="font:900 13px Lato;color:var(--navy)">'+esc(dep.name)+'</span></div>';
+      mh+='<div style="overflow-x:auto"><table style="border-collapse:collapse;min-width:'+(130+nd*24)+'px"><tr><th style="text-align:left;padding:5px 8px;font:800 10px Lato;color:var(--muted);position:sticky;left:0;background:#fff;z-index:1">Name</th>'+mdays.map(function(x){ var we=(x.getDay()===0||x.getDay()===6); return '<th style="padding:4px 2px;font:800 9px Lato;color:'+(we?'#b3261e':'var(--navy)')+';border-left:1px solid #eef1f4;min-width:21px">'+x.getDate()+'</th>'; }).join('')+'</tr>';
+      staff.forEach(function(s){ mh+='<tr><td style="padding:4px 8px;font:700 11px Lato;color:var(--navy);position:sticky;left:0;background:#fff;border-top:1px solid #eef1f4;white-space:nowrap">'+esc(s.name)+'</td>'+mmaps.map(function(m){ var v=m[s.id], st=rtStyle(v), lab=rtText(v).toLowerCase().trim(); var mk=(!lab||lab==='off')?'':(lab==='holiday'?'H':lab==='sick'?'S':(lab==='on call'?'C':(lab==='in lieu'?'L':'•'))); return '<td title="'+esc(rtText(v))+'" style="border-left:1px solid #f1f4f7;border-top:1px solid #eef1f4;text-align:center;padding:3px 1px;background:'+st.bg+';color:'+st.col+';font:800 9px Lato">'+mk+'</td>'; }).join('')+'</tr>'; });
+      mh+='</table></div></div>';
+    });
+    mh+='<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font:700 11px Lato;color:var(--muted)"><span>• Working</span><span style="color:#1d4ed8">H Holiday</span><span style="color:#991b1b">S Sick</span><span style="color:#854d0e">C On call</span><span>· Off</span></div>';
+    body.innerHTML=mh||'<div class="muted" style="text-align:center;padding:30px">No staff in this department.</div>';
   }
 }
 
@@ -2572,6 +3037,7 @@ function rmInit(){
 function rmRooms(){ return Object.keys(RM_DATA).map(function(k){ return Object.assign({room:k},RM_DATA[k]); }).sort(function(a,b){ return (parseInt(a.room,10)||0)-(parseInt(b.room,10)||0); }); }
 function rmRender(){
   try{ rrRender(); }catch(e){}
+  try{ hd2Tick(); }catch(e){}
   const out=$('rm-out'); if(!out) return;
   const all=rmRooms(), total=all.length;
   const n=function(st){ return all.filter(function(r){ return rmStatus(r)===st; }).length; };
@@ -2647,57 +3113,87 @@ function rrRender(){
 
 /* ===================== Staff Directory — by department, with phone numbers ===================== */
 const STAFF_REG=[{"id":"aghil_joy_8","n":"Aghil Joy","d":"reception","r":"Receptionist"},{"id":"alice_asumeng_7","n":"Alice Asumeng","d":"reception","r":"Receptionist"},{"id":"manjusha_ushadevi_6","n":"Manjusha Ushadevi","d":"reception","r":"Reception Supervisor"},{"id":"patrik_vlach_5","n":"Patrik Vlach","d":"reception","r":"Front Office Manager"},{"id":"alan_wilkins_9","n":"Alan Wilkins","d":"nights","r":"Nights Supervisor"},{"id":"amal_premkumar_10","n":"Amal Premkumar","d":"nights","r":"Night Porter"},{"id":"allen_37","n":"Allen Thomas","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"anisha_54","n":"Anisha","d":"housekeeping","r":"Housekeeping"},{"id":"aryan_31","n":"Aryan","d":"housekeeping","r":"Housekeeping"},{"id":"ayomidipupo_yoemi_46","n":"Ayomidipupo Yoemi","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"becky_57","n":"Becky","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"christopher_62","n":"Christopher","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"chutharat_59","n":"Chutharat","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"dushyanth_39","n":"Dushyanth Vuyyuru","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"edwin_53","n":"Edwin","d":"housekeeping","r":"Housekeeping"},{"id":"hassen_38","n":"Haseen Muskaan","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"jitendra_34","n":"Jitendra Dasnur","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"laith_hardy_55","n":"Laith Hardy","d":"housekeeping","r":"Manager — covering Housekeeping"},{"id":"lara_jervis_32","n":"Lara Jervis","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"manoj_35","n":"Mani Sonti","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"marie_61","n":"Marie","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"rahul_reghunath_33","n":"Rahul Reghunath","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"ruth_addison_30","n":"Ruth Addison","d":"housekeeping","r":"Head Housekeeper"},{"id":"satya_51","n":"Satya","d":"housekeeping","r":"Housekeeping (training)"},{"id":"tushar_ambekar_36","n":"Tushar Ambekar","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"yaya_52","n":"Yaya","d":"housekeeping","r":"Housekeeping"},{"id":"yeswanth_58","n":"Yeswanth","d":"housekeeping","r":"Housekeeping Team Member"},{"id":"glenn_randell_11","n":"Glenn Randell","d":"maintenance","r":"Maintenance Manager"},{"id":"herman_charles_13","n":"Herman Charles","d":"maintenance","r":"Multi-trader"},{"id":"pete_12","n":"Pete","d":"maintenance","r":"Multi-trader (Elec)"},{"id":"ashleigh_49","n":"Ashleigh","d":"kitchen","r":"Chef"},{"id":"david_head_chef_47","n":"David (Head Chef)","d":"kitchen","r":"Head Chef"},{"id":"david_marshall_16","n":"David Marshall","d":"kitchen","r":"Kitchen Porter"},{"id":"devendra_subedi_14","n":"Devendra Subedi","d":"kitchen","r":"Junior Sous Chef"},{"id":"matt_48","n":"Matt","d":"kitchen","r":"Chef"},{"id":"nathan_field_17","n":"Nathan Field","d":"kitchen","r":"Kitchen Porter"},{"id":"noah_50","n":"Noah","d":"kitchen","r":"Kitchen Team"},{"id":"sajeed_15","n":"Sajeed","d":"kitchen","r":"Breakfast Team"},{"id":"stelios_60","n":"Stelios","d":"kitchen","r":"Chef"},{"id":"anael_nkunga_22","n":"Anael Nkunga","d":"restaurant","r":"F&B Team Member"},{"id":"arthur_27","n":"Arthur Bennett","d":"restaurant","r":"F&B Team Member"},{"id":"betel_elias_44","n":"Betel Elias","d":"restaurant","r":"F&B Team Member"},{"id":"caitlin_playdon_40","n":"Caitlin Playdon","d":"restaurant","r":"F&B Team Member"},{"id":"cameron_mcgregor_42","n":"Cameron McGregor","d":"restaurant","r":"F&B Team Member"},{"id":"catarina_li_20","n":"Catarina Li","d":"restaurant","r":"Assistant Manager"},{"id":"darren_28","n":"Darren Younge","d":"restaurant","r":"F&B Team Member"},{"id":"dhruvilsinh_chauhan_24","n":"Dhruvilsinh Chauhan","d":"restaurant","r":"Breakfast Team Member"},{"id":"jaimie_leigh_watts_41","n":"Jaimie-Leigh Watts","d":"restaurant","r":"F&B Team Member"},{"id":"jayan_26","n":"Jayan Gerget","d":"restaurant","r":"F&B Team Member"},{"id":"lily_mae_mcdonald_43","n":"Lily-Mae Mcdonald","d":"restaurant","r":"F&B Team Member"},{"id":"manjinder_shergill_21","n":"Manjinder Kaur Shergill","d":"restaurant","r":"F&B Supervisor"},{"id":"nevin_29","n":"Nevin Babu","d":"restaurant","r":"F&B Team Member"},{"id":"olivia_hale_45","n":"Olivia Hale","d":"restaurant","r":"F&B Team Member"},{"id":"reuven_25","n":"Reuven Shergill","d":"restaurant","r":"F&B Team Member"},{"id":"sheba_tychicus_23","n":"Sheba Tychicus","d":"restaurant","r":"F&B Team Member"},{"id":"jomy_mathai_joy_18","n":"Jomy Mathai Joy","d":"bar","r":"Bar Supervisor"},{"id":"rowan_wilkins_19","n":"Rowan Wilkins","d":"bar","r":"Bar Team Member"},{"id":"lauren_damms_ingla_56","n":"Lauren Damms-Ingla","d":"admin","r":"Admin / Reception"},{"id":"natalie_freeman_4","n":"Natalie Freeman","d":"admin","r":"Event Executive"},{"id":"nicola_3","n":"Nicola Cartwright","d":"admin","r":"Sales Manager"},{"id":"veronica_webb_2","n":"Veronica Webb","d":"admin","r":"Finance Assistant"}];
-const DEPT_ORDER=['reception','nights','housekeeping','maintenance','kitchen','restaurant','bar','admin'];
-const DEPT_LABELS={reception:'Reception',nights:'Nights',housekeeping:'Housekeeping',maintenance:'Maintenance',kitchen:'Kitchen',restaurant:'Food & Beverage',bar:'Bar',admin:'Admin & Management'};
-let DIR_PHONES={}, DIR_READY=false;
+const DEPT_ORDER=['reception','nights','housekeeping','kitchen','restaurant','bar','sales','maintenance','admin'];
+const DEPT_LABELS={reception:'Reception',nights:'Nights',housekeeping:'Housekeeping',kitchen:'Kitchen',restaurant:'Restaurant & F&B',bar:'Bar',sales:'Sales & Events',maintenance:'Maintenance',admin:'Admin & Finance'};
+const DEPT_COL={reception:'#1a2b3a',nights:'#3b2f63',housekeeping:'#1f6f54',kitchen:'#9a4a1f',restaurant:'#8a5a2a',bar:'#7a2f4a',sales:'#1d4ed8',maintenance:'#b06a00',admin:'#5a4a33'};
+const STAFF_TEAM=[{"id":"veronica_webb","n":"Veronica Webb","r":"Finance","d":"admin","m":"07460726601"},{"id":"jomy_mathai_joy","n":"Jomy Mathai Joy","r":"Bar Supervisor","d":"bar","m":"07436401901"},{"id":"manjusha_ushadevi","n":"Manjusha Ushadevi","r":"Reception Supervisor","d":"reception","m":"07767182364"},{"id":"manjinder_kaur_shergill","n":"Manjinder Kaur Shergill","r":"F&B Supervisor","d":"restaurant","m":""},{"id":"ruth_addison","n":"Ruth Addison","r":"Head Housekeeper","d":"housekeeping","m":"07810171310"},{"id":"anael_nkunga","n":"Anael Nkunga","r":"F&B Team Member","d":"restaurant","m":""},{"id":"aghil_joy","n":"Aghil Joy","r":"Receptionist","d":"reception","m":"07747031186"},{"id":"devendra_subedi","n":"Devendra Subedi","r":"Junior Sous Chef","d":"kitchen","m":"07552947573"},{"id":"amal_premkumar","n":"Amal Premkumar","r":"Night Porter","d":"nights","m":"07533525998"},{"id":"caitlin_playdon","n":"Caitlin Playdon","r":"F&B Team Member","d":"restaurant","m":"07828252950"},{"id":"dhruvilsinh_chauhan","n":"Dhruvilsinh Chauhan","r":"Breakfast Team Mbr","d":"restaurant","m":"07721156723"},{"id":"alan_wilkins","n":"Alan Wilkins","r":"Nights Supervisor","d":"nights","m":"07517990341"},{"id":"alice_asumeng","n":"Alice Asumeng","r":"Receptionist","d":"reception","m":"07909012237"},{"id":"lara_jervis","n":"Lara Jervis","r":"Housekeeping Team Mb","d":"housekeeping","m":"07392008946"},{"id":"david_marshall","n":"David Marshall","r":"Kitchen Porter","d":"kitchen","m":"07716606648"},{"id":"natalie_freeman","n":"Natalie Freeman","r":"Event Executive","d":"sales","m":"07588252859"},{"id":"nevin_babu","n":"Nevin Babu","r":"F&B Team Member","d":"restaurant","m":"07768366903"},{"id":"jaimie_leigh_watts","n":"Jaimie-Leigh Watts","r":"F&B Team Member","d":"restaurant","m":"07517794696"},{"id":"cameron_mcgregor","n":"Cameron McGregor","r":"F&B Team Member","d":"restaurant","m":"07533343030"},{"id":"nathan_field","n":"Nathan Field","r":"Kitchen Porter","d":"kitchen","m":"07724376321"},{"id":"haseen_muskaan","n":"Haseen Muskaan","r":"Housekeeping Team Mb","d":"housekeeping","m":"07901126949"},{"id":"patrik_vlach","n":"Patrik Vlach","r":"Front Office Manager","d":"reception","m":"07777622638"},{"id":"dushyanth_vuyyuru","n":"Dushyanth Vuyyuru","r":"Housekeeping Team Mb","d":"housekeeping","m":"07721433150"},{"id":"mani_sonti","n":"Mani Sonti","r":"Housekeeping Team Mb","d":"housekeeping","m":"07818377437"},{"id":"lily_mae_mcdonald","n":"Lily-Mae Mcdonald","r":"F&B Team Member","d":"restaurant","m":"07898884465"},{"id":"betel_elias","n":"Betel Elias","r":"F&B Team Member","d":"restaurant","m":"07877749782"},{"id":"olivia_hale","n":"Olivia Hale","r":"F&B Team Member","d":"restaurant","m":"07752741260"},{"id":"darren_younge","n":"Darren Younge","r":"F&B Team Member","d":"restaurant","m":"07466012129"},{"id":"reuven_shergill","n":"Reuven Shergill","r":"F&B Team Member","d":"restaurant","m":"07932321662"},{"id":"ayomidipupo_yoemi","n":"Ayomidipupo Yoemi","r":"Housekeeping Team Mb","d":"housekeeping","m":"07455833191"},{"id":"arthur_bennett","n":"Arthur Bennett","r":"Housekeeping Team Mb","d":"housekeeping","m":"07908841126"},{"id":"jitendra_dasnur","n":"Jitendra Dasnur","r":"Housekeeping Team Mb","d":"housekeeping","m":"07405042399"},{"id":"jayan_gerget","n":"Jayan Gerget","r":"F&B Team Member","d":"restaurant","m":"07308231841"},{"id":"aryant_yeole","n":"Aryant Yeole","r":"Housekeeping Team Mb","d":"housekeeping","m":"07500151917"},{"id":"satya_patsamatla","n":"Satya Patsamatla","r":"Housekeeping Team Mb","d":"housekeeping","m":"07468516881"},{"id":"ayanda_adeleke","n":"Ayanda Adeleke","r":"Housekeeping Team Mb","d":"housekeeping","m":"07713279592"},{"id":"gracineti_mudzingwa","n":"Gracineti Mudzingwa","r":"Housekeeping Team Mb","d":"housekeeping","m":"07471639406"},{"id":"david_damms_ingle","n":"David Damms-Ingle","r":"Head Chef","d":"kitchen","m":"07710521559"},{"id":"lauren_damms_ingle","n":"Lauren Damms-Ingle","r":"Sales Coordinator","d":"sales","m":"07860612788"},{"id":"ashleigh_weston","n":"Ashleigh Weston","r":"Chef de Partie","d":"kitchen","m":""},{"id":"noah_morgan_fisher","n":"Noah Morgan-Fisher","r":"Kitchen Porter","d":"kitchen","m":"07359284567"},{"id":"laith_hardy","n":"Laith Hardy","r":"Receptionist","d":"reception","m":"07771801100"},{"id":"glenn_tarry","n":"Glenn Tarry","r":"F&B Manager","d":"admin","m":"0730501560"},{"id":"chutharat_crewgee","n":"Chutharat Crewgee","r":"Housekeeping Team Mb","d":"housekeeping","m":"07359316492"},{"id":"stylianos_panouchos","n":"Stylianos Panouchos","r":"Sous Chef","d":"kitchen","m":"07436419588"},{"id":"marie_lindsay","n":"Marie Lindsay","r":"Housekeeping Team Mb","d":"housekeeping","m":"07956003781"},{"id":"dorian_walker","n":"Dorian Walker","r":"Housekeeping Team Mb","d":"housekeeping","m":"07514445731"},{"id":"adam_saillogest","n":"Adam Saillogest","r":"Kitchen Porter","d":"kitchen","m":"07916978344"},{"id":"ellie_bessant","n":"Ellie Bessant","r":"Bar Team Member","d":"bar","m":"07507726932"},{"id":"sarah_odell","n":"Sarah Odell","r":"Bar Team Member","d":"bar","m":"07904345266"},{"id":"paige_gardner","n":"Paige Gardner","r":"Housekeeping Team Mb","d":"housekeeping","m":"07936800492"},{"id":"yaswanth_tirumalasetti","n":"Yaswanth Tirumalasetti","r":"Housekeeping Team Mb","d":"housekeeping","m":"07903195534"},{"id":"glenn_randell","n":"Glenn Randell","r":"Maintenance Manager","d":"maintenance","m":""},{"id":"herman_charles","n":"Herman Charles","r":"Maintenance (multi-trade)","d":"maintenance","m":""},{"id":"pete_maint","n":"Pete","r":"Maintenance (electrical)","d":"maintenance","m":""}];
+let DIR_PHONES={}, DIR_READY=false, DIR_DEPTF='';
 async function dirInit(){
-  // populate dept filter once
-  const sel=$('dir-dept');
-  if(sel && sel.options.length<=1){ DEPT_ORDER.forEach(d=>{ const o=document.createElement('option'); o.value=d; o.textContent=DEPT_LABELS[d]; sel.appendChild(o); }); }
   if(!DIR_READY){
-    renderDirectory(); // show names straight away
+    renderDirectory(); // show the roster straight away
     try{ if(db){ const snap=await db.collection('hoshouse_staffdir').get(); snap.forEach(doc=>{ const p=(doc.data()||{}).phone; if(p) DIR_PHONES[doc.id]=p; }); } }catch(e){}
     DIR_READY=true;
   }
   renderDirectory();
 }
 function dirTel(p){ return String(p||'').replace(/[^0-9+]/g,''); }
+function dirPhone(s){ return DIR_PHONES[s.id]||s.m||''; }
+function dirFmt(p){ p=String(p||'').replace(/\s+/g,''); if(/^0\d{10}$/.test(p)) return p.slice(0,5)+' '+p.slice(5); return p; }
+function dirInit2(name){ const parts=String(name||'').replace(/[^A-Za-z \-]/g,'').trim().split(/[ \-]+/); const a=(parts[0]||'')[0]||''; const b=(parts.length>1?parts[parts.length-1][0]:'')||''; return (a+b).toUpperCase(); }
+function dirSetDept(d){ DIR_DEPTF=d; renderDirectory(); }
 function renderDirectory(){
   const out=$('dir-out'); if(!out) return;
   const q=(($('dir-search')&&$('dir-search').value)||'').trim().toLowerCase();
-  const dept=($('dir-dept')&&$('dir-dept').value)||'';
-  let html='';
+  // dept chips
+  const chips=$('dir-chips');
+  if(chips){ const counts={}; STAFF_TEAM.forEach(s=>counts[s.d]=(counts[s.d]||0)+1);
+    let c=`<button class="chip ${DIR_DEPTF===''?'on':''}" onclick="dirSetDept('')">All · ${STAFF_TEAM.length}</button>`;
+    DEPT_ORDER.forEach(d=>{ if(!counts[d]) return; c+=`<button class="chip ${DIR_DEPTF===d?'on':''}" onclick="dirSetDept('${d}')"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${DEPT_COL[d]||'#8794a1'};margin-right:6px;vertical-align:middle"></span>${esc(DEPT_LABELS[d])} · ${counts[d]}</button>`; });
+    chips.innerHTML=c;
+  }
+  let shown=0, html='';
   DEPT_ORDER.forEach(d=>{
-    if(dept && d!==dept) return;
-    let people=STAFF_REG.filter(s=>s.d===d);
-    if(q) people=people.filter(s=>(s.n.toLowerCase().includes(q)||(s.r||'').toLowerCase().includes(q)||DEPT_LABELS[d].toLowerCase().includes(q)));
+    if(DIR_DEPTF && d!==DIR_DEPTF) return;
+    let people=STAFF_TEAM.filter(s=>s.d===d);
+    if(q) people=people.filter(s=>(s.n.toLowerCase().includes(q)||(s.r||'').toLowerCase().includes(q)||(DEPT_LABELS[d]||'').toLowerCase().includes(q)));
     if(!people.length) return;
-    people.sort((a,b)=>a.n.localeCompare(b.n));
-    html+=`<div class="sechd" style="margin:16px 0 8px;color:var(--navy)">${DEPT_LABELS[d]} <span class="muted" style="font-weight:600;font-size:12px">· ${people.length}</span></div>`;
-    people.forEach(s=>{
-      const ph=DIR_PHONES[s.id]||'';
-      const phHtml=ph
-        ? `<a href="tel:${dirTel(ph)}" style="font:800 14px Lato;color:#1d7a4d;text-decoration:none;white-space:nowrap">📞 ${esc(ph)}</a>`
-        : `<span class="muted" style="font-size:12px">No number</span>`;
-      html+=`<div class="card" style="display:flex;align-items:center;gap:12px;margin-bottom:8px;padding:12px 14px">
-        <div style="flex:1;min-width:0"><div style="font:800 14px Lato;color:var(--navy)">${esc(s.n)}</div><div class="muted" style="font-size:12px">${esc(s.r||'')}</div></div>
-        <div style="text-align:right">${phHtml}</div>
-        <button onclick="dirEditPhone('${s.id}')" title="Add or edit number" style="flex:0 0 auto;width:34px;height:34px;border:1px solid var(--line);background:#f3f5f8;border-radius:9px;font-size:15px;cursor:pointer">✎</button>
-      </div>`;
-    });
+    people.sort((a,b)=>a.n.localeCompare(b.n)); shown+=people.length;
+    html+=`<div style="display:flex;align-items:center;gap:9px;margin:18px 2px 10px"><span style="width:11px;height:11px;border-radius:50%;background:${DEPT_COL[d]||'#8794a1'}"></span><span style="font:900 15px Lato;color:var(--navy)">${esc(DEPT_LABELS[d])}</span><span style="background:#eef1f5;color:#5b6b7b;border-radius:999px;padding:1px 9px;font:800 11px Lato">${people.length}</span></div>`;
+    html+='<div class="staffgrid">'+people.map(s=>{ const ph=dirPhone(s); const col=DEPT_COL[s.d]||'#1a2b3a';
+      return `<div class="staffcard" onclick="dirProfile('${s.id}')">
+        <div class="stav" style="background:${col}">${dirInit2(s.n)}</div>
+        <div style="flex:1;min-width:0"><div class="stnm">${esc(s.n)}</div><div class="strole">${esc(s.r||'')}</div></div>
+        ${ph?`<a href="tel:${dirTel(ph)}" onclick="event.stopPropagation()" class="stcall" title="Call ${esc(s.n)}">📞</a>`:'<span class="stnonum">—</span>'}
+      </div>`; }).join('')+'</div>';
   });
-  if(!html) html='<div class="muted" style="padding:10px 2px">No one matches that search.</div>';
+  const tot=$('dir-total'); if(tot) tot.textContent=shown+' of '+STAFF_TEAM.length+' shown';
+  if(!html) html='<div class="muted" style="padding:16px 2px">No one matches that search.</div>';
   out.innerHTML=html;
 }
+function dirProfile(id){
+  const s=STAFF_TEAM.find(x=>x.id===id); if(!s) return;
+  const ph=dirPhone(s), col=DEPT_COL[s.d]||'#1a2b3a';
+  let ov=$('ovl-staff');
+  if(!ov){ ov=document.createElement('div'); ov.id='ovl-staff'; ov.style.cssText='position:fixed;inset:0;background:rgba(10,18,26,.55);display:flex;align-items:center;justify-content:center;z-index:150;padding:16px'; ov.onclick=function(e){ if(e.target===ov) ov.style.display='none'; }; document.body.appendChild(ov); }
+  ov.innerHTML=`<div style="background:#fff;border-radius:18px;max-width:380px;width:94%;overflow:hidden;box-shadow:0 20px 60px rgba(10,18,26,.4)">
+    <div style="background:linear-gradient(135deg,${col},#0e1b29);color:#fff;padding:24px 22px;text-align:center">
+      <div style="width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.35);margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font:900 28px Lato;color:#fff">${dirInit2(s.n)}</div>
+      <div style="font:900 20px Lato">${esc(s.n)}</div>
+      <div style="font-size:13px;opacity:.9;margin-top:3px">${esc(s.r||'')}</div>
+      <div style="display:inline-block;margin-top:10px;background:rgba(255,255,255,.18);border-radius:999px;padding:4px 13px;font:800 11px Lato;letter-spacing:.3px">${esc(DEPT_LABELS[s.d]||'')}</div>
+    </div>
+    <div style="padding:18px 20px">
+      ${ph?`<div style="display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px"><span style="font-size:18px">📱</span><div style="flex:1"><div class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px">Mobile</div><div style="font:800 16px Lato;color:var(--navy)">${esc(dirFmt(ph))}</div></div></div>
+      <div style="display:flex;gap:9px"><a href="tel:${dirTel(ph)}" class="btn btn-go" style="flex:1;background:#1d7a4d;text-decoration:none;text-align:center">📞 Call</a><button onclick="dirCopy('${dirTel(ph)}')" class="btn" style="flex:0 0 auto;background:#eef1f5;color:#1a2b3a">⧉ Copy</button></div>`
+      :'<div class="muted" style="text-align:center;padding:6px 0 10px">No mobile number on file.</div>'}
+      <div style="display:flex;gap:9px;margin-top:12px">
+        <button onclick="dirEditPhone('${s.id}')" class="btn" style="flex:1;background:#f3efe7;color:#7a5a2a;border:1px solid #e4d8c4">✎ Edit number</button>
+        <button onclick="document.getElementById('ovl-staff').style.display='none'" class="btn" style="flex:0 0 auto;background:#1a2b3a;color:#fff">Close</button>
+      </div>
+    </div>
+  </div>`;
+  ov.style.display='flex';
+}
+function dirCopy(t){ try{ navigator.clipboard.writeText(t); toast('Number copied'); }catch(e){ toast(t); } }
 async function dirEditPhone(id){
-  const s=STAFF_REG.find(x=>x.id===id); if(!s) return;
-  const cur=DIR_PHONES[id]||'';
-  const v=prompt('Phone number for '+s.n+':', cur);
+  const s=STAFF_TEAM.find(x=>x.id===id); if(!s) return;
+  const cur=DIR_PHONES[id]||s.m||'';
+  const v=prompt('Mobile number for '+s.n+':', cur);
   if(v===null) return;
   const phone=v.trim();
   if(phone) DIR_PHONES[id]=phone; else delete DIR_PHONES[id];
-  renderDirectory();
-  try{ if(db){ await db.collection('hoshouse_staffdir').doc(id).set({phone:phone, name:s.n, dept:s.d, updatedAt:new Date().toISOString()},{merge:true}); toast(phone?'✓ Number saved':'Number removed'); } else { toast('Offline — number not saved'); } }
+  renderDirectory(); try{ if($('ovl-staff')) dirProfile(id); }catch(e){}
+  try{ if(db){ await db.collection('hoshouse_staffdir').doc(id).set({phone:phone, name:s.n, dept:s.d, updatedAt:new Date().toISOString()},{merge:true}); toast(phone?'✓ Number saved':'Number removed'); } else { toast('Saved on this device'); } }
   catch(e){ toast('Could not save number'); }
 }
 
@@ -2890,22 +3386,44 @@ function logDelivery(){
   if(!desc){ toast('Enter what was delivered'); $('d-desc').focus(); return; }
   const now=new Date().toISOString();
   const doc={ id:'del_'+Date.now()+'_'+Math.random().toString(36).slice(2,6), supplier, desc, size:_delSize,
-    forWho:($('d-for').value||'').trim(), location:($('d-loc').value||'').trim(), ref:($('d-ref').value||'').trim(), createdAt:now };
+    dept:($('d-dept')&&$('d-dept').value||'').trim(), forWho:($('d-for').value||'').trim(), location:($('d-loc').value||'').trim(), ref:($('d-ref').value||'').trim(), collected:false, createdAt:now };
   saveRec('hoshouse_deliveries',doc,()=>{ D_ROWS.unshift(doc); renderDeliveries(); });
-  $('d-supplier').value=''; $('d-desc').value=''; $('d-for').value=''; $('d-loc').value=''; $('d-ref').value=''; setSize('medium');
+  $('d-supplier').value=''; $('d-desc').value=''; $('d-for').value=''; $('d-loc').value=''; $('d-ref').value=''; if($('d-dept')) $('d-dept').value=''; setSize('medium');
   toast('✓ Delivery logged');
 }
+let D_FILTER='in';
+function dSetFilter(f){ D_FILTER=f; renderDeliveries(); }
+function dMarkCollected(id){
+  var by=prompt('Collected by — enter the name of who picked it up:'); if(by===null) return; by=(by||'').trim(); if(!by){ toast('Enter who collected it'); return; }
+  var now=new Date().toISOString();
+  if(db){ db.collection('hoshouse_deliveries').doc(id).set({collected:true,collectedBy:by,collectedAt:now},{merge:true}).catch(function(){ toast('Could not save — check connection'); }); }
+  else { var r=D_ROWS.find(function(x){return x.id===id;}); if(r){ r.collected=true; r.collectedBy=by; r.collectedAt=now; } renderDeliveries(); }
+  toast('✓ Marked collected by '+by);
+}
+function dUndoCollected(id){
+  if(db){ db.collection('hoshouse_deliveries').doc(id).set({collected:false,collectedBy:'',collectedAt:''},{merge:true}).catch(function(){}); }
+  else { var r=D_ROWS.find(function(x){return x.id===id;}); if(r){ r.collected=false; r.collectedBy=''; r.collectedAt=''; } renderDeliveries(); }
+}
 function renderDeliveries(){
-  const rows=D_ROWS.filter(r=> dInRange(r.createdAt) );
-  try{ const el=$('t-del'); if(el) el.textContent=rows.length; }catch(e){}
-  try{ const el=$('bc-del-n'); if(el) el.textContent=rows.length; }catch(e){}
-  if(!rows.length){ $('d-list').innerHTML='<div class="muted" style="padding:20px;text-align:center">No deliveries in this period.</div>'; return; }
+  try{ hd2Tick(); }catch(e){}
+  const all=D_ROWS.filter(r=> dInRange(r.createdAt) );
+  const nIn=all.filter(r=>!r.collected && !r.collectedAt).length;
+  try{ const el=$('t-del'); if(el) el.textContent=nIn; }catch(e){}
+  try{ const el=$('bc-del-n'); if(el) el.textContent=nIn; }catch(e){}
+  const chips=$('d-chips'); if(chips) chips.innerHTML=[['in','📥 Awaiting collection',nIn],['collected','✓ Collected',all.length-nIn],['all','All',all.length]].map(c=>`<button class="chip ${D_FILTER===c[0]?'on':''}" onclick="dSetFilter('${c[0]}')">${c[1]} · ${c[2]}</button>`).join('');
+  let rows=all;
+  if(D_FILTER==='in') rows=all.filter(r=>!r.collected && !r.collectedAt);
+  else if(D_FILTER==='collected') rows=all.filter(r=>r.collected || r.collectedAt);
+  if(!rows.length){ $('d-list').innerHTML='<div class="muted" style="padding:20px;text-align:center">No deliveries here.</div>'; return; }
   const SZ={small:'Small',medium:'Medium',large:'Large'};
-  $('d-list').innerHTML=rows.map(r=>`<div class="rec">
-    <div class="r1"><span class="nm2">${esc(r.supplier)}</span><span class="tag">${SZ[r.size]||'Medium'}</span>${r.ref?`<span class="tag">Ref ${esc(r.ref)}</span>`:''}</div>
+  $('d-list').innerHTML=rows.map(r=>{ const got=r.collected||r.collectedAt;
+    return `<div class="rec" style="${got?'opacity:.72':''}">
+    <div class="r1"><span class="nm2">${esc(r.supplier)}</span><span class="tag">${SZ[r.size]||'Medium'}</span>${r.dept?`<span class="tag" style="background:#eef4ff;color:#1d4ed8;border-color:#cfe0ff">${esc(r.dept)}</span>`:''}${r.ref?`<span class="tag">Ref ${esc(r.ref)}</span>`:''}${got?'<span class="tag" style="background:#e8f6ee;color:#1d7a4d;border-color:#bfe3cd">✓ Collected</span>':''}</div>
     <div class="meta">📦 ${esc(r.desc)}</div>
     <div class="meta">${r.forWho?('👤 For '+esc(r.forWho)+' · '):''}${r.location?('📍 '+esc(r.location)+' · '):''}🕐 ${recWhen(r.createdAt)}</div>
-  </div>`).join('');
+    ${got?`<div class="meta" style="color:#1d7a4d;font-weight:700">✓ Collected by ${esc(r.collectedBy||'—')}${r.collectedAt?(' · '+recWhen(r.collectedAt)):''} · <a onclick="dUndoCollected('${r.id}')" style="color:#8794a1;font-weight:600;cursor:pointer;text-decoration:underline">undo</a></div>`
+      :`<button onclick="dMarkCollected('${r.id}')" style="margin-top:8px;border:1px solid #bfe3cd;background:#e8f6ee;color:#1d7a4d;border-radius:9px;padding:8px 13px;font:800 12.5px Lato;cursor:pointer">✓ Mark collected…</button>`}
+  </div>`;}).join('');
 }
 
 /* ---- entry: the reception link opens the console straight away (no login);
@@ -3009,6 +3527,7 @@ function mStatusBadge(j){
 function mWho(j){ const a=(j.assignees||[]).map(id=>HFX_NAMES[id]||id); return a.length?('👤 '+esc(a.join(', '))):''; }
 function mNormLoc(s){ return String(s||'').trim().toLowerCase().replace(/\s+/g,' '); }
 function mRender(){
+  try{ hd2Tick(); }catch(e){}
   const openCount=mOpenJobs().length;
   try{ const el=$('t-mnt'); if(el) el.textContent=openCount; }catch(e){}
   try{ const el=$('bc-mnt-n'); if(el) el.textContent=openCount; }catch(e){}
