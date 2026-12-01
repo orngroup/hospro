@@ -654,7 +654,8 @@
           var mm = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
           return (snapMeta.asOfTimeShort || '06:10') + ' · ' + d.getDate() + ' ' + mm[d.getMonth()] + ' ' + d.getFullYear();
         })();
-        var base = '<div class="d" style="font-size:10.5px;opacity:.85;margin-top:3px">As of ' + pretty + ' · locked to Rezlynx 06:00 A&amp;F';
+        var srcTxt = snapMeta.source === 'soap-snapshot' ? 'estimate from Guestline API bookings · Rezlynx A&amp;F not received today' : 'locked to Rezlynx 06:00 A&amp;F';
+        var base = '<div class="d" style="font-size:10.5px;opacity:.9;margin-top:3px;color:inherit !important">As of ' + pretty + ' · ' + srcTxt;
         // Source-PDF link — v39.44 direct URL with token in query string so the
         // browser treats it as an ordinary anchor click (no popup blocker, no
         // blob-URL navigation issues). Server (glAFPdfGet v8.5.39+) accepts the
@@ -665,7 +666,7 @@
         }
         return base + '</div>';
       }
-      return '<div class="d" style="font-size:10.5px;opacity:.85;margin-top:3px;background:rgba(0,0,0,.18);display:inline-block;padding:2px 6px;border-radius:4px">Live (06:00 snapshot not loaded)</div>';
+      return '<div class="d" style="font-size:10.5px;opacity:.85;margin-top:3px;background:rgba(0,0,0,.18);display:inline-block;padding:2px 6px;border-radius:4px;color:inherit !important">Live (06:00 snapshot not loaded)</div>';
     }
 
     /* v39.39 — compute live on-books and live month-end totals by combining
@@ -757,6 +758,23 @@
 
     var LET3 = tally.lettable || 114;
     var avail = LET3 * (tally.nights || 0);
+    /* v39.45 — rooms / F&B / other split under each month box, and the last closed month
+       (end of month, from the same Guestline closed days as End of Day) so it does not vanish on the 1st. */
+    function splitLine(o) {
+      if (!o || (o.acc == null && o.fb == null && o.oth == null)) return '';
+      return '<div class="d" style="font-size:11.5px;margin-top:4px;color:inherit !important;opacity:.95">Rooms ' + gbp(o.acc || 0) + ' · F&amp;B ' + gbp(o.fb || 0) + ' · Other ' + gbp(o.oth || 0) + '</div>';
+    }
+    var pmTile = (function () {
+      var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1; if (mo < 1) { mo = 12; y -= 1; }
+      var pm = y + '-' + (mo < 10 ? '0' : '') + mo, dim = new Date(y, mo, 0).getDate();
+      var pt = tradingTally(S, pm + '-01', pm + '-' + (dim < 10 ? '0' : '') + dim);
+      if (!pt.nights) return '';
+      var full = pt.nights === dim;
+      return tc(MN[mo - 1] + ' ' + y + (full ? ' · final' : ' · ' + pt.nights + ' of ' + dim + ' nights loaded'), gbp(pt.total),
+        num(pt.rooms) + ' rooms sold · ' + pc(pt.occ) + ' occupancy · ' + gbp(pt.adr, 2) + ' ADR' + splitLine(pt) +
+        '<div class="d" style="font-size:10.5px;opacity:.85;margin-top:3px;color:inherit !important">' + (full ? 'Closed days from Guestline, 1st → ' + dim + ' ' + MN[mo - 1] + ' · compare with End of Day month to date' : 'Not every night is loaded, so this is not the month-end figure') + '</div>',
+        '#1a2b3a', '#ffffff');
+    })();
     var tiles = [
       t(esc(d.label) + ' revenue', gbp(tally.total), (tally.nights || 0) + ' night' + (tally.nights === 1 ? '' : 's') + ' · ' + num(tally.rooms) + ' room nights' + delta(tally.total, ctally && ctally.total)),
       t('Rooms sold', num(tally.rooms) + ' <small>of ' + num(avail) + '</small>', pc(tally.occ) + ' occupancy on ' + LET3 + ' lettable · ' + gbp(tally.acc) + ' accommodation' + delta(tally.rooms, ctally && ctally.rooms)),
@@ -788,14 +806,15 @@
          ledger, not forward A&F. Dashboard sticks to the 06:00 Rezlynx-locked
          figures which match the A&F email penny-perfect. */
       tc('Revenue closed', gbp(act.total),
-         num(act.rooms) + ' rooms sold · 1st → yesterday · actual from Guestline' + asOfBadge(),
+         num(act.rooms) + ' rooms sold · 1st → yesterday · actual from Guestline' + (act.nights ? splitLine(act) : '<div class="d" style="font-size:11.5px;margin-top:4px;color:inherit !important">No closed days yet in ' + MN[+m.slice(5) - 1] + ' · the first closes overnight</div>') + asOfBadge(),
          '#b3261e', '#ffffff'),
       tc('Revenue on books', gbp(bks.total),
-         num(bks.rooms || 0) + ' rooms · today → month-end · on the books' + asOfBadge(),
+         num(bks.rooms || 0) + ' rooms · today → month-end · on the books' + splitLine(bks) + asOfBadge(),
          '#f5a623', '#1a2238'),
       tc('Total for month · ' + MN[+m.slice(5) - 1], gbp(allMonth),
-         pc(allMonthOcc) + ' occupancy · closed + on books' + asOfBadge(),
-         '#1a6442', '#ffffff')
+         pc(allMonthOcc) + ' occupancy · closed + on books' + splitLine({ acc: (act.acc || 0) + (bks.acc || 0), fb: (act.fb || 0) + (bks.fb || 0), oth: (act.oth || 0) + (bks.oth || 0) }) + asOfBadge(),
+         '#1a6442', '#ffffff'),
+      pmTile
     ].join('');
     return '<div class="tiles">' + tiles + '</div>';
   }
