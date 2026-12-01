@@ -1254,6 +1254,27 @@ async function loadRooms(){
 }
 function getRoom(){ if(FS.room) return FS.room; const sel=$('f-room'); if(sel && !sel.classList.contains('hide') && sel.value) return sel.value; const t=$('f-room-txt'); if(t && !t.classList.contains('hide')) return (t.value||'').trim(); return ''; }
 
+/* ---- auto-route a guest request to the housekeeper with the fewest rooms left to do today ---- */
+async function pickLeastLoadedHK(){
+  try{
+    if(!db) return null;
+    const today=todayISO();
+    const snap=await db.collection('hoshouse_rooms').where('date','==',today).get();
+    const load={};
+    snap.forEach(function(d){
+      const v=d.data()||{}; const hk=v.housekeeper||''; if(!hk) return;
+      const st=(v.status||'').toLowerCase();
+      if(!load[hk]) load[hk]={name:(v.housekeeperName||hk),total:0,todo:0};
+      load[hk].total++;
+      if(st!=='done' && st!=='blocked') load[hk].todo++;   // rooms still to clean
+    });
+    const ids=Object.keys(load); if(!ids.length) return null;
+    // fewest rooms left to do; tie-break on fewest total rooms
+    ids.sort(function(a,b){ return (load[a].todo-load[b].todo)||(load[a].total-load[b].total); });
+    return { id:ids[0], name:load[ids[0]].name };
+  }catch(e){ return null; }
+}
+
 /* ---- submit ---- */
 async function submitRequest(){
   const room=getRoom().toString().trim();
@@ -1265,13 +1286,14 @@ async function submitRequest(){
   const detail=$('f-detail').value.trim();
   const now=new Date().toISOString();
   const id='req_'+Date.now()+'_'+Math.random().toString(36).slice(2,6);
+  let autoHk=null; try{ autoHk=await pickLeastLoadedHK(); }catch(e){}
   const doc={ id, room:String(room), items, typeLabel:summary, type:items[0].type,
     detail, priority:(window._staffLog?FS.prio:'normal'), status:'pending', source:(window._staffLog?'reception':'guest'),
-    createdAt:now, updatedAt:now, assignedTo:'', assignedName:'', startedAt:null, completedAt:null, completedBy:'' };
+    createdAt:now, updatedAt:now, assignedTo:(autoHk?autoHk.id:''), assignedName:(autoHk?autoHk.name:''), autoAssigned:!!autoHk, startedAt:null, completedAt:null, completedBy:'' };
   try{
     if(db){ await db.collection('hoshouse_requests').doc(id).set(doc); }
     else { const a=JSON.parse(localStorage.getItem('hoshouse_requests')||'[]'); a.unshift(doc); localStorage.setItem('hoshouse_requests',JSON.stringify(a)); }
-    if(window._staffLog){ FS.items={}; FS.voiceNote=null; document.querySelectorAll('.rt').forEach(b=>b.classList.remove('on')); try{renderSelected();}catch(e){} $('f-detail').value=''; setPrio('normal'); toast('✓ Request logged'); window._staffLog=false; startBoard(); return; }
+    if(window._staffLog){ FS.items={}; FS.voiceNote=null; document.querySelectorAll('.rt').forEach(b=>b.classList.remove('on')); try{renderSelected();}catch(e){} $('f-detail').value=''; setPrio('normal'); toast('✓ Request logged'+(autoHk?(' → '+String(autoHk.name).split(' ')[0]):'')); window._staffLog=false; startBoard(); return; }
     $('thanks-ref').textContent='Ref: '+id.slice(-4).toUpperCase()+'  ·  Room '+room;
     showScreen('scr-thanks');
   }catch(e){ console.warn('submit',e); toast('Could not send — please tell reception'); }
