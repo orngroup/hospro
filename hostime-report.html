@@ -148,6 +148,7 @@ function deptOf(name){ var rec=ROTA&&ROTA.nameRec[norm(name)]; if(!rec){ var f=n
 
 async function run(){
   if(!db){ $('status').textContent='⚠ Open on brandon.hospro.co.uk — no Firebase here.'; return; }
+  if(auth && !auth.currentUser){ $('status').textContent='Please sign in first.'; var g=$('gate'); if(g) g.style.display='flex'; return; }
   var from=$('from').value, to=$('to').value;
   if(!from||!to){ $('status').textContent='Pick a From and To date.'; return; }
   $('status').textContent='Loading…';
@@ -161,7 +162,12 @@ async function run(){
     ROWS=computeRows(punches, from, to);
     $('status').textContent='✓ '+ROWS.length+' staff-days · '+punches.length+' punches · '+from+' → '+to;
     render();
-  }catch(e){ $('status').textContent='⚠ '+e.message; }
+  }catch(e){
+    var who=(auth&&auth.currentUser)?auth.currentUser.email:'NOT signed in';
+    if((e.code||'').indexOf('permission')>=0 || /permission/i.test(e.message||'')){
+      $('status').innerHTML='⚠ Permission denied reading attendance. Signed in as: <b>'+esc(who)+'</b>. This account needs manager access — sign in as your portal manager login (e.g. ajay.kawa@brandonhall.portal).';
+    } else { $('status').textContent='⚠ '+(e.code||e.message)+' (signed in as '+who+')'; }
+  }
 }
 
 function computeRows(punches, from, to){

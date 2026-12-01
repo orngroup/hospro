@@ -593,6 +593,7 @@ const WORK_TYPES = [{"id": "plumbing", "label": "Plumbing", "icon": "\ud83d\udd2
 let ME = null;
 let MY_USER = null;
 let IS_SUPER = false;
+let IS_ALLOCATOR = false;   // only Raj & Ajay may allocate jobs to an operative
 let IS_DELETER = false;
 let IS_APPROVER = false;
 let IS_FIXER = false;
@@ -1473,7 +1474,7 @@ function submitReporterJob(){
     const job={ id:makeId(), title, area, areaLabel:(PROPERTY[area]&&PROPERTY[area].label)||area||'—',
       location, workType:'', description,
       status:'not-started', priority:FS.priority==='urgent'?'urgent':'medium',
-      assignees:['raj'], occupancy:FS.occupancy||'', cost:0, module:'maintenance',
+      assignees:[], occupancy:FS.occupancy||'', cost:0, module:'maintenance',
       photos:(FS.photos||[]).slice(), voiceNote:FS.voiceNote||null, materials:[],
       notes:[{text:'Reported via HosFix'+(FS.occupancy?(' — room '+FS.occupancy):''),by:MY_USER?.name||ME,at:todayStr()}],
       createdAt:new Date().toISOString(), createdBy:ME, reportedBy:MY_USER?.name||'', source:'reporter',
@@ -1580,7 +1581,7 @@ function submitGuestReport(){
     const job={ id:makeId(), title, area, areaLabel:(PROPERTY[area]&&PROPERTY[area].label)||area||'—',
       location, workType:'', description,
       status:'not-started', priority:FS.priority==='urgent'?'urgent':'medium',
-      assignees:['raj'], occupancy:FS.occupancy||'', cost:0, module:'maintenance',
+      assignees:[], occupancy:FS.occupancy||'', cost:0, module:'maintenance',
       photos:(FS.photos||[]).slice(), voiceNote:FS.voiceNote||null, materials:[],
       notes:[{text:'Reported via HosFix'+(FS.occupancy?(' — room '+FS.occupancy):''),by:(who&&who.name)||uid,at:todayStr()}],
       createdAt:new Date().toISOString(), createdBy:uid, reportedBy:(who&&who.name)||'', source:'reporter',
@@ -1627,8 +1628,8 @@ function submitJob(){
   const cost=parseFloat($('nj-cost')?.value)||0;
   const needsApproval=IS_APPROVER===false&&cost>APPROVAL_THRESHOLD;
 
-  // Jobs default to Raj (manager) — he allocates to an operative.
-  let assignees = (IS_SUPER && FS.assignees && FS.assignees.length) ? FS.assignees : ['raj'];
+  // Jobs are logged UNALLOCATED — only Raj or Ajay allocate them to an operative.
+  let assignees = (IS_ALLOCATOR && FS.assignees && FS.assignees.length) ? FS.assignees : [];
 
   const job={
     id:makeId(),
@@ -1767,11 +1768,11 @@ function openJobDetail(jobId){
         <div class="av" style="background:${u.color};width:24px;height:24px;font-size:9px">${initials(u.name)}</div>
         <span style="font-size:13px;font-weight:600">${u.name}</span>
       </div>`).join('')}
-      ${IS_SUPER&&!isDone?`<button type="button" onclick="openReassign('${j.id}')" style="background:none;border:1px solid var(--line);border-radius:20px;padding:5px 12px;font:600 12px 'Lato';cursor:pointer;color:var(--navy);touch-action:manipulation">Reassign</button>`:''}
+      ${IS_ALLOCATOR&&!isDone?`<button type="button" onclick="openReassign('${j.id}')" style="background:none;border:1px solid var(--line);border-radius:20px;padding:5px 12px;font:600 12px 'Lato';cursor:pointer;color:var(--navy);touch-action:manipulation">Reassign</button>`:''}
     </div>
   </div>`:''}
 
-  ${(IS_SUPER && j.status!=='complete')?`<div style="margin-bottom:14px"><button type="button" class="btn ${(j.assignees||[]).some(a=>WORKERS.includes(a))?'btn-ghost':'btn-orange'}" onclick="openReassign('${j.id}')">${(j.assignees||[]).some(a=>WORKERS.includes(a))?'🔁 Re-allocate':'👤 Allocate to an operative'}</button></div>`:''}
+  ${(IS_ALLOCATOR && j.status!=='complete')?`<div style="margin-bottom:14px"><button type="button" class="btn ${(j.assignees||[]).some(a=>WORKERS.includes(a))?'btn-ghost':'btn-orange'}" onclick="openReassign('${j.id}')">${(j.assignees||[]).some(a=>WORKERS.includes(a))?'🔁 Re-allocate':'👤 Allocate to an operative'}</button></div>`:''}
 
   <!-- Materials -->
   ${!isDone?`<div style="margin-bottom:14px">
@@ -1924,6 +1925,7 @@ function confirmAndStart(){
 
 let _reassignees=[];
 function doReassign(){
+  if(!IS_ALLOCATOR){ try{ toast('Only Raj or Ajay can allocate jobs'); }catch(e){} return; }
   const j=JOBS.find(x=>x.id===_jid); if(!j) return;
   const before=j.assignees||[];
   j.assignees=_reassignees;
@@ -2092,9 +2094,9 @@ function resumeJob(jobId){
 
 function completeJobFlow(jobId){
   _jid=jobId;
-  let html=`<div class="modal-title">📷 Completion photo</div>
-  <p style="font-size:13px;color:#7a8494;margin-bottom:14px">Take a photo showing the completed work, then tap Complete.</p>
-  <div class="photo-zone" id="after-zone">📷 Tap to photograph completed work</div>
+  let html=`<div class="modal-title">📷 Completion photo <span style="color:#c0392b">*</span></div>
+  <p style="font-size:13px;color:#7a8494;margin-bottom:14px">A photo of the completed work is <b>required</b> to close the job. Take the photo, then tap Complete.</p>
+  <div class="photo-zone" id="after-zone">📷 Tap to photograph completed work (required)</div>
   <div id="after-preview" style="margin-top:8px;margin-bottom:12px"></div>
   <div class="f-field">
     <label>Completion notes (optional)</label>
@@ -2134,6 +2136,7 @@ function completeJobFlow(jobId){
 
 function doCompleteJob(jobId){
   const j=JOBS.find(x=>x.id===jobId); if(!j) return;
+  if(!j.completionPhoto){ toast('📷 A completion photo is required to close the job'); try{ var az=$('after-zone'); if(az){ az.style.borderColor='#c0392b'; az.style.color='#c0392b'; } }catch(e){} return; }
   const note=($('comp-note')?.value||'').trim();
   const now=new Date().toISOString();
   let totalMs=0;
@@ -2246,6 +2249,7 @@ function openStockPicker(jobId){
 
 // ── REASSIGN ─────────────────────────────────────────────────────────────────
 function openReassign(jobId){
+  if(!IS_ALLOCATOR){ try{ toast('Only Raj or Ajay can allocate jobs'); }catch(e){} return; }
   _jid=jobId;
   const j=JOBS.find(x=>x.id===jobId); if(!j) return;
   const ops=WORKERS.map(id=>USERS.find(u=>u.id===id)).filter(Boolean);   // Glenn, Herman, Pete — the operatives a job gets allocated to
@@ -2413,6 +2417,7 @@ function loginAs(uid, tier){
   // Role for this session (admin / fixer / reporter), honouring the chosen tier
   if(MY_USER){ MY_USER.tier=tierOf(uid); MY_USER.admin=isAdmin(uid); MY_USER.seeCosts=isAdmin(uid); }
   IS_SUPER=isAdmin(uid);
+  IS_ALLOCATOR=['raj','ajay'].includes(uid);   // only Raj & Ajay allocate jobs
   IS_DELETER=DELETE_IDS.includes(uid);
   IS_APPROVER=isAdmin(uid);
   IS_FIXER=isFixer(uid);

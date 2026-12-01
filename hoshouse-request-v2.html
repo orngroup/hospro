@@ -1412,7 +1412,7 @@ function chargesInit(){ try{ var f=$('charges-frame'); if(f && !f.src && f.getAt
 function hd2Badges(){
   try{ var ro=B_ROWS.filter(function(r){return r.status==='pending'||r.status==='in_progress';}).length; var e=$('nv-req'); if(e) e.textContent=ro; }catch(e){}
   try{ var dd=(typeof D_ROWS!=='undefined'?D_ROWS:[]).filter(function(r){return !r.collected && !r.collectedAt;}).length; var e2=$('nv-del'); if(e2) e2.textContent=dd; }catch(e){}
-  try{ var mo=M_ROWS.filter(function(j){return j.status!=='done';}).length; var e3=$('nv-mnt'); if(e3) e3.textContent=mo; }catch(e){}
+  try{ var mo=M_ROWS.filter(mIsOpen).length; var e3=$('nv-mnt'); if(e3) e3.textContent=mo; }catch(e){}
 }
 function hd2Tick(){ hd2Badges(); try{ if($('pane-dashboard') && $('pane-dashboard').classList.contains('on')) d2Render(); }catch(e){} }
 
@@ -1447,12 +1447,13 @@ function d2SaveFigs(){
   var ov=$('ovl-figs'); if(ov) ov.style.display='none';
   if(typeof toast==='function') toast('Figures saved');
 }
+function mIsOpen(j){ var s=((j&&j.status)||'').toLowerCase(); return s!=='complete'&&s!=='completed'&&s!=='done'&&s!=='cancelled'; }
 function d2Mins(iso){ try{ return (Date.now()-new Date(iso).getTime())/60000; }catch(e){ return 0; } }
 function d2Age(iso){ var m=d2Mins(iso); if(m<60) return Math.round(m)+'m'; if(m<1440) return Math.round(m/60)+'h'; return Math.round(m/1440)+'d'; }
 function d2Render(){
   try{ $('db-greet').textContent=d2GreetWord()+', Reception'; }catch(e){}
   try{ $('d2-date').textContent='Brandon Hall Hotel & Spa — '+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+' · '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }catch(e){}
-  var mOpen=M_ROWS.filter(function(j){return j.status!=='done';});
+  var mOpen=M_ROWS.filter(mIsOpen);
   var mUrg=mOpen.filter(function(j){return j.priority==='urgent';});
   var bOpen=B_ROWS.filter(function(r){return r.status==='pending'||r.status==='in_progress';});
   var dIn=(typeof D_ROWS!=='undefined'?D_ROWS:[]).filter(function(r){return !r.collected && !r.collectedAt;});
