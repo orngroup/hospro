@@ -853,18 +853,8 @@ async function toggleMic() {
   rec.onstop = async () => {
     stream.getTracks().forEach(t => t.stop()); clearInterval(recTimer); document.body.classList.remove('recording'); $('mic').classList.remove('rec'); vnStop();
     const type = rec.mimeType || mime || 'audio/webm'; rec = null; if (recCancel || !recChunks.length) return;
-    const blob = new Blob(recChunks, { type }); $('q').placeholder = '🎙️ Sending your voice note…';
-    try {
-      let send = blob, sendType = type;
-      try { send = await toWav(blob); sendType = 'audio/wav'; } catch (e) { /* fall back to the original recording */ }
-      const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(send); });
-      const j = await api({ action: 'transcribe', audio: b64, mime: sendType });
-      $('q').placeholder = 'Ask Host anything…';
-      if (j.text && talkMode && END_WORDS.test(j.text.trim())) { endTalk(true); return; }
-      if (j.text) { $('q').value = j.text; autosize(); setBusy(); ask(j.text, { voice: true }); $('q').value = ''; autosize(); }
-      else if (talkMode) { talkMisses++; if (talkMisses >= 2) endTalk(false); else setTimeout(() => { if (talkMode) toggleMic(); }, 300); }
-      else alert('Host did not catch that. Try again a little closer to the microphone.');
-    } catch (e) { $('q').placeholder = 'Ask Host anything…'; alert(e.message); }
+    const blob = new Blob(recChunks, { type }), secs = Math.max(1, Math.round((Date.now() - recStart) / 1000));
+    sendVoice(blob, type, secs);
   };
   if (talkMode) watchSilence(stream);
   vnMeter(stream); $('vlbl').textContent = talkMode ? 'Hands-free: I send when you pause' : 'Tap ➤ to send';
@@ -891,6 +881,39 @@ function vnStop() { cancelAnimationFrame(vnRaf); try { vnCtx && vnCtx.close(); }
 
 
 
+
+/* v18.2 voice notes: send straight away like WhatsApp. The note appears in the chat at once ("🎙️ Voice note · 0:07"),
+   Host shows it is listening, the words replace the note when ready and the answer follows. Slow line: one quiet retry,
+   then a clear "Try again" that re-sends the same recording (nothing to re-record). */
+function vnLabel(secs) { return '🎙️ Voice note · ' + Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0'); }
+async function voiceText(b64, mime) {
+  const once = () => Promise.race([api({ action: 'transcribe', audio: b64, mime }), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 20000))]);
+  try { return await once(); } catch (e) { if (/sign in|maintenance/i.test(e.message)) throw e; return await once(); }
+}
+async function sendVoice(blob, type, secs, existing) {
+  closeOv(); closeSide();
+  let r = existing;
+  if (!r) { r = { id: 'v' + Date.now().toString(36), q: vnLabel(secs), status: 'thinking', voiceNote: true, stage: 'Listening to your voice note…' }; thread.push(r); }
+  else { r.status = 'thinking'; r.error = null; r.stage = 'Listening to your voice note…'; }
+  view = 'chat'; render(true);
+  try {
+    if (!r.b64) {
+      let send = blob, sendType = type;
+      try { send = await toWav(blob); sendType = 'audio/wav'; } catch (e) { /* send the original recording */ }
+      r.b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(send); }); r.mime = sendType;
+    }
+    const j = await voiceText(r.b64, r.mime), text = (j.text || '').trim();
+    if (text && talkMode && END_WORDS.test(text)) { thread.splice(thread.indexOf(r), 1); render(); endTalk(true); return; }
+    if (!text) {
+      if (talkMode) { thread.splice(thread.indexOf(r), 1); render(); talkMisses++; if (talkMisses >= 2) endTalk(false); else setTimeout(() => { if (talkMode) toggleMic(); }, 300); return; }
+      r.status = 'error'; r.error = 'I didn\'t catch that. Tap Again to resend it, or hold the phone a little closer next time.'; render(); return;
+    }
+    thread.splice(thread.indexOf(r), 1);   // the words replace the voice note; the normal answer flow takes over
+    ask(text, { voice: true });
+  } catch (e) {
+    r.status = 'error'; r.error = /slow/.test(e.message) ? 'The connection is slow, so your voice note did not get through. Tap Again to resend it.' : e.message; render();
+  }
+}
 /* ---------- v18: save-this-question, saved + popular on home, Create conversation ---------- */
 let popularQs = [];
 function paintSaved() {
@@ -1328,7 +1351,7 @@ document.addEventListener('click', e => {
     else if (a === 'daily') togglePref('daily', r.isReport ? 'report:' + r.reportId : r.q);
     else if (a === 'full') openFull(r);
     else if (a === 'print') { document.querySelectorAll('.msg').forEach(m => m.classList.remove('printme')); const m = document.querySelector('.msg[data-id="' + r.id + '"]'); if (m) m.classList.add('printme'); setTimeout(() => print(), 50); }
-    else if (a === 'again') { if (r.isReport) runReport(r.reportId); else ask(r.q.replace(/^☀ /, '')); }
+    else if (a === 'again') { if (r.voiceNote) sendVoice(null, null, 0, r); else if (r.isReport) runReport(r.reportId); else ask(r.q.replace(/^☀ /, '')); }
   }
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeOv(); closeSide(); } });
