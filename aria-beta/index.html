@@ -8,8 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="ARIA">
-<title>[TEST] ARIA · Ask anything about your hotel</title>
+<meta name="apple-mobile-web-app-title" content="Host">
+<title>[TEST] Host by HosPRO · Ask anything about your hotel</title>
+<link rel="icon" type="image/svg+xml" href="host-icon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../aria/icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="../aria/icons/favicon-64.png">
 <link rel="apple-touch-icon" href="../aria/icons/apple-touch-icon.png">
@@ -76,7 +77,7 @@ main{display:flex;flex-direction:column;min-height:0;position:relative}
 .msg{display:flex;gap:12px;margin:20px 0}
 .msg.user{justify-content:flex-end}
 .bubble{background:var(--card2);border-radius:18px 18px 4px 18px;padding:10px 14px;max-width:80%;white-space:pre-wrap;font-size:15.5px}
-.av{width:34px;height:34px;border-radius:11px;flex:none;background:#141a33 url(../aria/icons/mascot.png) center/68% no-repeat;box-shadow:0 0 0 1px var(--line)}
+.av{width:34px;height:34px;border-radius:11px;flex:none;background:#0d0f14 url(host-icon.svg) center/100% no-repeat;box-shadow:0 0 0 1px var(--line)}
 .body{flex:1;min-width:0}
 .ans{font-size:17px;font-weight:600;line-height:1.45;margin:4px 0 6px}
 .err{color:var(--warn);font-weight:500}
@@ -224,7 +225,7 @@ body.recording #composer{display:none}
 #recbar .vlbl{font-size:12px;color:var(--mute);white-space:nowrap}
 #recbar .vsend{all:unset;cursor:pointer;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--ok);flex:none;box-shadow:0 6px 18px rgba(60,207,145,.35)}
 #recbar .vsend svg{margin-left:3px}
-body.talking #recbar .vlbl::after{content:' · say "thanks ARIA" to finish'}
+body.talking #recbar .vlbl::after{content:' · say "thanks Host" to finish'}
 @media (max-width:520px){#recbar .vlbl{display:none}}
 /* Reports hub + Saved */
 .rhub h2{margin:0 0 4px}.rhub>p{margin:0 0 14px;color:var(--mute);font-size:14px}
@@ -305,15 +306,91 @@ body.inchat #top .menu{display:none}
 .onb .foc button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .onb .go{width:100%;padding:13px;border-radius:14px;border:0;background:var(--grad);color:#fff;font-weight:600;font-size:15px;cursor:pointer}
 .onb .skip{all:unset;cursor:pointer;color:var(--mute);font-size:13px;margin-top:10px;display:inline-block}
+
+/* ---------- v17 Host: brand, Google-style home, Today view, Create ---------- */
+.hword{display:inline-flex;flex-direction:column;align-items:flex-start;line-height:1;color:#fff}
+.hword .hrow{display:flex;align-items:center;gap:0}
+.hword b{font-weight:800;letter-spacing:.02em;font-size:30px}
+.hword .hicon{width:34px;height:34px;margin:0 -1px 0 -3px}
+.hword small{font-size:8.5px;letter-spacing:.28em;color:var(--mute);margin-top:3px;margin-left:1px}
+.hword.sm b{font-size:24px}.hword.sm .hicon{width:28px;height:28px}
+.hword.xs b{font-size:19px}.hword.xs .hicon{width:22px;height:22px;margin:0 -1px 0 -2px}.hword.xs small{font-size:7px;margin-top:2px}
+.logobtn{all:unset;cursor:pointer;display:flex}
+#top img{display:none}
+@media (min-width:861px){#top .logobtn{display:none}}
+#welcome{align-items:center;justify-content:center;text-align:center;min-height:calc(100% - 20px);padding-top:0}
+.hero{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4vh 10px 10px;max-width:560px;margin:auto}
+.heroicon .hicon{width:104px;height:104px;filter:drop-shadow(0 14px 38px rgba(91,140,255,.45))}
+.hw{font-size:clamp(30px,8vw,44px);font-weight:700;letter-spacing:-.015em;margin:12px 0 0}
+.hw .gr,.hello h1 .gr{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ha{color:var(--mute);font-size:17px;margin:2px 0 26px}
+.bigmic{all:unset;cursor:pointer;position:relative;width:112px;height:112px;border-radius:50%;background:var(--grad);display:grid;place-items:center;color:#fff;box-shadow:0 18px 50px rgba(91,140,255,.45);-webkit-tap-highlight-color:transparent}
+.bigmic svg{width:44px;height:44px;position:relative}
+.bigmic .pulse{position:absolute;inset:-10px;border-radius:50%;border:2px solid rgba(140,130,255,.35);animation:ring 2.6s ease-out infinite}
+@keyframes ring{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+body.recording .bigmic{background:#e5484d;box-shadow:0 18px 50px rgba(229,72,77,.5)}
+.htip{color:var(--mute);font-size:13.5px;margin:22px 0 0}.htip em{font-style:normal;color:#c8cede}
+.hchips{display:none;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:26px}
+.hchips button{all:unset;cursor:pointer;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px}
+@media (min-width:861px){.hchips{display:flex}}
+#welcome .status{margin-top:auto;font-size:12px}
+@media (max-width:860px){#welcome .status{display:none}}
+/* opening animation: ring draws, eyes appear, the smile draws, then the words */
+.heroicon.play .ring{stroke-dasharray:110;stroke-dashoffset:110;animation:draw .9s .1s cubic-bezier(.6,0,.3,1) forwards}
+.heroicon.play .eye{opacity:0;transform-origin:center;transform-box:fill-box;animation:eye .35s .85s ease-out forwards,blink 3.5s 2.4s infinite}
+.heroicon.play .smile{stroke-dasharray:20;stroke-dashoffset:20;animation:draw .6s 1.15s ease-out forwards}
+.heroicon:not(.play) .eye{transform-origin:center;transform-box:fill-box;animation:blink 3.5s 1s infinite}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes eye{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.hero.play .hw,.hero.play .ha,.hero.play .bigmic,.hero.play .htip,.hero.play .hchips{opacity:0;transform:translateY(8px);animation:up .5s ease-out forwards}
+.hero.play .hw{animation-delay:1.55s}.hero.play .ha{animation-delay:1.75s}.hero.play .bigmic{animation-delay:1.95s}.hero.play .htip,.hero.play .hchips{animation-delay:2.15s}
+@keyframes up{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.heroicon.play *,.hero.play *{animation:none!important;opacity:1!important;stroke-dashoffset:0!important;transform:none!important}}
+/* Today view */
+#today{max-width:900px;margin:0 auto;width:100%;padding-top:2vh}
+#today[hidden]{display:none}
+/* tab bar: centre Host icon is home */
+#tabbar .tmic span.orb{background:#151821;border:1px solid #2c3346}
+#tabbar .tmic span.orb .hicon{width:40px;height:40px}
+#tabbar .tmic.on span.orb{background:#1b2133;border-color:#4a5a8c}
+/* Create */
+.cre{display:flex;flex-direction:column;gap:12px}
+.cre textarea{width:100%;min-height:84px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:12px;font:inherit;font-size:15px;resize:vertical;box-sizing:border-box}
+.cre .go{padding:13px;border-radius:14px;border:0;background:var(--grad);color:#fff;font-weight:600;font-size:15px;cursor:pointer}
+
+/* v18: instant badge, save prompt, saved/popular on home, Create conversation */
+.fastb{display:inline-block;font-size:11.5px;color:#9fe3c2;background:rgba(60,207,145,.1);border:1px solid rgba(60,207,145,.25);border-radius:999px;padding:3px 9px;margin-bottom:6px}
+.saveq{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:9px 12px;border-radius:12px;background:rgba(109,139,255,.10);border:1px solid #2c3346;font-size:13.5px}
+.saveq span{flex:1;min-width:180px;color:#c8cede}
+.saveq button{all:unset;cursor:pointer;padding:6px 11px;border-radius:999px;font-size:13px;border:1px solid var(--line)}
+.saveq button[data-saveq=yes]{background:var(--grad);border:0;color:#fff;font-weight:600}
+.hsaved{display:flex;flex-direction:column;gap:7px;margin-top:18px;width:100%;max-width:420px}
+.hsaved .hl{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);text-align:left;margin:2px 2px 0}
+.hsaved button{all:unset;cursor:pointer;padding:10px 13px;border-radius:13px;background:var(--card);border:1px solid var(--line);font-size:14px;text-align:left;display:flex;gap:8px}
+.cflow{display:flex;flex-direction:column;gap:12px}
+.cflow .bub{display:flex;gap:10px;align-items:flex-start}
+.cflow .bub img{width:34px;height:34px;border-radius:10px;flex:none}
+.cflow .bub div{background:var(--card2);border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:10px 13px;font-size:15px}
+.cflow .you{align-self:flex-end;background:#26304a;border-radius:16px 4px 16px 16px;padding:8px 13px;font-size:14px;max-width:85%}
+.cflow .chips{display:flex;flex-wrap:wrap;gap:7px}
+.cflow .chips button{all:unset;cursor:pointer;padding:8px 13px;border-radius:999px;border:1px solid #33405f;background:rgba(109,139,255,.10);font-size:14px}
+.cflow .row{display:flex;gap:8px}.cflow .row input{flex:1;min-width:0;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:11px;font:inherit;font-size:15px}
+.cflow .row button,.cflow .go{all:unset;cursor:pointer;padding:11px 16px;border-radius:12px;background:var(--grad);color:#fff;font-weight:600;text-align:center}
+.cflow .sum{background:var(--card2);border:1px solid #2c3346;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.6}
+.cflow .sum b{color:#cfd8ff}
+.cflow .back{all:unset;cursor:pointer;color:var(--mute);font-size:13px}
 </style>
 </head>
 <body>
 <div class="app">
-  <aside id="side" aria-label="ARIA menu">
-    <div class="sbtop"><img src="../aria/icons/aria-logo.svg" alt="ARIA"><span class="beta">TEST COPY</span><button class="iconbtn close" data-k="closeSide" aria-label="Close menu">✕</button></div>
+  <aside id="side" aria-label="Host menu">
+    <div class="sbtop"><span class="hword sm" aria-label="Host by HosPRO"><span class="hrow"><b>H</b><svg class="hicon" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hgw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#c77dff"/></linearGradient></defs><path class="ring" d="M17.5 47 A20 20 0 1 1 46.5 47" fill="none" stroke="url(#hgw)" stroke-width="5.2" stroke-linecap="round"/><circle class="eye" cx="26" cy="30" r="3" fill="#fff"/><circle class="eye" cx="38" cy="30" r="3" fill="#fff"/><path class="smile" d="M24.5 38 Q32 44.5 39.5 38" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg><b>ST</b></span><small>BY HOSPRO</small></span><span class="beta">TEST COPY</span><button class="iconbtn close" data-k="closeSide" aria-label="Close menu">✕</button></div>
     <button class="newchat" data-k="new"><span>＋</span> New chat</button>
+    <button class="quick" data-k="tabToday"><span>☀️</span> Today</button>
+    <button class="quick" data-k="tabCreate"><span>✨</span> Create</button>
     <button class="quick" data-k="tabReports"><span>📊</span> All reports</button>
-    <button class="quick" data-k="talk"><span>🎙️</span> Talk to ARIA (hands-free)</button>
+    <button class="quick" data-k="talk"><span>🎙️</span> Talk to Host (hands-free)</button>
     <button class="quick" data-k="brief"><span>☀️</span> Brief me</button>
     <button class="quick" data-k="compset"><span>🏨</span> Check my comp set</button>
     <button class="quick" data-ask="What should I change on our rates today? Give me the Guestline action list for the next 14 nights."><span>💷</span> Revenue desk: today's rate moves</button>
@@ -326,14 +403,14 @@ body.inchat #top .menu{display:none}
       <div id="sbAdmin" hidden>
         <div class="sbh">Test copy tools</div>
         <button class="sbi" data-k="availUp"><span class="ic">📥</span><span class="t">Load Guestline availability</span></button>
-        <button class="sbi" data-k="evalRun"><span class="ic">🧪</span><span class="t">Run the ARIA test bank</span></button>
+        <button class="sbi" data-k="evalRun"><span class="ic">🧪</span><span class="t">Run the Host test bank</span></button>
         <button class="sbi" data-k="compShop"><span class="ic">💷</span><span class="t">Fetch rival prices now</span></button>
       </div>
-      <button class="sbi" data-k="memory"><span class="ic">🧠</span><span class="t">What ARIA remembers</span></button>
+      <button class="sbi" data-k="memory"><span class="ic">🧠</span><span class="t">What Host remembers</span></button>
       <button class="sbi" data-k="canva"><span class="ic">🎨</span><span class="t" id="canvaLbl">Connect Canva</span></button>
-      <button class="sbi" data-k="testVoice"><span class="ic">🔈</span><span class="t">Test ARIA's voice</span></button>
-      <button class="sbi" data-k="speakToggle"><span class="ic">🔊</span><span class="t" id="speakLbl">ARIA speaks: off</span></button>
-      <div class="sbh">Recent</div><div id="sbRecent"></div>
+      <button class="sbi" data-k="testVoice"><span class="ic">🔈</span><span class="t">Test Host's voice</span></button>
+      <button class="sbi" data-k="speakToggle"><span class="ic">🔊</span><span class="t" id="speakLbl">Host speaks: off</span></button>
+      <div class="sbh">Recent chats</div><div id="sbRecent"></div>
     </div>
     <div class="sbfoot">
       <div class="row"><span id="who">Not signed in</span><button id="outBtn" data-k="out" hidden>Sign out</button></div>
@@ -343,27 +420,32 @@ body.inchat #top .menu{display:none}
   <div id="scrim" data-k="closeSide"></div>
   <input type="file" id="availFile" accept=".xlsx,.xls" multiple hidden>
   <main>
-    <div id="top"><button class="iconbtn back" data-k="tabHome" aria-label="Back to home">‹</button><button class="iconbtn menu" data-k="openSide" aria-label="Open menu">☰</button><img src="../aria/icons/aria-logo.svg" alt="ARIA"><span class="ttl" id="topTitle"></span><span style="flex:1"></span><button class="rolechip sm" data-k="roleSwitch" id="roleChipTop" hidden>🧭 GM</button><button class="iconbtn" data-k="new" aria-label="New chat">＋</button></div>
+    <div id="top"><button class="iconbtn back" data-k="tabHome" aria-label="Back to home">‹</button><button class="iconbtn menu" data-k="openSide" aria-label="Open menu">☰</button><button class="logobtn" data-k="tabHome" aria-label="Home"><span class="hword xs" aria-label="Host by HosPRO"><span class="hrow"><b>H</b><svg class="hicon" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hgw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#c77dff"/></linearGradient></defs><path class="ring" d="M17.5 47 A20 20 0 1 1 46.5 47" fill="none" stroke="url(#hgw)" stroke-width="5.2" stroke-linecap="round"/><circle class="eye" cx="26" cy="30" r="3" fill="#fff"/><circle class="eye" cx="38" cy="30" r="3" fill="#fff"/><path class="smile" d="M24.5 38 Q32 44.5 39.5 38" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg><b>ST</b></span><small>BY HOSPRO</small></span></button><span class="ttl" id="topTitle"></span><span style="flex:1"></span><button class="rolechip sm" data-k="roleSwitch" id="roleChipTop" hidden>🧭 GM</button><button class="iconbtn" data-k="new" aria-label="New chat">＋</button></div>
     <div id="scroll"><div class="wrap">
       <section id="welcome">
+        <div class="hero">
+          <div class="heroicon" id="heroIcon"><svg class="hicon" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hgh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#c77dff"/></linearGradient></defs><path class="ring" d="M17.5 47 A20 20 0 1 1 46.5 47" fill="none" stroke="url(#hgh)" stroke-width="5.2" stroke-linecap="round"/><circle class="eye" cx="26" cy="30" r="3" fill="#fff"/><circle class="eye" cx="38" cy="30" r="3" fill="#fff"/><path class="smile" d="M24.5 38 Q32 44.5 39.5 38" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg></div>
+          <h1 class="hw">Welcome to <span class="gr">Host</span></h1>
+          <p class="ha" id="greet">Ask me anything</p>
+          <button class="bigmic" data-k="tabMic" aria-label="Tap and ask Host"><span class="pulse"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+          <p class="htip">Tap and ask: <em id="tipQ">"What's our occupancy this Friday?"</em></p>
+          <div class="hsaved" id="hSaved"></div>
+          <div class="hchips"><button data-k="tabToday">☀️ Today</button><button data-k="tabComp">🏨 Comp set</button><button data-k="tabReports">📊 Reports</button><button data-k="tabCreate">✨ Create</button></div>
+        </div>
+        <div id="tiles" hidden></div>
+        <div class="status" id="status"></div>
+      </section>
+      <section id="today" hidden>
         <div class="hello">
-          <div class="hi" id="greet">Good evening</div>
-          <h1>Welcome to <span class="gr">ARIA</span></h1>
-          <p class="sub" id="roleLine">Your hotel's AI general manager · Brandon Hall Hotel &amp; Spa</p>
+          <div class="hi" id="todayHi">Today</div>
+          <h1>Today at <span class="gr">Brandon Hall</span></h1>
+          <p class="sub" id="roleLine">As of last night's close · Brandon Hall Hotel &amp; Spa</p>
         </div>
         <div id="snap" class="snap"></div>
         <div class="sech"><span id="dashTitle">Your dashboard</span><button class="rolechip" data-k="roleSwitch" id="roleChip" hidden>🧭 General Manager ▾</button></div>
         <div id="dash" class="dgrid"></div>
-        <div class="sech"><span>Ask me anything</span></div>
+        <div class="sech"><span>Ask me about today</span></div>
         <div id="sugg" class="sugg"></div>
-        <div class="caps">
-          <button class="cap" data-k="talk"><span class="ci">🎙️</span><span><b>Talk to me</b><small>Hands-free: ask out loud and I answer out loud</small></span><span class="arr">↗</span></button>
-          <button class="cap" data-k="tabReports"><span class="ci">📊</span><span><b>Every report in one tap</b><small>Daily, revenue, F&amp;B, operations, sales</small></span><span class="arr">↗</span></button>
-          <button class="cap" data-ask="Room 124, the shower is leaking, log it to maintenance"><span class="ci">⚡</span><span><b>I act for you</b><small>Log jobs, priority cleans, quotes, enquiries, follow-ups</small></span><span class="arr">↗</span></button>
-          <button class="cap" data-ask="Create a social post for our Christmas Day lunch"><span class="ci">🎨</span><span><b>I create</b><small>Posts, flyers, menus, brochures, newsletters, Canva</small></span><span class="arr">↗</span></button>
-        </div>
-        <div id="tiles" hidden></div>
-        <div class="status" id="status"></div>
       </section>
       <section id="chat" aria-live="polite"></section>
     </div></div>
@@ -376,21 +458,21 @@ body.inchat #top .menu{display:none}
         <button type="button" class="vsend" data-k="sendRec" aria-label="Send voice note"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z"/></svg></button>
       </div>
       <form id="composer" autocomplete="off">
-        <label class="sr" for="q">Ask ARIA</label>
-        <textarea id="q" rows="1" placeholder="Ask ARIA anything…"></textarea>
+        <label class="sr" for="q">Ask Host</label>
+        <textarea id="q" rows="1" placeholder="Ask Host anything…"></textarea>
         <button type="button" class="cbtn" id="mic" aria-label="Speak your question" title="Speak">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
         <button class="cbtn" id="send" aria-label="Send" disabled>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
       </form>
-      <div class="hint">ARIA answers from your hotel's own data and says where each figure comes from.</div>
+      <div class="hint">Host answers from your hotel's own data and says where each figure comes from.</div>
     </div>
-    <nav id="tabbar" aria-label="ARIA">
-      <button data-k="tabHome" id="tbHome" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+    <nav id="tabbar" aria-label="Host">
+      <button data-k="tabToday" id="tbToday"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Today</button>
+      <button data-k="tabComp" id="tbComp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-5h6v5M9 11h.01M15 11h.01"/></svg>Comp set</button>
+      <button data-k="tabHome" id="tbHome" class="tmic on" aria-label="Host home"><span class="orb"><svg class="hicon" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="hgt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#c77dff"/></linearGradient></defs><path class="ring" d="M17.5 47 A20 20 0 1 1 46.5 47" fill="none" stroke="url(#hgt)" stroke-width="5.2" stroke-linecap="round"/><circle class="eye" cx="26" cy="30" r="3" fill="#fff"/><circle class="eye" cx="38" cy="30" r="3" fill="#fff"/><path class="smile" d="M24.5 38 Q32 44.5 39.5 38" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg></span>Host</button>
       <button data-k="tabReports" id="tbReports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Reports</button>
-      <button data-k="tabMic" class="tmic" aria-label="Speak to ARIA"><span class="orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>Speak</button>
-      <button data-k="tabSaved" id="tbSaved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-9.2-8.6C1.4 8.6 3 5 6.5 5c2 0 3.4 1.1 5.5 3 2.1-1.9 3.5-3 5.5-3C21 5 22.6 8.6 21.2 11.4 19 15.6 12 20 12 20z"/></svg>Saved</button>
-      <button data-k="openSide" id="tbMore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</button>
+      <button data-k="tabCreate" id="tbCreate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>Create</button>
     </nav>
   </main>
 </div>
@@ -398,8 +480,8 @@ body.inchat #top .menu{display:none}
 
 <div class="ov" id="onbOv"><div class="dlg onb" id="onb"></div></div>
 <div class="ov" id="signinOv"><form class="dlg" id="signin" autocomplete="on">
-  <img src="../aria/icons/aria-logo.svg" alt="ARIA" style="height:30px;margin-bottom:10px">
-  <h2>Sign in</h2><p>Use your ARIA or HosBUSINESS name and password.</p>
+  <img src="host-icon.svg" alt="Host" style="height:56px;border-radius:16px;margin-bottom:10px">
+  <h2>Sign in</h2><p>Use your Host or HosBUSINESS name and password.</p>
   <label for="u">Name</label><input id="u" autocomplete="username" required>
   <label for="p">Password</label><input id="p" type="password" autocomplete="current-password" required>
   <div class="btnrow"><button class="btn" style="flex:1">Sign in</button></div><div id="signErr" role="alert"></div></form></div>
@@ -418,12 +500,12 @@ body.inchat #top .menu{display:none}
 
 <div class="ov" id="compOv"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="compT">
   <button class="iconbtn x" data-k="closeOv" aria-label="Close">✕</button>
-  <h2 id="compT">🏨 Check my comp set</h2><p>Pick the nights. ARIA lines up rivals' prices against ours and our rooms let, then suggests the rate for each night within Patrik's rules.</p>
+  <h2 id="compT">🏨 Check my comp set</h2><p>Pick one or two nights and Host checks live what Booking.com, Expedia, Hotels.com and each hotel's own site are showing right now. Pick a longer range for the morning price check with Host's suggested rates.</p>
   <div class="chips" id="compChips"></div>
   <div class="dates" style="margin-top:12px"><div><label for="cFrom">First night</label><input type="date" id="cFrom"></div><div><label for="cTo">Last night</label><input type="date" id="cTo"></div></div>
   <div class="btnrow"><button class="btn" data-k="compRun" style="flex:1">Check these dates</button></div>
 </div></div>
-<div id="maint"><img class="m" src="../aria/icons/mascot.png" alt=""><img src="../aria/icons/aria-logo.svg" alt="ARIA" style="height:34px"><h2>Under maintenance</h2><p id="maintMsg">ARIA is under maintenance while we finish setting it up. It will be back shortly.</p><button class="btn ghost" data-k="out" style="margin-top:14px">Sign out</button></div>
+<div id="maint"><img class="m" src="host-icon.svg" alt=""><h2>Under maintenance</h2><p id="maintMsg">Host is under maintenance while we finish setting it up. It will be back shortly.</p><button class="btn ghost" data-k="out" style="margin-top:14px">Sign out</button></div>
 <div class="ov" id="sheetOv"><div class="dlg" role="dialog" aria-modal="true"><button class="iconbtn x" data-k="closeOv" aria-label="Close">✕</button><div id="sheetBody"></div></div></div>
 <div class="ov" id="full"><div class="dlg" role="dialog" aria-modal="true"><button class="iconbtn x" data-k="closeOv" aria-label="Close">✕</button><div id="fullBody"></div></div></div>
 
@@ -461,7 +543,7 @@ async function api(body) {
   const j = await res.json().catch(() => ({}));
   if (res.status === 401) { setToken(null); paintSide(); needSignIn(); throw new Error(j.error || 'Please sign in again.'); }
   if (res.status === 403 && j.maintenance) { showMaint(j.error); throw new Error(j.error); }
-  if (!j.ok) throw new Error(j.error || 'ARIA could not answer just now.');
+  if (!j.ok) throw new Error(j.error || 'Host could not answer just now.');
   return j;
 }
 function needSignIn() { if (!LIVE) return; $('signinOv').style.display = 'flex'; setTimeout(() => $('u').focus(), 50); }
@@ -473,17 +555,17 @@ $('signin').addEventListener('submit', async e => {
     if (j && j.ok && j.token) { setToken(j.token, j.user); $('p').value = ''; $('signinOv').style.display = 'none'; afterSignIn(); }
     else if (j && j.maintenance) { $('signinOv').style.display = 'none'; showMaint(j.error); }
     else $('signErr').textContent = (j && j.error) || 'That login was not accepted.';
-  } catch (err) { $('signErr').textContent = 'Could not reach ARIA. Check the connection and try again.'; }
+  } catch (err) { $('signErr').textContent = 'Could not reach Host. Check the connection and try again.'; }
 });
 async function afterSignIn() {
   paintSide(); greet(); status();
   try { const [p, r] = await Promise.all([api({ action: 'prefs' }), api({ action: 'reports' })]); prefs = { favs: p.favs || [], daily: p.daily || [], reports: r.mine || p.reports || [] }; templates = r.templates || templates; sections = r.sections || []; } catch (e) {}
-  paintSide(); paintTiles(); render();
+  paintSide(); paintTiles(); render(); paintSaved(); loadPopular();
   loadDash((localProfile() || {}).role);
   syncDevice();
 }
-/* HosPRO keeps some screens (rota drafts, suppliers, corporate accounts, stock…) only in this browser. ARIA runs on the same
-   site, so it copies them up for ARIA to read. Only changed items are sent. Nothing in HosPRO is changed. */
+/* HosPRO keeps some screens (rota drafts, suppliers, corporate accounts, stock…) only in this browser. Host runs on the same
+   site, so it copies them up for Host to read. Only changed items are sent. Nothing in HosPRO is changed. */
 const SYNC_KEYS = ['sp_rota', 'sp_rota_pending', 'sp_rota_published', 'sp_fc', 'sp_monthly', 'hs_profiles', 'hs_leave', 'bh_corp_accounts', 'bh_suppliers', 'hosfix_inventory', 'hosfix_comp_tasks', 'hosfix_comp_actions', 'hoshub_docs', 'bh_bev_stock', 'hp_local_events', 'bh_packages'];
 function sig(str) { let h = 5381; for (let i = 0; i < str.length; i += Math.max(1, Math.floor(str.length / 4000))) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return str.length + ':' + h; }
 async function syncDevice() {
@@ -497,8 +579,8 @@ async function syncDevice() {
     const j = await api({ action: 'deviceSync', items, device: dev + ' · ' + (screen.width + '×' + screen.height) });
     (j.saved || []).forEach(k => { done[k] = sigs[k]; });
     localStorage.setItem('aria_sync_sig', JSON.stringify(done));
-    if ((j.saved || []).length) console.info('ARIA copied HosPRO items from this computer:', j.saved.join(', '));
-  } catch (e) { console.warn('ARIA device sync:', e.message); }
+    if ((j.saved || []).length) console.info('Host copied HosPRO items from this computer:', j.saved.join(', '));
+  } catch (e) { console.warn('Host device sync:', e.message); }
 }
 
 /* ---------- sidebar, welcome ---------- */
@@ -507,7 +589,7 @@ function addRecent(q) { try { const r = recent().filter(x => x !== q); r.unshift
 function paintSide() {
   $('sbReports').innerHTML = templates.map(t => '<button class="sbi" data-run="' + esc(t.id) + '"><span class="ic">' + (ICONS[t.id] || '📄') + '</span><span class="t">' + esc(t.name) + '</span></button>').join('');
   $('sbMine').innerHTML = prefs.reports.length ? prefs.reports.map(r => '<button class="sbi" data-run="' + esc(r.id) + '"><span class="ic">✦</span><span class="t">' + esc(r.name) + '</span></button>').join('') : '<div style="font-size:13px;color:var(--mute);padding:4px 9px">Customise any report and save it here.</div>';
-  $('sbRecent').innerHTML = recent().slice(0, 12).map(q => '<button class="sbi" data-ask="' + esc(q) + '"><span class="t">' + esc(q) + '</span></button>').join('') || '<div style="font-size:13px;color:var(--mute);padding:4px 9px">Your questions appear here.</div>';
+  $('sbRecent').innerHTML = chats().slice(0, 15).map(c => '<button class="sbi" data-chat="' + esc(c.id) + '"><span class="ic">💬</span><span class="t">' + esc(c.title) + '</span></button>').join('') || '<div style="font-size:13px;color:var(--mute);padding:4px 9px">Your questions appear here.</div>';
   const u = me(); const signed = LIVE && getToken();
   $('who').textContent = signed ? (u.name || 'Signed in') + (u.role ? ' · ' + u.role : '') : (LIVE ? 'Not signed in' : 'Preview');
   $('outBtn').hidden = !signed;
@@ -517,7 +599,7 @@ function paintTiles() {
   const mine = prefs.reports.map(r => ({ id: r.id, name: r.name, blurb: (r.sections || []).length + ' sections' + ((r.questions || []).length ? ' · ' + r.questions.length + ' questions' : ''), mine: true }));
   $('tiles').innerHTML = templates.concat(mine).map(t => '<div class="tile"><div class="tr"><span class="em">' + (t.mine ? '✦' : (ICONS[t.id] || '📄')) + '</span>' + (LIVE ? '<button class="edit" data-edit="' + esc(t.id) + '">Customise</button>' : '') + '</div><button data-run="' + esc(t.id) + '" style="all:unset;cursor:pointer;display:flex;flex-direction:column;gap:3px"><b>' + esc(t.name) + '</b><span>' + esc(t.blurb || '') + '</span></button></div>').join('');
 }
-function greet() { const h = new Date().getHours(), n = (me().name || '').split(' ')[0]; $('greet').textContent = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (n && LIVE && getToken() ? ', ' + n : ''); }
+function greet() { const h = new Date().getHours(), n = (me().name || '').split(' ')[0]; const g = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (n && LIVE && getToken() ? ', ' + n : ''); $('greet').textContent = 'Ask me anything'; if ($('todayHi')) $('todayHi').textContent = g; }
 function status() {
   const el = $('status');
   if (LIVE) el.innerHTML = getToken() ? '<span class="dot"></span> Connected · Guestline (03:45 close, bookings every 2 hours), HosHOUSE, HosFIX, HosTIME, HosDESK' : '<span class="dot off"></span> Sign in to connect';
@@ -532,25 +614,26 @@ function convCtx() { return thread.filter(x => x.status === 'done' && x.ctx).sli
 async function ask(q, opts) {
   q = String(q || '').trim(); if (!q || busy) return;
   if (LIVE && !getToken()) { needSignIn(); return; }
-  closeSide(); addRecent(q); paintSide();
+  closeSide(); closeOv(); addRecent(q);
+  if (!thread.length || (opts && opts.fresh)) { freshChat(); }
   const r = { id: 'm' + Date.now().toString(36), q, status: 'thinking' }; thread.push(r); render(true);
   busy = true; setBusy();
   try {
     const out = LIVE ? await askStream(q, r) : await askPreview(q);
     Object.assign(r, out, { status: 'done' });
-  } catch (e) { Object.assign(r, { status: 'error', error: e && e.message || 'ARIA could not answer just now.' }); }
-  busy = false; setBusy(); render(true);
+  } catch (e) { Object.assign(r, { status: 'error', error: e && e.message || 'Host could not answer just now.' }); }
+  busy = false; setBusy(); render(true); saveChat(); paintSide();
   if (r.status === 'done' && (speakOn() || (opts && opts.voice) || talkMode)) speakOut(r.answer);
   else if (r.status === 'error' && talkMode) speakOut('Sorry, I could not answer that just now. Try asking another way.');
 }
-/* streamed answer: progress steps arrive as ARIA works, then the final answer */
+/* streamed answer: progress steps arrive as Host works, then the final answer */
 async function askStream(q, r) {
   const res = await fetch(ASK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + getToken() }, body: JSON.stringify({ question: q, history: history(), ctx: convCtx(), stream: true }) });
   if (!/ndjson/.test(res.headers.get('content-type') || '') || !res.body) {
     const j = await res.json().catch(() => ({}));
     if (res.status === 401) { setToken(null); paintSide(); needSignIn(); }
     if (res.status === 403 && j.maintenance) showMaint(j.error);
-    if (!j.ok) throw new Error(j.error || 'ARIA could not answer just now.'); return j;
+    if (!j.ok) throw new Error(j.error || 'Host could not answer just now.'); return j;
   }
   const rd = res.body.getReader(), dec = new TextDecoder(); let buf = '', fin = null;
   r.steps = [];
@@ -564,8 +647,8 @@ async function askStream(q, r) {
       if (o.final) fin = o.final;
     }
   }
-  if (!fin) throw new Error('The connection dropped before ARIA finished. Please try again.');
-  if (!fin.ok) { if (fin.code === 401) { setToken(null); needSignIn(); } throw new Error(fin.error || 'ARIA could not answer just now.'); }
+  if (!fin) throw new Error('The connection dropped before Host finished. Please try again.');
+  if (!fin.ok) { if (fin.code === 401) { setToken(null); needSignIn(); } throw new Error(fin.error || 'Host could not answer just now.'); }
   return fin;
 }
 function thinkingHtml(r) {
@@ -609,7 +692,7 @@ function setBusy() { $('send').disabled = busy || !$('q').value.trim(); $('mic')
 const bq = q => String(q || '');
 const isFav = q => prefs.favs.some(f => f.q === bq(q)), isDaily = q => prefs.daily.some(f => f.q === bq(q));
 function render(scroll) {
-  $('welcome').style.display = thread.length ? 'none' : 'flex'; document.body.classList.toggle('inchat', !!thread.length); if ($('topTitle')) $('topTitle').textContent = thread.length ? 'Chat' : '';
+  if (thread.length) view = 'chat'; else if (view === 'chat') view = 'home'; showView(view);
   $('chat').innerHTML = thread.map(r => {
     const user = '<div class="msg user"><div class="bubble">' + esc(r.q) + '</div></div>';
     let b;
@@ -619,6 +702,7 @@ function render(scroll) {
     else {
       const dailyKey = r.isReport ? 'report:' + r.reportId : r.q;
       b = (r.report ? '<div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#b9c3ff">' + esc(r.title || 'Report') + ' · ' + new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + '</div>' : '') +
+        (r.fast || r.cached ? '<div class="fastb">⚡ ' + (r.fast ? 'Instant · straight from your figures' : 'Instant · answered earlier today') + (r.ms != null ? ' · ' + (r.ms < 1000 ? r.ms + ' ms' : (r.ms / 1000).toFixed(1) + ' s') : '') + '</div>' : '') +
         '<div class="ans">' + esc(r.answer) + '</div>' +
         (r.points && r.points.length ? '<ul class="pts">' + r.points.map(p => '<li><span class="l">' + esc(p.label) + '</span><span class="v">' + esc(p.value) + (p.note ? '<span class="n">' + esc(p.note) + '</span>' : '') + '</span></li>').join('') + '</ul>' : '') +
         (r.clarify && r.options && r.options.length ? '<div class="opts">' + r.options.map(o => '<button data-opt="' + esc(o) + '" data-id="' + r.id + '">' + esc(o) + '</button>').join('') + '</div>' : '') +
@@ -626,6 +710,7 @@ function render(scroll) {
         (r.basis ? '<div class="basis">' + esc(r.basis) + '</div>' : '') +
         (r.links && r.links.length ? '<ul class="links">' + r.links.slice(0, 8).map(l => '<li><a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.title || l.url) + '</a></li>').join('') + '</ul>' : '') +
         (r.next && r.next.length && !r.clarify ? '<div class="nexts">' + r.next.map(n => '<button data-ask="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>' : '') +
+        (LIVE && getToken() && !r.isReport && !r.clarify && !isFav(r.q) && !r.saveNo ? '<div class="saveq"><span>Save this question so it\'s one tap next time?</span><button data-saveq="yes" data-id="' + r.id + '">☆ Save</button><button data-saveq="no" data-id="' + r.id + '">No thanks</button></div>' : '') +
         (r.clarify ? '' : '<div class="acts">' +
           (LIVE && getToken() && !r.isReport ? '<button data-act="up" data-id="' + r.id + '" class="' + (r.vote === 'up' ? 'voted' : '') + '" title="Right answer">👍</button><button data-act="down" data-id="' + r.id + '" class="' + (r.vote === 'down' ? 'voted' : '') + '" title="Wrong or unhelpful">👎</button>' : '') +
           '<button data-act="copy" data-id="' + r.id + '">⧉ Copy</button>' +
@@ -705,7 +790,7 @@ function dailyLabel(q) { if (/^report:/.test(q)) { const id = q.slice(7), t = te
 function openSheet(kind, msg) {
   const li = (arr, k) => arr.length ? '<ul class="list">' + arr.map(f => '<li><button class="q" data-sheetask="' + esc(f.q) + '">' + esc(dailyLabel(f.q)) + '</button><button class="rm" data-rm="' + k + '" data-q="' + esc(f.q) + '" aria-label="Remove">✕</button></li>').join('') + '</ul>' : '<p>Nothing yet.</p>';
   $('sheetBody').innerHTML = kind === 'favs' ? '<h2>Favourites</h2><p>Starred questions. Tap one to ask it again with today\'s figures.</p>' + li(prefs.favs, 'fav')
-    : '<h2>My Daily Update</h2><p>ARIA answers these every morning at 07:30. Add any answer or report with “+ Daily Update”.</p><div class="btnrow" style="margin:0 0 12px"><button class="btn" data-k="dailyOpen">Open today\'s update</button><button class="btn ghost" data-k="dailyRun">Run it now</button></div>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + li(prefs.daily, 'daily');
+    : '<h2>My Daily Update</h2><p>Host answers these every morning at 07:30. Add any answer or report with “+ Daily Update”.</p><div class="btnrow" style="margin:0 0 12px"><button class="btn" data-k="dailyOpen">Open today\'s update</button><button class="btn ghost" data-k="dailyRun">Run it now</button></div>' + (msg ? '<p>' + esc(msg) + '</p>' : '') + li(prefs.daily, 'daily');
   $('sheetOv').style.display = 'flex';
 }
 async function dailyAction(kind) {
@@ -759,7 +844,7 @@ async function toggleMic() {
   if (!getToken()) return needSignIn();
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-  catch (e) { alert('ARIA needs permission to use the microphone. Allow it in your browser or phone settings and try again.'); return; }
+  catch (e) { alert('Host needs permission to use the microphone. Allow it in your browser or phone settings and try again.'); return; }
   const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg'].find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
   rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined); recChunks = []; recCancel = false;
   rec.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
@@ -772,12 +857,12 @@ async function toggleMic() {
       try { send = await toWav(blob); sendType = 'audio/wav'; } catch (e) { /* fall back to the original recording */ }
       const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(send); });
       const j = await api({ action: 'transcribe', audio: b64, mime: sendType });
-      $('q').placeholder = 'Ask ARIA anything…';
+      $('q').placeholder = 'Ask Host anything…';
       if (j.text && talkMode && END_WORDS.test(j.text.trim())) { endTalk(true); return; }
       if (j.text) { $('q').value = j.text; autosize(); setBusy(); ask(j.text, { voice: true }); $('q').value = ''; autosize(); }
       else if (talkMode) { talkMisses++; if (talkMisses >= 2) endTalk(false); else setTimeout(() => { if (talkMode) toggleMic(); }, 300); }
-      else alert('ARIA did not catch that. Try again a little closer to the microphone.');
-    } catch (e) { $('q').placeholder = 'Ask ARIA anything…'; alert(e.message); }
+      else alert('Host did not catch that. Try again a little closer to the microphone.');
+    } catch (e) { $('q').placeholder = 'Ask Host anything…'; alert(e.message); }
   };
   if (talkMode) watchSilence(stream);
   vnMeter(stream); $('vlbl').textContent = talkMode ? 'Hands-free: I send when you pause' : 'Tap ➤ to send';
@@ -802,6 +887,101 @@ function vnMeter(stream) {
 function vnStop() { cancelAnimationFrame(vnRaf); try { vnCtx && vnCtx.close(); } catch (e) {} vnCtx = null; }
 
 
+
+
+/* ---------- v18: save-this-question, saved + popular on home, Create conversation ---------- */
+let popularQs = [];
+function paintSaved() {
+  const el = $('hSaved'); if (!el) return;
+  const mine = (prefs.favs || []).slice(0, 4).map(f => f.q).filter(q => !/^report:|^@/.test(q));
+  const pop = popularQs.filter(p => mine.indexOf(p.q) === -1).slice(0, mine.length ? 2 : 4);
+  el.innerHTML = (mine.length ? '<div class="hl">Your questions</div>' + mine.map(q => '<button data-ask="' + esc(q) + '">★ ' + esc(q) + '</button>').join('') : '') +
+    (pop.length ? '<div class="hl">Asked most at Brandon Hall</div>' + pop.map(p => '<button data-ask="' + esc(p.q) + '">' + (p.fast ? '⚡ ' : '💬 ') + esc(p.q) + '</button>').join('') : '');
+}
+async function loadPopular() { if (!LIVE || !getToken()) return; try { const j = await api({ action: 'popular' }); popularQs = j.popular || []; paintSaved(); } catch (e) {} }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-saveq]'); if (!b) return; e.stopPropagation();
+  const r = thread.find(x => x.id === b.dataset.id); if (!r) return;
+  if (b.dataset.saveq === 'yes') togglePref('fav', r.q).then(() => { saveChat(); paintSaved(); }); else { r.saveNo = true; render(); saveChat(); }
+}, true);
+
+/* Create: Host asks a few quick questions, then makes it */
+const CK = { social: ['Social post', 'social_post', 'square post for Instagram and Facebook'], story: ['Story', 'story', 'portrait story for Instagram and Facebook'], facebook: ['Facebook image', 'social_post', 'Facebook post image'], flyer: ['Flyer', 'flyer', 'A5 flyer'], poster: ['Poster', 'poster', 'A4 poster'], brochure: ['Brochure', 'brochure', 'A4 brochure'], wedding: ['Wedding pack', 'brochure', 'wedding brochure'], menu: ['Menu', 'menu', 'A4 menu'], newsletter: ['Newsletter', 'newsletter', 'email newsletter for Mailchimp'], canva: ['Canva design', 'canva', 'Canva design'] };
+const CQ = [
+  { k: 'what', q: kind => kind === 'wedding' ? 'Lovely. Is this for a particular season, package or open day?' : kind === 'menu' ? 'Which menu is it? I can read the current one and update it.' : 'What is it for? Tell me the event, offer or occasion.', chips: kind => kind === 'wedding' ? ['2027 weddings', 'Winter weddings', 'Wedding open day', 'Intimate weddings'] : kind === 'menu' ? ['Christmas Day lunch', 'Festive party menu', 'Sunday lunch', 'Afternoon tea'] : ['Christmas Day lunch', "New Year's Eve party", 'Festive drinks in the bar', 'Afternoon tea', 'Spa day', 'Meeting packages'] },
+  { k: 'who', q: () => 'Who are we talking to?', chips: () => ['Couples', 'Families', 'Corporate and meetings', 'Locals', 'Wedding couples', 'Everyone'] },
+  { k: 'details', q: () => 'Any details to include? Dates, times, price, what is included. Say "none" and I\'ll keep it general, I won\'t invent prices.', chips: () => ['None, keep it general'] },
+  { k: 'look', q: () => 'How should it look?', chips: () => ['Brandon Hall classic (navy and gold)', 'Light and elegant (cream)', 'Festive (deep green, red and gold)', 'You choose'] },
+  { k: 'photo', q: () => 'Which photos?', chips: kind => kind === 'wedding' ? ['Our wedding photos', 'You choose'] : ['Food and dining', 'Bar and drinks', 'The hotel and grounds', 'Rooms', 'Spa', 'Weddings', 'You choose'] }
+];
+let cflow = null;
+function startCreate(kind) { cflow = { kind, step: 0, a: {} }; paintCreate(); }
+function cBub(t) { return '<div class="bub"><img src="host-icon.svg" alt=""><div>' + esc(t) + '</div></div>'; }
+function paintCreate() {
+  const c = cflow, K = CK[c.kind]; let h = '<div class="rhub cflow"><h2>Create · ' + esc(K[0]) + '</h2>' + cBub('Let\'s make a ' + K[2] + '. A few quick questions and I\'ll put it together in the Brandon Hall style.');
+  CQ.slice(0, c.step).forEach(Q => { h += cBub(Q.q(c.kind)) + '<div class="you">' + esc(c.a[Q.k]) + '</div>'; });
+  if (c.step < CQ.length) {
+    const Q = CQ[c.step]; h += cBub(Q.q(c.kind)) + '<div class="chips">' + Q.chips(c.kind).map(x => '<button data-cans="' + esc(x) + '">' + esc(x) + '</button>').join('') + '</div>' +
+      '<div class="row"><input id="cIn" placeholder="Or type your answer…" autocomplete="off"><button data-k="cNext">Next</button></div>';
+    if (speakOn() && c.spoke !== c.step) { c.spoke = c.step; speakOut(Q.q(c.kind)); }
+  } else {
+    h += cBub('Here\'s what I\'ll make:') + '<div class="sum"><b>' + esc(K[0]) + '</b> for ' + esc(c.a.what) + '<br>For: ' + esc(c.a.who) + '<br>Details: ' + esc(c.a.details) + '<br>Look: ' + esc(c.a.look) + '<br>Photos: ' + esc(c.a.photo) + '</div><button class="go" data-k="cMake">✨ Make it</button>';
+  }
+  h += (c.step ? '<button class="back" data-k="cBack">‹ Back a step</button>' : '') + '</div>';
+  $('sheetBody').innerHTML = h; $('sheetOv').style.display = 'flex';
+  const i = $('cIn'); if (i) { i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); cAnswer(i.value); } }); }
+  const d = $('sheetBody').closest('.dlg'); if (d) d.scrollTop = d.scrollHeight;
+}
+function cAnswer(v) { v = String(v || '').trim(); if (!v || !cflow) return; cflow.a[CQ[cflow.step].k] = v; cflow.step++; paintCreate(); }
+function cPrompt() {
+  const c = cflow, K = CK[c.kind], a = c.a;
+  const style = /festive/i.test(a.look) ? 'festive' : /light|cream/i.test(a.look) ? 'light' : /classic|navy/i.test(a.look) ? 'classic' : 'whichever suits';
+  const det = /^none/i.test(a.details) ? 'No prices, dates or times: keep it general and do not invent any.' : 'Details to include exactly as given: ' + a.details + '.';
+  if (K[1] === 'canva') return 'Create a Canva design for ' + a.what + ', aimed at ' + a.who + '. ' + det + ' Look: ' + a.look + '. Photos: ' + a.photo + '.';
+  return 'Create a ' + K[2] + ' (kind ' + K[1] + ') for ' + a.what + ', aimed at ' + a.who + '. ' + det + ' Style: ' + style + '. Photos: ' + (/our wedding/i.test(a.photo) ? 'the Weddings category' : a.photo) + ' from the brand kit. Use the Brandon Hall brand kit, warm British English, and a clear call to action.' + (c.kind === 'wedding' ? ' Make it three to five pages with our wedding photos.' : '');
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-cans]'); if (a) { e.stopPropagation(); cAnswer(a.dataset.cans); return; }
+  const t = e.target.closest('[data-ckind]'); if (t) { e.stopPropagation(); startCreate(t.dataset.ckind); return; }
+}, true);
+/* ---------- v17: views (home / today / chat), one chat per topic, saved chats, Create ---------- */
+let view = 'home', chatId = null;
+const CHATS_KEY = 'host_chats';
+function chats() { try { return JSON.parse(localStorage.getItem(CHATS_KEY) || '[]'); } catch (e) { return []; } }
+function saveChat() {
+  const t = thread.filter(r => r.status === 'done' || r.status === 'error'); if (!t.length) return;
+  if (!chatId) chatId = 'c' + Date.now().toString(36);
+  const slim = t.map(r => ({ id: r.id, q: r.q, status: r.status, answer: r.answer, views: r.views, links: r.links, html: r.html, error: r.error, sources: r.sources, ctx: r.ctx }));
+  let list = chats().filter(c => c.id !== chatId); list.unshift({ id: chatId, title: t[0].q, at: Date.now(), thread: slim });
+  for (let n = 20; n > 0; n -= 5) { try { localStorage.setItem(CHATS_KEY, JSON.stringify(list.slice(0, n))); break; } catch (e) { list = list.map(c => Object.assign({}, c, { thread: c.thread.map(r => Object.assign({}, r, { views: undefined, html: undefined })) })); } }
+}
+function freshChat() { saveChat(); thread = []; chatId = null; }
+function openChat(id) { const c = chats().find(x => x.id === id); if (!c) return; saveChat(); thread = c.thread; chatId = c.id; view = 'chat'; closeSide(); closeOv(); render(); $('scroll').scrollTop = 0; }
+function showView(v) {
+  view = v; $('welcome').style.display = v === 'home' && !thread.length ? 'flex' : 'none'; $('today').hidden = v !== 'today' || !!thread.length;
+  ['tbToday', 'tbComp', 'tbHome', 'tbReports', 'tbCreate'].forEach(x => { const b = $(x); if (b) b.classList.toggle('on', (v === 'today' && x === 'tbToday') || (v === 'home' && x === 'tbHome')); });
+  document.body.classList.toggle('inchat', v !== 'home' || !!thread.length);
+  if ($('topTitle')) $('topTitle').textContent = thread.length ? 'Chat' : v === 'today' ? 'Today' : '';
+}
+function goHome(animate) { closeOv(); closeSide(); freshChat(); render(); showView('home'); paintSaved(); $('scroll').scrollTop = 0; if (animate) playIntro(); }
+function goToday() { closeOv(); closeSide(); freshChat(); render(); showView('today'); $('scroll').scrollTop = 0; loadDash(); }
+function playIntro() { const h = $('heroIcon'), r = document.querySelector('.hero'); if (!h) return; h.classList.remove('play'); r.classList.remove('play'); void h.offsetWidth; h.classList.add('play'); r.classList.add('play'); }
+const TIPS = ["What's our occupancy this Friday?", "What's my ADR for this week?", "How did F&B do last night?", "What's TRevPAR month to date?", "How's next month looking?", "Check my comp set for the weekend", "What are our rates on 15 December?", "How many groups have we got in?", "Which maintenance jobs are urgent?"];
+setInterval(() => { const t = $('tipQ'); if (t && view === 'home' && !thread.length) t.textContent = '"' + TIPS[Math.floor(Date.now() / 4000) % TIPS.length] + '"'; }, 4000);
+const CREATE = [['📱', 'Social post', 'Instagram or Facebook', 'social'], ['📲', 'Story', 'Portrait, for stories', 'story'], ['🖼️', 'Facebook image', 'For a Facebook post', 'facebook'], ['📰', 'Flyer', 'A5, print-ready', 'flyer'], ['🪧', 'Poster', 'A4, print-ready', 'poster'], ['📘', 'Brochure', 'Multi-page, our photos', 'brochure'], ['💍', 'Wedding pack', 'Our wedding photos', 'wedding'], ['🍽️', 'Menu', 'Restaurant, festive, events', 'menu'], ['✉️', 'Newsletter', 'Email to our list', 'newsletter'], ['🎨', 'Canva design', 'Opens in Canva to edit', 'canva']];
+function openCreate(pre) {
+  if (LIVE && !getToken()) return needSignIn();
+  closeSide();
+  $('sheetBody').innerHTML = '<div class="rhub cre"><h2>Create</h2><p>Tell Host what to make, or pick a type and Host will ask you a few questions first. Everything uses Brandon Hall\'s brand, photos and real prices, ready to share or download.</p>' +
+    '<textarea id="creQ" placeholder="e.g. Create an Instagram post for our Christmas Day lunch, £79 per person"></textarea><button class="go" data-k="creGo">✨ Create it</button>' +
+    '<div class="rgrp">Or pick one and I\'ll ask a few questions</div><div class="rgrid">' + CREATE.map(c => '<div class="rcard" data-ckind="' + esc(c[3]) + '" role="button"><span class="ri">' + c[0] + '</span><b>' + esc(c[1]) + '</b><small>' + esc(c[2]) + '</small></div>').join('') + '</div></div>';
+  $('sheetOv').style.display = 'flex'; ['tbToday', 'tbComp', 'tbHome', 'tbReports', 'tbCreate'].forEach(x => { const b = $(x); if (b) b.classList.toggle('on', x === 'tbCreate'); });
+  if (pre) { $('creQ').value = pre; }
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-cre]'); if (c) { const t = $('creQ'); t.value = c.dataset.cre; t.focus(); t.setSelectionRange(t.value.length, t.value.length); return; }
+  const o = e.target.closest('[data-chat]'); if (o) { e.stopPropagation(); openChat(o.dataset.chat); return; }
+}, true);
 /* ---------- v16: home dashboard, roles, onboarding ---------- */
 const ROLE_LIST = [['gm', 'General Manager', '🧭', 'The whole hotel'], ['revenue', 'Revenue', '💷', 'Pickup, rates, rivals'], ['front_office', 'Front Office', '🛎️', 'Arrivals, availability'], ['housekeeping', 'Housekeeping', '🛏️', 'Rooms to clean, issues'], ['fb', 'Food & Beverage', '🍽️', 'Sales, covers, menu'], ['sales', 'Sales & Events', '🤝', 'Pipeline, quotes, events'], ['maintenance', 'Maintenance', '🔧', 'Jobs, compliance']];
 const FOCUS = { gm: ['Trading', 'Occupancy', 'Guest issues', 'Costs', 'Team', 'Events'], revenue: ['Pickup', 'Rates', 'Comp set', 'Groups', 'Forecast', 'Channels'], front_office: ['Arrivals', 'Availability', 'Upsell', 'Rota', 'Guest requests'], housekeeping: ['Rooms to clean', 'Priorities', 'Out of order', 'Rota', 'Linen'], fb: ['Last night', 'Covers', 'Breakfasts', 'Menu', 'Discounts', 'Events'], sales: ['Pipeline', 'Follow-ups', 'Weddings', 'Meetings', 'Marketing'], maintenance: ['Open jobs', 'Urgent', 'Compliance', 'Fire safety', 'Costs'] };
@@ -810,7 +990,7 @@ function roleName(r) { const x = ROLE_LIST.find(z => z[0] === r); return x ? x[2
 function localProfile() { try { return JSON.parse(localStorage.getItem('aria_profile') || 'null'); } catch (e) { return null; } }
 function setLocalProfile(p) { try { localStorage.setItem('aria_profile', JSON.stringify(p)); } catch (e) {} }
 const SAMPLE_DASH = { roleName: 'General Manager', role: 'gm', canSwitch: true, snapshot: { forDate: '2026-11-28', lastNight: { revenue: 14250, sameDayLastWeek: 12900, show: [{ label: 'Revenue', value: '£14,250' }, { label: 'Occupancy', value: '80.7%' }, { label: 'ADR', value: '£84.78' }, { label: 'F&B', value: '£4,100' }] }, monthToDate: { show: [{ label: 'Revenue', value: '£389,000' }, { label: 'Occupancy', value: '71.2%' }, { label: 'ADR', value: '£82.10' }, { label: 'RevPAR', value: '£58.45' }] }, monthEnd: { forecast: 421000, actual: 389000 }, onBooks: { show: [{ label: 'Rooms', value: '512' }, { label: 'Occupancy', value: '64.2%' }, { label: 'Revenue', value: '£45,261' }, { label: 'ADR', value: '£88.40' }] } },
-  widgets: [{ id: 'books7', title: 'Next 7 nights', icon: '📅', ask: 'Show me the next 7 nights on the books.', items: [{ label: 'Rooms', value: '512' }, { label: 'Occ', value: '64%' }] }, { id: 'fbLast', title: 'F&B last night', icon: '🍽️', ask: 'What were our food and drink sales last night?', items: [{ label: 'F&B', value: '£4,100', sub: '+8% on a usual Saturday' }] }, { id: 'pickup', title: 'Pickup since yesterday', icon: '📈', ask: 'What did we pick up today?', items: [{ label: 'Rooms', value: '+23' }, { label: 'Next 30 days', value: '+19' }] }, { id: 'maint', title: 'Maintenance', icon: '🔧', ask: 'Which maintenance jobs are open, urgent ones first?', items: [{ label: 'Open', value: '14' }, { label: 'Urgent', value: '2' }] }, { id: 'pipeline', title: 'Sales, next 30 days', icon: '🤝', ask: 'Show me the sales pipeline.', items: [{ label: 'Enquiries', value: '9' }, { label: 'Value', value: '£48,200' }] }, { id: 'rotaToday', title: 'On duty today', icon: '👥', ask: 'Who is working today?', items: [{ label: 'On duty', value: '31' }] }, { id: 'rates', title: 'Rates, next 14 nights', icon: '💷', ask: 'What should I change on our rates today?', items: [{ label: 'ARIA suggests', value: '6 changes' }] }, { id: 'events', title: 'Local events', icon: '🎟️', ask: "What's on locally?", items: [{ label: 'Events', value: '7' }, { label: 'Big ones', value: 'Sat match' }] }],
+  widgets: [{ id: 'books7', title: 'Next 7 nights', icon: '📅', ask: 'Show me the next 7 nights on the books.', items: [{ label: 'Rooms', value: '512' }, { label: 'Occ', value: '64%' }] }, { id: 'fbLast', title: 'F&B last night', icon: '🍽️', ask: 'What were our food and drink sales last night?', items: [{ label: 'F&B', value: '£4,100', sub: '+8% on a usual Saturday' }] }, { id: 'pickup', title: 'Pickup since yesterday', icon: '📈', ask: 'What did we pick up today?', items: [{ label: 'Rooms', value: '+23' }, { label: 'Next 30 days', value: '+19' }] }, { id: 'maint', title: 'Maintenance', icon: '🔧', ask: 'Which maintenance jobs are open, urgent ones first?', items: [{ label: 'Open', value: '14' }, { label: 'Urgent', value: '2' }] }, { id: 'pipeline', title: 'Sales, next 30 days', icon: '🤝', ask: 'Show me the sales pipeline.', items: [{ label: 'Enquiries', value: '9' }, { label: 'Value', value: '£48,200' }] }, { id: 'rotaToday', title: 'On duty today', icon: '👥', ask: 'Who is working today?', items: [{ label: 'On duty', value: '31' }] }, { id: 'rates', title: 'Rates, next 14 nights', icon: '💷', ask: 'What should I change on our rates today?', items: [{ label: 'Host suggests', value: '6 changes' }] }, { id: 'events', title: 'Local events', icon: '🎟️', ask: "What's on locally?", items: [{ label: 'Events', value: '7' }, { label: 'Big ones', value: 'Sat match' }] }],
   suggestions: ['Brief me for today', 'What should I worry about this week?', 'How did we do yesterday against the usual?', 'Give me a TRevPAR summary for last week with insights'] };
 function dayLbl(d) { if (!d) return ''; const t = new Date(d + 'T12:00:00Z'); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][t.getUTCDay()] + ' ' + t.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][t.getUTCMonth()]; }
 function m4(arr) { return '<div class="row4">' + (arr || []).slice(0, 4).map(x => '<div class="m"><b>' + esc(x.value) + '</b><span>' + esc(x.label) + '</span></div>').join('') + '</div>'; }
@@ -841,7 +1021,7 @@ function paintDash(d) {
   const r = d.role || viewRole || 'gm', can = d.canSwitch || !LIVE;
   $('dashTitle').textContent = 'Your dashboard';
   $('roleChip').hidden = !can; $('roleChipTop').hidden = !can; $('roleChip').textContent = roleName(r) + ' ▾'; $('roleChipTop').textContent = roleName(r).split(' ')[0] + ' ' + ({ gm: 'GM', revenue: 'Revenue', front_office: 'Front desk', housekeeping: 'Housekeeping', fb: 'F&B', sales: 'Sales', maintenance: 'Maintenance' }[r] || 'GM');
-  $('roleLine').textContent = (can ? 'Viewing as ' + (d.roleName || 'General Manager') + ' · ' : '') + 'Brandon Hall Hotel & Spa';
+  $('roleLine').textContent = 'As of last night\'s close · ' + (can ? 'Viewing as ' + (d.roleName || 'General Manager') : 'Brandon Hall Hotel & Spa');
 }
 async function loadDash(role, refresh) {
   viewRole = role || viewRole;
@@ -856,7 +1036,7 @@ let onbStep = 0, onbRole = 'gm', onbFocus = [];
 function openOnboarding(step) {
   onbStep = step || 0; const dots = n => '<div class="dots">' + [0, 1, 2].map(i => '<i class="' + (i === n ? 'on' : '') + '"></i>').join('') + '</div>';
   let h;
-  if (onbStep === 0) h = '<img class="mas" src="../aria/icons/mascot.png" alt="">' + dots(0) + '<h2>Meet ARIA</h2><p>Your hotel\'s AI general manager. I can see everything in HosPRO and Guestline: trading, rooms, F&amp;B, the rota, maintenance and sales. Ask me anything, out loud or typed, and I can act for you.</p><button class="go" data-onb="next">Get started</button>';
+  if (onbStep === 0) h = '<img class="mas" src="host-icon.svg" alt="" style="border-radius:22px">' + dots(0) + '<h2>Meet Host</h2><p>Your hotel\'s AI general manager, by HosPRO. I can see everything in HosPRO and Guestline: trading, rooms, F&amp;B, the rota, maintenance and sales. Ask me anything, out loud or typed, and I can act for you.</p><button class="go" data-onb="next">Get started</button>';
   else if (onbStep === 1) h = dots(1) + '<h2>What\'s your role?</h2><p>I\'ll build your dashboard around it. You can change it any time.</p><div class="roles">' + ROLE_LIST.map(r => '<button data-onbrole="' + r[0] + '" class="' + (r[0] === onbRole ? 'on' : '') + '"><b>' + r[2] + ' ' + esc(r[1]) + '</b><small>' + esc(r[3]) + '</small></button>').join('') + '</div><button class="go" data-onb="next">Continue</button>';
   else h = dots(2) + '<h2>What matters most?</h2><p>Pick a few and I\'ll put them first.</p><div class="foc">' + (FOCUS[onbRole] || []).map(f => '<button data-onbfoc="' + esc(f) + '" class="' + (onbFocus.includes(f) ? 'on' : '') + '">' + esc(f) + '</button>').join('') + '</div><button class="go" data-onb="done">Build my dashboard</button>';
   $('onb').innerHTML = h + (onbStep < 2 ? '<div><button class="skip" data-onb="skip">Skip for now</button></div>' : '');
@@ -864,9 +1044,9 @@ function openOnboarding(step) {
 }
 async function finishOnboarding() {
   const p = { role: onbRole, focus: onbFocus, name: (me().name || '') };
-  setLocalProfile(p); profile = p; $('onbOv').style.display = 'none';
+  setLocalProfile(p); profile = p; $('onbOv').style.display = 'none'; viewRole = onbRole;
   if (LIVE && getToken()) { try { await api({ action: 'profile', save: p }); } catch (e) {} }
-  loadDash(onbRole, true);
+  goToday();
 }
 function openRoleSwitch() {
   $('sheetBody').innerHTML = '<div class="rhub"><h2>View as</h2><p>See the dashboard each head of department gets. Your own view stays ' + esc(roleName((profile && profile.role) || 'gm')) + '.</p><div class="rgrid">' + ROLE_LIST.map(r => '<div class="rcard" data-viewrole="' + r[0] + '" role="button"><span class="ri">' + r[2] + '</span><b>' + esc(r[1]) + '</b><small>' + esc(r[3]) + '</small></div>').join('') + '</div><div class="rgrp">My profile</div><div class="rgrid"><div class="rcard" data-viewrole="@setup" role="button"><span class="ri">⚙️</span><b>Change my role</b><small>Re-run the set-up</small></div></div></div>';
@@ -876,17 +1056,18 @@ document.addEventListener('click', e => {
   const o = e.target.closest('[data-onb]'); if (o) { const a = o.dataset.onb; if (a === 'next') openOnboarding(onbStep + 1); else if (a === 'done') finishOnboarding(); else { $('onbOv').style.display = 'none'; setLocalProfile({ role: 'gm', focus: [], skipped: true }); } return; }
   const r = e.target.closest('[data-onbrole]'); if (r) { onbRole = r.dataset.onbrole; onbFocus = []; openOnboarding(1); return; }
   const f = e.target.closest('[data-onbfoc]'); if (f) { const v = f.dataset.onbfoc; onbFocus = onbFocus.includes(v) ? onbFocus.filter(x => x !== v) : onbFocus.concat(v); openOnboarding(2); return; }
-  const v = e.target.closest('[data-viewrole]'); if (v) { e.stopPropagation(); closeOv(); if (v.dataset.viewrole === '@setup') return openOnboarding(1); loadDash(v.dataset.viewrole); return; }
+  const v = e.target.closest('[data-viewrole]'); if (v) { e.stopPropagation(); closeOv(); if (v.dataset.viewrole === '@setup') return openOnboarding(1); viewRole = v.dataset.viewrole; goToday(); return; }
 }, true);
 /* ---------- v15: bottom tabs, Reports hub, Saved ---------- */
 const HUB = [
   ['Daily', [['☀️', 'Brief me', 'Spoken morning summary', '@brief'], ['📋', 'Manager\'s Flash', 'Yesterday, week, month, year to date', 'Give me the Manager\'s Flash for yesterday with month-to-date and the month-end forecast.'], ['📈', 'Pickup today', 'Rooms picked up since yesterday', 'What did we pick up today?'], ['🍽️', 'F&B last night', 'Outlets, best sellers, discounts', 'What were our food and drink sales last night, what did well and how many discounts did we give?']]],
-  ['Rooms & revenue', [['🏨', 'Occupancy next 30 days', 'On the books, by night', 'Give me an occupancy report for the next 30 days with a chart.'], ['💷', 'Rate moves today', 'Guestline action list, next 14 nights', 'What should I change on our rates today? Give me the Guestline action list for the next 14 nights.'], ['🔎', 'Comp set check', 'Our rate against rivals', '@compset'], ['📅', 'Rates next month', 'ADR, selling rate, rivals, ARIA', 'What are our rates for next month?'], ['🧱', 'Blocks to release', 'Group blocks near 30 days', 'Which group blocks are coming up to the 30-day release?'], ['🗓️', '12-month forecast', 'Month by month against last year', 'Show me the 12-month forecast against last year.'], ['🌐', 'Channel mix', 'Booking.com, Expedia, direct', 'What share of our room nights come from each booking channel?'], ['🎟️', 'Local events', 'Next two weeks and weather', "What's on locally in the next two weeks and how is the weather looking?"]]],
+  ['Rooms & revenue', [['🏨', 'Occupancy next 30 days', 'On the books, by night', 'Give me an occupancy report for the next 30 days with a chart.'], ['💷', 'Rate moves today', 'Guestline action list, next 14 nights', 'What should I change on our rates today? Give me the Guestline action list for the next 14 nights.'], ['🔎', 'Comp set check', 'Our rate against rivals', '@compset'], ['📅', 'Rates next month', 'ADR, selling rate, rivals, Host', 'What are our rates for next month?'], ['🧱', 'Blocks to release', 'Group blocks near 30 days', 'Which group blocks are coming up to the 30-day release?'], ['🗓️', '12-month forecast', 'Month by month against last year', 'Show me the 12-month forecast against last year.'], ['🌐', 'Channel mix', 'Booking.com, Expedia, direct', 'What share of our room nights come from each booking channel?'], ['🎟️', 'Local events', 'Next two weeks and weather', "What's on locally in the next two weeks and how is the weather looking?"]]],
+  ['GM essentials', [['⚡', 'Last night', 'Occupancy, ADR, revenue', 'How did we do last night?'], ['⚡', 'TRevPAR yesterday', 'Total revenue per room', 'What was my TRevPAR yesterday?'], ['⚡', 'Month to date', 'Occupancy, ADR, RevPAR', "What's our occupancy, ADR and RevPAR month to date?"], ['⚡', 'This week', 'Traded plus on the books', 'How is this week looking?'], ['⚡', 'This month', 'Traded plus on the books', 'How is this month looking?'], ['⚡', 'Next month', 'On the books', "What's on the books for next month?"], ['⚡', 'This weekend', 'Rooms, occupancy, rooms left', "How's this weekend looking?"], ['⚡', 'Restaurant last night', 'Sales, best sellers, discounts', 'What did we sell in the restaurant last night?'], ['⚡', 'Covers yesterday', 'Breakfast, lunch, dinner', 'How many covers did we do yesterday?'], ['⚡', 'Breakfasts tomorrow', 'For the kitchen', 'How many breakfasts tomorrow?'], ['⚡', 'Comp set Saturday', 'Live online prices', 'Check the comp set online for Saturday'], ['⚡', 'F&B month to date', 'Food and drink', "What's our F&B revenue month to date?"]]],
   ['Performance', [['📊', 'TRevPAR last week', 'Against the week before, with insights', 'Give me a TRevPAR summary for last week against the week before, with insights.'], ['📆', 'This month vs last', 'What drove the change', 'Compare this month so far with the same days last month and tell me what drove the change.'], ['🏷️', '15% discount impact', 'Food sales, covers, spend per cover', 'What impact has the 15% food discount had?'], ['🥘', 'Menu engineering', "What's selling and what to change", "What's selling on the menu and what should we change?"]]],
   ['Operations', [['🛏️', 'Rooms to clean tomorrow', 'Departures and stay-overs', 'How many rooms do housekeeping have to clean tomorrow?'], ['🔧', 'Open maintenance', 'Urgent first', 'Which maintenance jobs are open, urgent ones first?'], ['👥', "Who's on today", 'Rota by department', 'Who is working today?'], ['🗂️', "Next week's rota", 'Summary and gaps', "Give me a summary of next week's rota."], ['🍳', 'Breakfasts tomorrow', 'From the meal plan', 'How many breakfasts tomorrow?']]],
   ['Sales & marketing', [['🤝', 'Sales pipeline', 'Enquiries and follow-ups due', 'Show me the sales pipeline and which follow-ups are due this week.'], ['🎉', 'Events this week', 'Functions and banqueting', 'What events and functions do we have this week?'], ['📧', 'Newsletter & website', 'Subscribers, opens, visitors', 'How is our marketing doing: newsletter, website and social?'], ['⭐', 'Google rating vs rivals', 'Reputation check', "What's our Google rating against the comp set?"]]]
 ];
-let hubTab = 'All';
+let hubTab = 'GM essentials';
 function hubCard(c) {
   const q = c[3], fav = q.charAt(0) !== '@' && isFav(q);
   return '<div class="rcard" data-hub="' + esc(q) + '" role="button" tabindex="0"><span class="ri">' + c[0] + '</span><b>' + esc(c[1]) + '</b><small>' + esc(c[2]) + '</small>' + (q.charAt(0) !== '@' ? '<button class="heart' + (fav ? ' on' : '') + '" data-heart="' + esc(q) + '" aria-label="' + (fav ? 'Remove from Saved' : 'Save') + '">' + (fav ? '♥' : '♡') + '</button>' : '') + '</div>';
@@ -907,12 +1088,12 @@ function openSaved() {
     '<div class="rgrp">Daily</div><div class="rgrid">' + hubCard(['🗞️', 'My Daily Update', 'Built every morning at 07:30', '@daily']) + '</div></div>';
   $('sheetOv').style.display = 'flex'; setTab('tbSaved');
 }
-function setTab(id) { ['tbHome', 'tbReports', 'tbSaved', 'tbMore'].forEach(x => { const b = $(x); if (b) b.classList.toggle('on', x === id); }); }
+function setTab(id) { ['tbToday', 'tbComp', 'tbHome', 'tbReports', 'tbCreate'].forEach(x => { const b = $(x); if (b) b.classList.toggle('on', x === id); }); }
 function runHub(q) {
-  closeOv(); setTab('tbHome');
+  closeOv(); freshChat(); render();
   if (q === '@brief') return briefMe(); if (q === '@compset') return document.querySelector('[data-k="compset"]').click(); if (q === '@daily') return openSheet('daily');
   if (/^report:/.test(q)) return runReport(q.slice(7));
-  ask(q);
+  ask(q, { fresh: true });
 }
 document.addEventListener('click', e => {
   const h = e.target.closest('[data-heart]'); if (h) { e.stopPropagation(); const q = h.dataset.heart; togglePref('fav', q).then(() => { $('sheetBody').querySelector('.rhub h2').textContent === 'Saved' ? openSaved() : openReports(); }); return; }
@@ -947,10 +1128,10 @@ function browserSpeech() {
   speech.start();
 }
 
-/* ---------- ARIA speaks (v12): a natural British voice from the server; the phone's own en-GB voice if that is not set up ---------- */
+/* ---------- Host speaks (v12): a natural British voice from the server; the phone's own en-GB voice if that is not set up ---------- */
 let speakAudio = null, audioEl = null, voiceInfo = '';
 const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
-/* phones only allow sound that starts from a tap: the first tap unlocks one audio player and the speech engine, then ARIA reuses them */
+/* phones only allow sound that starts from a tap: the first tap unlocks one audio player and the speech engine, then Host reuses them */
 function unlockAudio() {
   try { if (!audioEl) { audioEl = new Audio(); audioEl.setAttribute('playsinline', ''); } if (!audioEl._unlocked) { audioEl.src = SILENT; const pr = audioEl.play(); if (pr && pr.then) pr.then(() => { audioEl._unlocked = true; }).catch(() => {}); } } catch (e) {}
   try { if (window.speechSynthesis && !window._ttsUnlocked) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); window._ttsUnlocked = true; } } catch (e) {}
@@ -966,13 +1147,13 @@ async function testVoice() {
   unlockAudio(); closeSide && closeSide();
   if (!getToken()) return needSignIn();
   let msg = '';
-  try { const j = await api({ action: 'speak', text: 'Hello, this is ARIA. You should hear me clearly.' }); msg = 'Server voice: ' + (j.voice || 'none') + (j.note ? ' (' + j.note + ')' : ''); }
+  try { const j = await api({ action: 'speak', text: 'Hello, this is Host. You should hear me clearly.' }); msg = 'Server voice: ' + (j.voice || 'none') + (j.note ? ' (' + j.note + ')' : ''); }
   catch (e) { msg = 'Server voice failed: ' + e.message + '. Using the phone voice instead.'; }
-  await speakOut('Hello, this is ARIA. You should hear me clearly.');
+  await speakOut('Hello, this is Host. You should hear me clearly.');
   alert(msg + (voiceInfo ? '\nPlayed: ' + voiceInfo : ''));
 }
 function speakOn() { try { return localStorage.getItem('aria_speak') === '1'; } catch (e) { return false; } }
-function paintSpeak() { const el = $('speakLbl'); if (el) el.textContent = 'ARIA speaks: ' + (speakOn() ? 'on' : 'off'); }
+function paintSpeak() { const el = $('speakLbl'); if (el) el.textContent = 'Host speaks: ' + (speakOn() ? 'on' : 'off'); }
 function toggleSpeak() { try { localStorage.setItem('aria_speak', speakOn() ? '0' : '1'); } catch (e) {} paintSpeak(); if (!speakOn()) stopSpeaking(); else speakOut('Hello, I will read my answers out loud from now on.'); }
 function stopSpeaking() { try { if (speakAudio) { speakAudio.pause(); speakAudio = null; } if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} }
 function phoneVoice(text, done) {
@@ -1017,7 +1198,7 @@ async function connectCanva() {
 }
 (async () => { try { if (LIVE && getToken()) { const st = await api({ action: 'canvaStatus' }); if (st.connected && $('canvaLbl')) $('canvaLbl').textContent = 'Canva connected ✓'; } } catch (e) {} })();
 
-/* ---------- hands-free conversation (v13): ARIA answers out loud, then listens again; stops on "thanks ARIA" or silence ---------- */
+/* ---------- hands-free conversation (v13): Host answers out loud, then listens again; stops on "thanks Host" or silence ---------- */
 let talkMode = false, talkMisses = 0;
 const END_WORDS = /^(stop|cancel|that'?s (all|it)|thanks?( you)?( aria)?|cheers( aria)?|goodbye|bye( aria)?|no thanks|nothing else|i'?m done)[.!]*$/i;
 function afterSpeak() { if (talkMode && !busy) setTimeout(() => { if (talkMode && !rec) toggleMic(); }, 450); }
@@ -1069,7 +1250,8 @@ function runComp() {
   let a = $('cFrom').value, b = $('cTo').value; if (!a) return; if (!b || b < a) b = a;
   closeOv();
   const fmt = s => new Date(s + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-  ask('Check my comp set for ' + (a === b ? fmt(a) + ' (' + a + ')' : fmt(a) + ' to ' + fmt(b) + ' (' + a + ' to ' + b + ')') + ': show rival prices against ours and our rooms let, then the suggested rate for each night.');
+  if (a === b || (new Date(b) - new Date(a)) <= 864e5) return ask('Check my comp set for ' + fmt(a) + ' (' + a + ')' + (a !== b ? ' and ' + fmt(b) + ' (' + b + ')' : ''), { fresh: true });   // v18: live online prices
+  ask('Check my comp set for ' + fmt(a) + ' to ' + fmt(b) + ' (' + a + ' to ' + b + '): show rival prices against ours and our rooms let, then the suggested rate for each night.', { fresh: true });
 }
 
 /* ---------- download a table for Excel (CSV with BOM, opens straight in Excel) ---------- */
@@ -1080,7 +1262,7 @@ function downloadTable(key) {
   if (v.source) lines.push('', q('Source: ' + v.source));
   const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = 'ARIA ' + String(v.title || 'table').replace(/[^\w £&-]+/g, ' ').trim() + ' ' + todayUK() + '.csv';
+  a.download = 'Host ' + String(v.title || 'table').replace(/[^\w £&-]+/g, ' ').trim() + ' ' + todayUK() + '.csv';
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 
@@ -1088,7 +1270,7 @@ function downloadTable(key) {
 function autosize() { const t = $('q'); t.style.height = 'auto'; t.style.height = Math.min(180, t.scrollHeight) + 'px'; }
 function closeOv() { ['editOv', 'sheetOv', 'full', 'compOv'].forEach(id => { $(id).style.display = 'none'; }); if (typeof setTab === 'function') setTab('tbHome'); }
 function openFull(r) { $('fullBody').innerHTML = '<h2>' + esc(r.title || r.q) + '</h2><p>' + esc(r.answer || '') + '</p><div class="views">' + (r.views || []).map((v, i) => viewHtml(v, r.id + '|' + i)).join('') + '</div>'; $('full').style.display = 'flex'; wireCharts($('fullBody')); }
-function newChat() { thread = []; closeSide(); render(); $('q').focus(); }
+function newChat() { goHome(false); }
 
 $('q').addEventListener('input', () => { autosize(); setBusy(); });
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); $('composer').requestSubmit(); } });
@@ -1106,7 +1288,14 @@ document.addEventListener('click', e => {
   if (k === 'tabMic') { unlockAudio(); return toggleMic(); }
   if (k === 'tabReports') { closeSide(); return openReports(); }
   if (k === 'tabSaved') return openSaved();
-  if (k === 'tabHome') { closeOv(); setTab('tbHome'); newChat(); $('scroll').scrollTop = 0; return loadDash(); }
+  if (k === 'tabHome') return goHome(true);
+  if (k === 'tabToday') return goToday();
+  if (k === 'tabComp') return openComp();
+  if (k === 'tabCreate') return openCreate();
+  if (k === 'cNext') { const i = $('cIn'); return cAnswer(i && i.value); }
+  if (k === 'cBack') { if (cflow && cflow.step) { cflow.step--; paintCreate(); } return; }
+  if (k === 'cMake') { const q = cPrompt(); cflow = null; closeOv(); return ask(q, { fresh: true }); }
+  if (k === 'creGo') { const v = ($('creQ').value || '').trim(); if (!v) { $('creQ').focus(); return; } closeOv(); return ask(v, { fresh: true }); }
   if (k === 'roleSwitch') return openRoleSwitch();
   if (k === 'canva') return connectCanva();
   if (k === 'talk') return startTalk();
@@ -1160,8 +1349,8 @@ async function showMemory() {
   try {
     const j = await api({ action: 'memory' });
     const li = a => a.length ? '<ul>' + a.map(x => '<li>' + esc(x.text) + ' <span style="color:var(--mute);font-size:12px">' + esc((x.at || '').slice(0, 10)) + '</span></li>').join('') + '</ul>' : '<p style="color:var(--mute)">Nothing yet.</p>';
-    adminCard('🧠 What ARIA remembers', '<b>For you</b>' + li(j.notes) + '<b>For the whole hotel</b>' + li(j.facts) + '<p style="color:var(--mute)">Say "remember …" or "forget …" in the chat to change these.</p>');
-  } catch (e) { adminCard('🧠 What ARIA remembers', '<span class="bad">' + esc(e.message) + '</span>'); }
+    adminCard('🧠 What Host remembers', '<b>For you</b>' + li(j.notes) + '<b>For the whole hotel</b>' + li(j.facts) + '<p style="color:var(--mute)">Say "remember …" or "forget …" in the chat to change these.</p>');
+  } catch (e) { adminCard('🧠 What Host remembers', '<span class="bad">' + esc(e.message) + '</span>'); }
 }
 function loadXlsx() { return window.XLSX ? Promise.resolve(window.XLSX) : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = () => ok(window.XLSX); s.onerror = () => no(new Error('Could not load the Excel reader.')); document.head.appendChild(s); }); }
 $('availFile').addEventListener('change', async e => {
@@ -1179,11 +1368,11 @@ async function compShopNow() {
   try {
     const j = await api({ action: 'compShop' });
     el.set('<span class="ok">Done.</span> ' + j.nights + ' nights, ' + (j.first || '') + ' to ' + (j.last || '') + ' · cost $' + j.costUsd + '<br>' + j.hotels.map(h => (h.ok ? '<span class="ok">✓</span> ' : '<span class="bad">✗</span> ') + esc(h.hotel) + (h.ok ? ': ' + h.nights + ' nights' + (h.bookingCom ? ', Booking.com £' + h.bookingCom + ' tomorrow' : '') : ' — ' + esc(h.error))).join('<br>') + '<br>Ask: "Check my comp set for next weekend" or "What should I change on our rates today?"');
-  } catch (e) { el.set('<span class="bad">' + esc(e.message) + '</span><br>Check that DATAFORSEO_LOGIN is in Secret Manager and ARIA may read it (README, revenue desk).'); }
+  } catch (e) { el.set('<span class="bad">' + esc(e.message) + '</span><br>Check that DATAFORSEO_LOGIN is in Secret Manager and Host may read it (README, revenue desk).'); }
 }
 async function runEval() {
   if (busy) return; busy = true; setBusy();
-  const el = adminCard('🧪 ARIA test bank', 'Starting… each question is asked for real against today\'s data. This takes a few minutes.');
+  const el = adminCard('🧪 Host test bank', 'Starting… each question is asked for real against today\'s data. This takes a few minutes.');
   let from = 0, runId = null, rows = [];
   try {
     while (from !== null) {
@@ -1207,7 +1396,8 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().the
 
 (async () => {
   paintSide(); paintTiles(); greet(); status(); render(); paintSnap(null); paintDash(null);
-  if (!LIVE) { loadDash(); if (!localProfile()) openOnboarding(); }
+  playIntro();
+  if (!LIVE) { loadDash(); if (!localProfile()) setTimeout(openOnboarding, 2600); }
   if (LIVE) {
     if (getToken()) { await afterSignIn(); const qs = new URLSearchParams(location.search); if (qs.get('report')) runReport(qs.get('report')); else if (qs.get('voice')) setTimeout(toggleMic, 300); }
     else needSignIn();
