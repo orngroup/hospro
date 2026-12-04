@@ -766,7 +766,35 @@ function lgShowNames(tier){
   if(box) box.innerHTML=list.map(u=>`<button type="button" onclick="lgPick('${u.id}')" style="padding:11px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;font:700 14px 'Lato';cursor:pointer;touch-action:manipulation">${u.name.split(' ')[0]}</button>`).join('');
   const an=$('lg-addname'); if(an) an.style.display = tier==='reporter' ? 'block' : 'none';
 }
-function lgPick(uid){ if(!USERS.find(u=>u.id===uid)) return; try{localStorage.setItem('hf_me',uid);}catch(e){} loginAs(uid, LG_TIER); setTimeout(maybeAskNotifications,2500); }
+function lgPick(uid){
+  if(!USERS.find(u=>u.id===uid)) return;
+  // Reporters (reception, added names) just log a fault — no PIN. Named staff enter their PIN.
+  if(LG_TIER==='reporter' || String(uid).indexOf('rep_')===0){ lgDoLogin(uid); return; }
+  lgAskPin(uid);
+}
+function lgDoLogin(uid){ try{localStorage.setItem('hf_me',uid);}catch(e){} loginAs(uid, LG_TIER); setTimeout(maybeAskNotifications,2500); }
+function lgAskPin(uid){
+  const u=USERS.find(x=>x.id===uid); if(!u) return;
+  const html=`<div class="modal-title">Enter your PIN</div>
+    <div style="font-size:13px;color:#7a8494;margin-bottom:14px">Signing in as <b>${u.name}</b></div>
+    <input id="lg-pin" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="••••"
+      style="width:100%;text-align:center;letter-spacing:12px;font-size:28px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff">
+    <div id="lg-pin-err" style="color:#b3261e;font-size:13px;min-height:18px;margin-top:8px;text-align:center"></div>
+    <div class="btn-row" style="margin-top:8px">
+      <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button type="button" class="btn btn-navy" id="lg-pin-go" disabled>Sign in</button>
+    </div>`;
+  openModal(html);
+  const inp=$('lg-pin'), go=$('lg-pin-go'), err=$('lg-pin-err');
+  const check=()=>{ const v=(inp.value||'').replace(/\D/g,''); if(v!==inp.value) inp.value=v; if(go) go.disabled=v.length!==4; if(err) err.textContent=''; };
+  const submit=()=>{
+    const v=(inp.value||'').replace(/\D/g,'');
+    if(v===pinFor(uid)){ closeModal(); lgDoLogin(uid); }
+    else { if(err) err.textContent='Wrong PIN — try again'; if(inp) inp.value=''; if(go) go.disabled=true; try{inp.focus();}catch(e){} }
+  };
+  if(inp){ inp.addEventListener('input',check); inp.addEventListener('keydown',e=>{ if(e.key==='Enter' && (inp.value||'').replace(/\D/g,'').length===4) submit(); }); setTimeout(()=>{try{inp.focus();}catch(e){}},120); }
+  if(go) go.onclick=submit;
+}
 function lgAddName(){
   const el=$('lg-newname'); const v=(el?el.value:'').trim(); if(!v){ if(el) el.focus(); return; }
   const existing=USERS.find(u=>u.name.toLowerCase()===v.toLowerCase());
@@ -852,7 +880,7 @@ function signOut(){
 // ── NOTIFICATIONS ─────────────────────────────────────────────────────────────
 let swReg=null;
 if('serviceWorker' in navigator){
-  navigator.serviceWorker.register('/hosmain-sw.js?v=20261125')
+  navigator.serviceWorker.register('/hosmain-sw.js?v=20261204')
     .then(r=>{swReg=r;}).catch(()=>{});
 }
 
@@ -2267,8 +2295,8 @@ function openReassign(jobId){
       ${WORK_TYPES.map(w=>`<option value="${w.id}" ${j.workType===w.id?'selected':''}>${w.icon} ${w.label}</option>`).join('')}
     </select>
   </div>
-  <div style="font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Assign to one or more operatives</div>
-  <div style="font-size:11.5px;color:#7a8494;margin:-4px 0 8px">Tap each person you want on this job — you can pick more than one.</div>
+  <div style="font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Assign to an operative</div>
+  <div style="font-size:11.5px;color:#7a8494;margin:-4px 0 8px">Tap the operative to move this job to them. Tap them again to unassign.</div>
   ${ops.map(u=>`
     <div class="arow ${(j.assignees||[]).includes(u.id)?'selected':''}" data-uid="${u.id}">
       <div class="av" style="background:${u.color};width:30px;height:30px;font-size:10px">${initials(u.name)}</div>
@@ -2285,9 +2313,11 @@ function openReassign(jobId){
   $('modal-content').querySelectorAll('.arow[data-uid]').forEach(row=>{
     row.addEventListener('click',()=>{
       const uid=row.dataset.uid;
-      const idx=_reassignees.indexOf(uid);
-      if(idx>-1){ _reassignees.splice(idx,1); row.classList.remove('selected'); }
-      else { _reassignees.push(uid); row.classList.add('selected'); }
+      const already = _reassignees.length===1 && _reassignees[0]===uid;
+      // single owner: tapping a person moves the job to just them (comes off anyone else)
+      $('modal-content').querySelectorAll('.arow[data-uid]').forEach(r=>r.classList.remove('selected'));
+      if(already){ _reassignees=[]; }                     // tap the current owner again to unassign
+      else { _reassignees=[uid]; row.classList.add('selected'); }
     });
   });
   // btn-do-reassign uses onclick=doReassign()
@@ -3458,7 +3488,7 @@ if("serviceWorker" in navigator){
 }
 
 // ── "TEST MY ALERTS" — checks every link in the alert chain on THIS phone ────
-const HF_SW_VERSION = "20261125";
+const HF_SW_VERSION = "20261204";
 function hfWithTimeout(p, ms, label){
   return Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error(label||"timed out")), ms))]);
 }
