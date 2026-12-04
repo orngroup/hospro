@@ -1928,7 +1928,7 @@ function doReassign(){
   if(!IS_ALLOCATOR){ try{ toast('Only Raj or Ajay can allocate jobs'); }catch(e){} return; }
   const j=JOBS.find(x=>x.id===_jid); if(!j) return;
   const before=j.assignees||[];
-  j.assignees=_reassignees;
+  j.assignees=_reassignees.filter(id=>WORKERS.includes(id));   // never keep an admin (Raj etc.) on the job
   // stamp the first time an actual operative is put on the job (for allocated→start response time)
   if(!j.allocatedAt && _reassignees.some(id=>WORKERS.includes(id))) j.allocatedAt=new Date().toISOString();
   const _wt=$('ra-wtype')?$('ra-wtype').value:''; if(_wt) j.workType=_wt;
@@ -1940,7 +1940,10 @@ function doReassign(){
   }catch(e){ console.warn('reassign notify failed',e); }
   j.notes=j.notes||[];
   j.notes.push({text:(_reassignees.length?'Allocated to '+_reassignees.map(id=>USERS.find(u=>u.id===id)?.name||id).join(', '):'Unassigned')+(_wt?(' · '+(WORK_TYPES.find(w=>w.id===_wt)?.label||_wt)):''),by:MY_USER?.name||ME,at:todayStr()});
-  saveJobs(); render(); closeModal(); toast('Allocated ✓'); openJobDetail(_jid);
+  saveJobs();
+  // Authoritative allocation write — lands (and queues offline) so the operative gets the job reliably.
+  try{ if(typeof fbDb!=='undefined' && fbDb){ delete JOB_SYNC.sent[j.id]; fbDb.collection('hosfix_jobs').doc(String(j.id)).set({assignees:j.assignees||[],allocatedAt:j.allocatedAt||null,workType:j.workType||'',updatedAt:new Date().toISOString()},{merge:true}); } }catch(e){}
+  render(); closeModal(); toast('Allocated ✓'); openJobDetail(_jid);
 }
 
 function addReceipt(jobId){
@@ -2151,6 +2154,9 @@ function doCompleteJob(jobId){
   j.notes.push({text:`Job completed${mins>0?' · '+Math.floor(mins/60)+'h '+mins%60+'m':''}`,by:MY_USER?.name||ME,at:todayStr()});
   if(note) j.notes.push({text:note,by:MY_USER?.name||ME,at:todayStr()});
   saveJobs();            // instant local save + push to the team (Firestore)
+  // Authoritative completion write — a tiny merge update that always lands (and queues offline),
+  // so "done" reaches the whole team even if the full job doc is slow, large, or on bad Wi-Fi.
+  try{ if(typeof fbDb!=='undefined' && fbDb){ delete JOB_SYNC.sent[j.id]; fbDb.collection('hosfix_jobs').doc(String(j.id)).set({status:'complete',completedAt:j.completedAt,completedBy:j.completedBy||'',totalTimeMins:j.totalTimeMins||0,updatedAt:j.updatedAt||new Date().toISOString()},{merge:true}); } }catch(e){}
   render();              // refresh the list straight away
   updateTimerBar();
   closeModal();
@@ -2275,7 +2281,7 @@ function openReassign(jobId){
   </div>`;
 
   openModal(html);
-  _reassignees=[...(j.assignees||[])];
+  _reassignees=[...(j.assignees||[])].filter(id=>WORKERS.includes(id));   // drop Raj/Ajay/Alia — only operatives get allocated
   $('modal-content').querySelectorAll('.arow[data-uid]').forEach(row=>{
     row.addEventListener('click',()=>{
       const uid=row.dataset.uid;
@@ -2637,6 +2643,9 @@ function fbInit() {
     fbApp = firebase.initializeApp(FB_CONFIG);
     fbMsg = firebase.messaging(fbApp);
     fbDb  = firebase.firestore(fbApp);
+    // Offline durability: queue reads & writes on flaky Wi-Fi and sync automatically when back
+    // online, so a completion or allocation made on a bad connection is never lost.
+    try{ fbDb.enablePersistence({synchronizeTabs:true}).catch(function(){}); }catch(e){}
   } catch(e) { console.warn("Firebase init error:", e); }
 }
 
@@ -2745,7 +2754,7 @@ function jobSyncPush(){
     j.updatedAt = new Date().toISOString();
     j.updatedBy = ME || j.updatedBy || "";
     JOB_SYNC.sent[j.id] = jobSig(j);
-    fbDb.collection("hosfix_jobs").doc(String(j.id)).set(jobForCloud(j)).catch(e=>{
+    fbDb.collection("hosfix_jobs").doc(String(j.id)).set(jobForCloud(j),{merge:true}).catch(e=>{
       console.warn("Job sync write failed:", j.id, e && e.message);
       delete JOB_SYNC.sent[j.id];
       if(!JOB_SYNC.warned){ JOB_SYNC.warned=true; showToastNotification("⚠ Jobs not syncing to the team: "+((e&&e.message)||"connection problem")); }
@@ -2777,11 +2786,29 @@ function hfClearAllJobs(){
   try{ VIEW='jobs'; FILTER='all'; render(); }catch(e){}
   try{ toast('✓ Board cleared ('+n+' archived)'); }catch(e){}
 }
+// One-time data tidy-up (runs on the first cloud sync):
+//  • strips Raj/Ajay/Alia off any job's assignees (legacy auto-allocation to Raj → back to "To allocate")
+//  • repairs any job that was completed but whose status got knocked back (completedAt set but not 'complete')
+// Self-terminating: once the data is clean these conditions stop matching, so it stops writing.
+function hfFixJobs(){
+  const NONWORK = ADMIN_IDS.filter(id=>!WORKERS.includes(id));   // raj, ajay, alia
+  let changed=false; const now=new Date().toISOString();
+  JOBS.forEach(j=>{
+    if(j.completedAt && j.status!=='complete' && j.status!=='cancelled'){ j.status='complete'; j.updatedAt=now; try{delete JOB_SYNC.sent[j.id];}catch(e){} changed=true; }
+    if(Array.isArray(j.assignees) && j.assignees.some(id=>NONWORK.includes(id))){
+      j.assignees=j.assignees.filter(id=>!NONWORK.includes(id)); j.updatedAt=now; try{delete JOB_SYNC.sent[j.id];}catch(e){} changed=true;
+    }
+  });
+  if(changed){ try{ localStorage.setItem('hosfix_jobs',JSON.stringify(JOBS)); }catch(e){} try{ jobSyncPush(); }catch(e){} }
+}
 function jobSyncStart(){
-  fbInit(); if(!fbDb || JOB_SYNC.on) return;
+  fbInit(); if(!fbDb) return;
+  // Already running and healthy? leave it. Otherwise (re)subscribe, detaching any dead listener first.
+  if(JOB_SYNC.on && JOB_SYNC.unsub && JOB_SYNC.lastSnap && (Date.now()-JOB_SYNC.lastSnap < 120000)) return;
+  try{ if(JOB_SYNC.unsub) JOB_SYNC.unsub(); }catch(e){}
   JOB_SYNC.on = true;
   JOB_SYNC.first = true;
-  fbDb.collection("hosfix_jobs").onSnapshot(qs=>{
+  JOB_SYNC.unsub = fbDb.collection("hosfix_jobs").onSnapshot(qs=>{
     JOB_SYNC.lastSnap = Date.now();
     let changed=false;
     // Alerts for the person on THIS phone (new job / assigned to me / completed)
@@ -2799,9 +2826,15 @@ function jobSyncStart(){
       const r = ch.doc.data(); if(!r || !r.id || hfOldJob(r)) return;
       const i = JOBS.findIndex(j=>j.id===r.id);
       if(i<0){ JOBS.push(r); changed=true; }
-      else if(jobStamp(r) > jobStamp(JOBS[i])){
-        const keep = r.photosLocalOnly ? {photos:JOBS[i].photos, startPhoto:JOBS[i].startPhoto, completionPhoto:JOBS[i].completionPhoto} : {};
-        JOBS[i] = Object.assign({}, r, keep); changed=true;
+      else {
+        // Completion is sticky: a completed job always propagates in, and a job that is
+        // already complete here is never knocked back to "open" by a newer non-complete copy.
+        const localC = JOBS[i].status==='complete', inC = r.status==='complete';
+        const take = (inC && !localC) || (jobStamp(r) > jobStamp(JOBS[i]) && !(localC && !inC));
+        if(take){
+          const keep = r.photosLocalOnly ? {photos:JOBS[i].photos, startPhoto:JOBS[i].startPhoto, completionPhoto:JOBS[i].completionPhoto} : {};
+          JOBS[i] = Object.assign({}, r, keep); changed=true;
+        }
       }
       const j = JOBS.find(x=>x.id===r.id);
       if(j) JOB_SYNC.sent[j.id] = jobSig(j);
@@ -2811,7 +2844,7 @@ function jobSyncStart(){
     JOBS.forEach(j=>{ if(!cloudIds.has(String(j.id))) delete JOB_SYNC.sent[j.id]; });
     JOBS.sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
     try{ localStorage.setItem("hosfix_jobs", JSON.stringify(JOBS)); }catch(e){}
-    if(wasFirst){ try{ hfSeedJobs(); }catch(e){} }
+    if(wasFirst){ try{ hfSeedJobs(); }catch(e){} try{ hfFixJobs(); }catch(e){} }
     jobSyncPush();
     if(pending.length){
       if(wasFirst){
@@ -2829,6 +2862,24 @@ function jobSyncStart(){
 }
 jobSyncStart();
 setTimeout(()=>fcmEnsureRegistered(false), 4000);
+// ── Self-healing sync ─────────────────────────────────────────────────────────
+// Keeps the live connection alive and flushes anything unsent. Every 45s — and the
+// moment the phone comes back online or the app is reopened — we re-push any local
+// change that hasn't been confirmed and re-subscribe if the live listener has died.
+// This is what makes completions & allocations "just work" on poor hotel Wi-Fi.
+function jobSyncHeartbeat(){
+  try{
+    if(typeof navigator!=='undefined' && navigator.onLine===false) return;
+    const stale = !JOB_SYNC.lastSnap || (Date.now()-JOB_SYNC.lastSnap > 120000);
+    if(!JOB_SYNC.on || stale) jobSyncStart();   // revive a dead/stale listener
+    if(fbDb) jobSyncPush();                      // retry any write that didn't land
+  }catch(e){}
+}
+setInterval(jobSyncHeartbeat, 45000);
+try{
+  window.addEventListener('online', function(){ try{ JOB_SYNC.on=false; jobSyncStart(); jobSyncPush(); }catch(e){} });
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) jobSyncHeartbeat(); });
+}catch(e){}
 
 // ══════════════════════════════════════════════════════════════════════════
 // PROJECTS — larger jobs (e.g. Woodlands) broken into tasks you can allocate
