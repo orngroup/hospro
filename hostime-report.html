@@ -47,6 +47,7 @@ td.c,th.c{text-align:center}
       <div><label class="fl">Staff search</label><input type="text" id="q" placeholder="Name…" oninput="render()"></div>
       <div style="flex:0 0 auto;min-width:0"><label class="fl">&nbsp;</label><button class="btn btn-go" onclick="run()">▶ Run report</button></div>
       <div style="flex:0 0 auto;min-width:0"><label class="fl">&nbsp;</label><button class="btn btn-ghost" onclick="exportCsv()">⬇ CSV</button></div>
+      <div style="flex:0 0 auto;min-width:0"><label class="fl">&nbsp;</label><button class="btn btn-ghost" onclick="window.open('load-rota.html','_blank')">⬆ Upload weekly rota</button></div>
     </div>
     <div class="row" style="margin-top:10px">
       <div style="flex:0 0 auto"><label class="fl">Group by</label><select id="grp" onchange="render()" style="width:auto"><option value="staff">Staff → date</option><option value="date">Date → staff</option></select></div>

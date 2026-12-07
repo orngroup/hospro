@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en-GB"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Upload Weekly Rota — HosPRO</title>
+<style>
+:root{--navy:#1a2b3a;--teal:#2B726A;--line:#e3e8ee;--muted:#5b6b7b;--green:#1d7a4d;--red:#b3261e;--amber:#b06a00}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,Segoe UI,Lato,Arial,sans-serif;background:#eef1f5;color:var(--navy)}
+.wrap{max-width:860px;margin:0 auto;padding:22px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 2px 10px rgba(26,43,58,.08);margin-bottom:14px}
+h1{font-size:21px;margin:0 0 6px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 14px;line-height:1.5}
+label.fld{display:block;font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.4px;margin:12px 0 6px}
+input[type=file],input[type=date]{font:inherit;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;width:100%;max-width:320px}
+button{border:none;border-radius:11px;padding:13px 20px;font:800 15px Lato;cursor:pointer}
+.go{background:var(--teal);color:#fff;width:100%;margin-top:6px}
+.go:disabled{opacity:.45;cursor:default}
+.msg{font-size:14px;margin-top:14px;min-height:20px;white-space:pre-wrap;line-height:1.5}
+table{border-collapse:collapse;width:100%;font-size:12px;margin-top:10px}
+th,td{border-bottom:1px solid var(--line);padding:5px 7px;text-align:left}
+th{background:#f5f7f9;font-weight:800}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font:800 11px Lato;background:#eef1f5}
+code{background:#f1f4f7;padding:1px 5px;border-radius:5px}
+.warn{color:var(--amber)}
+.off{color:#c0c7d0}
+</style></head><body>
+<div class="wrap">
+  <div class="card">
+    <h1>Upload the weekly rota</h1>
+    <p class="sub">Pick the week's rota spreadsheet (the normal <code>.xlsx</code>). It reads the shifts, shows you a preview, and — when you press publish — merges the week into the live rota (<code>hospro_public/rota</code>). Other weeks and staff are kept, people are matched by name so nobody is duplicated, and HosTIME, clock-in, the rota view and payroll all read from it.</p>
+    <label class="fld">1 · Choose the rota file</label>
+    <input type="file" id="file" accept=".xlsx,.xls">
+    <label class="fld">2 · Week commencing (Monday)</label>
+    <input type="date" id="monday">
+    <div class="msg" id="msg"></div>
+  </div>
+  <div class="card" id="prevcard" style="display:none">
+    <h1 style="font-size:16px">3 · Check what will be loaded</h1>
+    <div id="count" class="sub"></div>
+    <div id="preview"></div>
+    <button class="go" id="go" onclick="publish()" disabled>Publish this week to the live rota</button>
+    <div class="msg" id="msg2"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+var FB=(typeof firebaseConfig!=='undefined')?firebaseConfig:{apiKey:"AIzaSyDnPWrPGInDRTCF1Go710XC_8_77l_72i0",authDomain:"brandonhall-7bdef.firebaseapp.com",projectId:"brandonhall-7bdef",storageBucket:"brandonhall-7bdef.firebasestorage.app",messagingSenderId:"391317900568",appId:"1:391317900568:web:643c9d6691f7f16d65226d"};
+var db=null; try{ if(!firebase.apps.length) firebase.initializeApp(FB); db=firebase.firestore(); }catch(e){}
+var $=function(id){return document.getElementById(id);};
+var PEOPLE=[];
+const DEPTS=[{id:'admin',name:'Admin / Events'},{id:'reception',name:'Reception'},{id:'nights',name:'Nights'},{id:'maintenance',name:'Maintenance'},{id:'kitchen',name:'Kitchen'},{id:'bar',name:'Bar'},{id:'restaurant',name:'Restaurant F&B'},{id:'housekeeping',name:'Housekeeping'}];
+const DEPT_NAME={}; DEPTS.forEach(function(d){DEPT_NAME[d.id]=d.name;});
+const MONTHS={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+const SKIP_EXACT=['team member','on duty','breakfast covers','dinner forecast','allowable hours','total staff on duty','weekly hrs','on duty today'];
+const SKIP_HAS=['forecast','rooms sold','arrival rooms','stayover rooms','departure rooms','sleepers','key:','(relief)','weekly hrs auto','auto-calc','auto calc'];
+
+function esc(s){return String(s==null?'':s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+function normName(n){return String(n||'').toLowerCase().replace(/[^a-z]/g,'');}
+function firstTok(n){return String(n||'').toLowerCase().split(/\s+/)[0];}
+function slug(n){return String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'staff';}
+function isNum(v){ if(v==null||String(v).trim()==='') return false; return !isNaN(parseFloat(String(v).trim())) && /^[\d.,]+$/.test(String(v).trim()); }
+function deptOf(up){
+  if(up.indexOf('ADMIN')>-1||up.indexOf('EVENT')>-1) return 'admin';
+  if(up.indexOf('RECEPTION')>-1) return 'reception';
+  if(up.indexOf('NIGHT')>-1) return 'nights';
+  if(up.indexOf('MAINTEN')>-1) return 'maintenance';
+  if(up.indexOf('KITCHEN')>-1) return 'kitchen';
+  if(up.indexOf('BAR')>-1) return 'bar';
+  if(up.indexOf('FOOD & BEVERAGE')>-1||up.indexOf('RESTAURANT')>-1||up.indexOf('F&B')>-1) return 'restaurant';
+  if(up.indexOf('HOUSEKEEP')>-1) return 'housekeeping';
+  return null;
+}
+function normShift(v){
+  if(v==null) return 'off';
+  var s=String(v).replace(/–|—/g,'-').replace(/\s+/g,' ').trim();
+  var low=s.toLowerCase();
+  if(low===''||low==='off'||low==='offf'||low==='lieu'||low==='day off'||low==='rest'||low==='x') return 'off';
+  if(low==='holiday'||low==='hol'||low==='annual leave'||low==='al') return 'holiday';
+  if(low==='unavailable'||low==='sick'||low==='n/a'||low==='na') return low==='n/a'||low==='na'?'off':low;
+  if(low==='on call'||low==='oncall') return 'on call';
+  var ranges=[], re=/(\d{1,2})[:.](\d{2})\s*[:\-]\s*(\d{1,2})[:.](\d{2})/g, m;
+  while((m=re.exec(s))){ ranges.push(('0'+m[1]).slice(-2)+':'+m[2]+'-'+('0'+m[3]).slice(-2)+':'+m[4]); }
+  if(ranges.length) return ranges.join(' & ');
+  return s; // leave unusual codes (EARLY/LATE/PM) as typed — flagged in preview
+}
+function cleanName(raw){
+  var lines=String(raw).split('\n');
+  var first=(lines[0]||'').trim(); var role=(lines[1]||'').trim();
+  if(first.indexOf(' - ')>-1){ var p=first.split(' - '); first=p[0].trim(); if(!role) role=p.slice(1).join(' - ').trim(); }
+  return {name:first, role:role};
+}
+function fmtDate(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function nextMonday(){ var d=new Date(); var day=d.getDay(); var add=(day===1)?0:((8-day)%7); d.setDate(d.getDate()+add); return d; }
+function detectMonday(rows){
+  for(var i=0;i<Math.min(rows.length,6);i++){
+    var line=(rows[i]||[]).join(' ');
+    var m=/commencing[^0-9]*(\d{1,2})\s+([A-Za-z]{3,})\w*\.?\s+(\d{4})/i.exec(line) || /(\d{1,2})\s+([A-Za-z]{3,})\w*\.?\s+(\d{4})/.exec(line);
+    if(m){ var mo=MONTHS[m[2].slice(0,3).toLowerCase()]; if(mo!=null){ return new Date(+m[3],mo,+m[1]); } }
+  }
+  return null;
+}
+
+$('file').addEventListener('change',function(ev){
+  var f=ev.target.files&&ev.target.files[0]; if(!f) return;
+  var msg=$('msg'); msg.style.color='var(--muted)'; msg.textContent='Reading '+f.name+'…';
+  var rd=new FileReader();
+  rd.onload=function(e){
+    try{
+      var wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+      var ws=wb.Sheets[wb.SheetNames[0]];
+      var rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});
+      // find header row (has TEAM MEMBER)
+      var hdr=-1;
+      for(var i=0;i<rows.length;i++){ if((rows[i]||[]).some(function(c){return String(c).trim().toLowerCase()==='team member';})){ hdr=i; break; } }
+      var start=hdr>-1?hdr+1:4;
+      // week
+      var mon=detectMonday(rows)||nextMonday();
+      $('monday').value=fmtDate(mon);
+      // parse people
+      PEOPLE=[]; var cur=null;
+      for(var r=start;r<rows.length;r++){
+        var row=rows[r]||[];
+        var raw=String(row[0]==null?'':row[0]);
+        var nm=raw.trim(); if(!nm) continue;
+        var days=[]; for(var c=1;c<=7;c++) days.push(row[c]==null?'':row[c]);
+        var blank=days.every(function(d){return String(d).trim()==='';});
+        var up=nm.toUpperCase();
+        var d=deptOf(up);
+        if(d && blank){ cur=d; continue; }
+        var low=nm.toLowerCase().split('\n')[0].trim();
+        if(SKIP_EXACT.indexOf(low)>-1) continue;
+        if(SKIP_HAS.some(function(k){return nm.toLowerCase().indexOf(k)>-1;})) continue;
+        if(nm.length>45) continue;
+        var nums=days.filter(isNum).length; if(nums>=4) continue;
+        var cn=cleanName(raw); if(!cn.name||cn.name.length>40) continue;
+        var shifts=days.map(normShift);
+        PEOPLE.push({name:cn.name, role:cn.role, dept:cur, shifts:shifts});
+      }
+      msg.style.color='var(--green)'; msg.textContent='✓ Read '+PEOPLE.length+' team members. Check the week date and preview below, then publish.';
+      renderPreview();
+      $('prevcard').style.display='block'; $('go').disabled=PEOPLE.length===0;
+    }catch(err){ msg.style.color='var(--red)'; msg.textContent='Could not read that file: '+(err&&err.message||err); }
+  };
+  rd.readAsArrayBuffer(f);
+});
+
+function renderPreview(){
+  var mon=new Date($('monday').value+'T00:00:00'); var labels=[];
+  for(var i=0;i<7;i++){ var dd=new Date(mon); dd.setDate(mon.getDate()+i); labels.push(['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]+' '+dd.getDate()); }
+  var byd={}; PEOPLE.forEach(function(s){ var k=s.dept||'other'; (byd[k]=byd[k]||[]).push(s); });
+  var order=DEPTS.map(function(d){return d.id;}).concat(['other']);
+  var cnt={}; PEOPLE.forEach(function(s){ var k=s.dept||'other'; cnt[k]=(cnt[k]||0)+1; });
+  $('count').innerHTML='<b>'+PEOPLE.length+'</b> team members · '+order.filter(function(k){return byd[k];}).map(function(k){return (DEPT_NAME[k]||'Other')+' '+cnt[k];}).join(' · ');
+  var h='';
+  order.forEach(function(k){ if(!byd[k]) return;
+    h+='<div style="margin-top:12px"><span class="pill">'+esc(DEPT_NAME[k]||'Other')+' &middot; '+byd[k].length+'</span><table><tr><th>Name</th>'+labels.map(function(l){return '<th>'+l+'</th>';}).join('')+'</tr>'+
+      byd[k].map(function(s){ return '<tr><td><b>'+esc(s.name)+'</b>'+(s.role?' <span class="off">'+esc(s.role)+'</span>':'')+'</td>'+
+        s.shifts.map(function(x){ var t=(x==='off')?'<span class="off">·</span>':(/\d/.test(x)?esc(x):'<span class="warn">'+esc(x)+'</span>'); return '<td>'+t+'</td>'; }).join('')+'</tr>'; }).join('')+'</table></div>'; });
+  $('preview').innerHTML=h;
+}
+$('monday').addEventListener('change',function(){ if(PEOPLE.length) renderPreview(); });
+
+async function publish(){
+  var msg=$('msg2'); $('go').disabled=true;
+  if(!PEOPLE.length){ return; }
+  if(!$('monday').value){ msg.style.color='var(--red)'; msg.textContent='Pick the week-commencing Monday first.'; $('go').disabled=false; return; }
+  if(!db){ msg.style.color='var(--red)'; msg.textContent='Could not reach the database. Check your internet and reload.'; $('go').disabled=false; return; }
+  var mon=new Date($('monday').value+'T00:00:00');
+  var DATES=[]; for(var i=0;i<7;i++){ var dd=new Date(mon); dd.setDate(mon.getDate()+i); DATES.push(fmtDate(dd)); }
+  if(!confirm('Publish the week of '+DATES[0]+' to '+DATES[6]+' ('+PEOPLE.length+' team members) to the live rota?')) { $('go').disabled=false; return; }
+  msg.style.color='var(--muted)'; msg.textContent='Loading current rota…';
+  try{
+    var snap=await db.collection('hospro_public').doc('rota').get();
+    var live=snap.exists?(snap.data()||{}):{};
+    var staff=Array.isArray(live.staff)?live.staff.slice():[];
+    var rota=Object.assign({}, live.rota||{});
+    var byNorm={}, byFirst={}, used={};
+    staff.forEach(function(s){ used[s.id]=1; byNorm[normName(s.name)]=s; var f=firstTok(s.name); if(!byFirst[f]) byFirst[f]=s; });
+    var matched=0, added=0;
+    DATES.forEach(function(dk){ rota[dk]=Object.assign({}, rota[dk]||{}); });
+    PEOPLE.forEach(function(p){
+      var e=byNorm[normName(p.name)];
+      if(!e){ var f=firstTok(p.name); if(p.name.indexOf(' ')<0 && byFirst[f]) e=byFirst[f]; }
+      var id;
+      if(e){ id=e.id; if(p.dept) e.dept=p.dept; if(p.role) e.role=p.role; matched++; }
+      else { id=slug(p.name); var base=id,n=2; while(used[id]){ id=base+'_'+n; n++; } used[id]=1; staff.push({id:id,staffCode:'',name:p.name,role:p.role||'',dept:p.dept||''}); added++; }
+      DATES.forEach(function(dk,i){ rota[dk][id]=p.shifts[i]; });
+    });
+    await db.collection('hospro_public').doc('rota').set({ updated:new Date().toISOString(), by:'Rota upload '+DATES[0], staff:staff, depts:DEPTS, rota:rota });
+    msg.style.color='var(--green)';
+    msg.textContent='✓ Done. The week of '+DATES[0]+' is now live.\n\n'+PEOPLE.length+' team members loaded ('+matched+' matched to existing staff, '+added+' added new).\n\nHosTIME, clock-in, the rota view and payroll all read from this now.';
+  }catch(e){ msg.style.color='var(--red)'; msg.textContent='Could not save: '+(e&&e.message||e)+'\n\nCheck the Firestore rules allow writes to hospro_public/rota, then try again.'; $('go').disabled=false; }
+}
+</script></body></html>
