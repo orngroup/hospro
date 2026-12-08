@@ -1,5 +1,5 @@
 /* Floating ARIA panel — v39.24
-   A global "Ask ARIA" button fixed to the bottom-right of the dashboard.
+   A global "Ask Host" button fixed to the bottom-right of the dashboard.
    Clicking opens a slide-in panel from the right with a question input and
    the current Q+A displayed prominently at the top (not buried in history).
    Works from any tab — context-aware (knows which tab the user is on).
@@ -151,7 +151,7 @@
               return '<button class="fa-prebuilt" data-fa-q="' + esc(q.q) + '" title="' + esc(q.q) + '" style="display:block;width:100%;text-align:left;background:#fff;border:1px solid #e3e8ee;border-radius:6px;padding:7px 10px;margin:4px 0;font-family:inherit;font-size:12px;color:#2a3144;cursor:pointer;line-height:1.35"><span style="margin-right:4px">' + (q.icon || '•') + '</span>' + esc(short) + '</button>';
             }).join('') + '</div>';
         }).join('');
-        body.innerHTML = '<div style="font-size:12.5px;color:#52647a;margin-bottom:6px"><b style="color:#1a2238">Ask ARIA anything about Brandon Hall.</b> Context: <i>' + esc(ctx) + '</i>. Click a question below, or type your own.</div>' + catsHtml;
+        body.innerHTML = '<div style="font-size:12.5px;color:#52647a;margin-bottom:6px"><b style="color:#1a2238">Ask Host anything about Brandon Hall.</b> Context: <i>' + esc(ctx) + '</i>. Click a question below, or type your own.</div>' + catsHtml;
         /* Wire pre-built click handlers */
         body.querySelectorAll('.fa-prebuilt').forEach(function (btn) {
           btn.onclick = function () { ask(btn.getAttribute('data-fa-q')); };
@@ -159,7 +159,7 @@
           btn.onmouseout = function () { btn.style.background = '#fff'; };
         });
       } else {
-        body.innerHTML = '<div class="fa-welcome"><b>Ask ARIA anything about Brandon Hall.</b>' +
+        body.innerHTML = '<div class="fa-welcome"><b>Ask Host anything about Brandon Hall.</b>' +
           '<p style="margin:6px 0 4px">ARIA knows your current context (<i>' + esc(ctx) + '</i>) and has access to live Google Search. Try:</p>' +
           '<ul>' +
             '<li>"What rate should I push next Friday night?"</li>' +
@@ -266,8 +266,8 @@
     var btn = document.createElement('button');
     btn.id = 'fa-btn';
     btn.className = 'fa-btn';
-    btn.title = 'Ask ARIA — floating panel (works from any tab)';
-    btn.innerHTML = '<span class="fa-btn-ic" style="font-size:16px">🎩</span> Ask ARIA';
+    btn.title = 'Ask Host — floating panel (works from any tab)';
+    btn.innerHTML = '<span class="fa-btn-ic" style="font-size:16px">🎩</span> Ask Host';
     btn.onclick = openPanel;
     document.body.appendChild(btn);
 
@@ -288,7 +288,7 @@
       '<div class="fa-body"></div>' +
       '<div class="fa-input-wrap">' +
         '<div class="fa-input">' +
-          '<textarea placeholder="Ask ARIA anything…" rows="2"></textarea>' +
+          '<textarea placeholder="Ask Host anything…" rows="2"></textarea>' +
           '<button class="fa-ask">Ask →</button>' +
         '</div>' +
         '<p class="fa-hint">Enter to send · Shift+Enter for newline · each new question clears the previous answer</p>' +

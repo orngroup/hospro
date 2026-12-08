@@ -1535,7 +1535,7 @@
      Takes the text, category, and the full commentary object. Returns a
      <details> block. Clicking expands to show: the full text, matching actions,
      a mini metric chart where we can derive it from flash.day/trailing7/dow,
-     and an "Ask ARIA more" button that pre-fills Ask ARIA. */
+     and an "Ask Host more" button that pre-fills Ask Host. */
   function expandableItem(category, text, com, flash, idx) {
     var clr = { anom: '#8a1e15', win: '#1a6442', miss: '#7a5f0b' }[category];
     var bg = { anom: '#fdf6f5', win: '#f0f6ea', miss: '#fffbe8' }[category];
@@ -1598,7 +1598,7 @@
           ) : '') +
           sparkHtml +
           '<div style="margin-top:12px;display:flex;gap:8px">' +
-            '<button class="rv-alf-btn" data-rv-ask-prefill="' + askPrompt + '" style="font-size:11.5px;padding:5px 10px">💬 Ask ARIA for more detail</button>' +
+            '<button class="rv-alf-btn" data-rv-ask-prefill="' + askPrompt + '" style="font-size:11.5px;padding:5px 10px">💬 Ask Host for more detail</button>' +
           '</div>' +
         '</div>' +
       '</details>'
@@ -1651,7 +1651,7 @@
             '</div>'
           ) : '') +
 
-          // v39.15 — each item is now expandable. Click any to see full detail, key figures, matching action, sparkline, and "Ask ARIA for more"
+          // v39.15 — each item is now expandable. Click any to see full detail, key figures, matching action, sparkline, and "Ask Host for more"
           '<p class="sub" style="margin:10px 0 8px;font-size:12px;color:#7b8494">Click any item to expand — see the full finding, key numbers, related ARIA action, and get more detail on demand.</p>' +
           '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:8px;align-items:start">' +
             // Anomalies
@@ -1906,7 +1906,7 @@
           '<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:12px">' +
             '<div>' +
               '<h3 style="margin:0">Team input · revenue management questionnaire</h3>' +
-              '<p class="sub" style="margin:4px 0 0">' + subs.length + ' submission' + (subs.length === 1 ? '' : 's') + '. The most recent one is wired into ARIA\'s context — Ask ARIA answers now reflect how the team actually works.</p>' +
+              '<p class="sub" style="margin:4px 0 0">' + subs.length + ' submission' + (subs.length === 1 ? '' : 's') + '. The most recent one is wired into ARIA\'s context — Ask Host answers now reflect how the team actually works.</p>' +
             '</div>' +
             '<div style="font-size:11px;color:#7b8494;text-align:right">' +
               (cachedAge != null ? '<div>Cached ' + cachedAge + ' min ago</div>' : '') +
@@ -3503,7 +3503,7 @@
           '<button class="rv-btn primary" data-rv-alf-refresh>Refresh ARIA</button>' +
           '<button class="rv-btn" data-rv-alf-pdf>📄 Download Brief as PDF</button>' +
           '<button class="rv-btn" data-rv-view="calendar">Open Calendar</button>' +
-          '<button class="rv-btn" data-rv-open-aria="1">Ask ARIA a question</button>' +
+          '<button class="rv-btn" data-rv-open-aria="1">Ask Host a question</button>' +
           '<span data-rv-alf-status style="margin-left:12px;font-size:12px;opacity:.7"></span>' +
         '</div>' +
       '</div>'
@@ -3896,7 +3896,7 @@
           '<div style="font-size:48px;margin-bottom:8px">🎩</div>' +
           '<p>ARIA is preparing your morning brief…</p>' +
           '<p style="font-size:12px;opacity:.7">On first run this takes 30–60 seconds while he reads the overnight data.</p>' +
-          '<p style="margin-top:16px"><button class="rv-alf-btn" data-rv-alf-refresh>Ask ARIA to begin</button></p>' +
+          '<p style="margin-top:16px"><button class="rv-alf-btn" data-rv-alf-refresh>Ask Host to begin</button></p>' +
         '</div>'
       );
     } else {
@@ -4066,13 +4066,13 @@
       render();
       return;
     }
-    // v39.28 — "Ask ARIA a question" button opens the floating panel directly.
+    // v39.28 — "Ask Host a question" button opens the floating panel directly.
     var openAria = t.closest('[data-rv-open-aria]');
     if (openAria) {
       if (window.FloatingARIA) window.FloatingARIA.open();
       return;
     }
-    // v39.28 — Ask ARIA prefill now opens the floating ARIA panel (no more inline Agent tab).
+    // v39.28 — Ask Host prefill now opens the floating ARIA panel (no more inline Agent tab).
     var askP = t.closest('[data-rv-ask-prefill]');
     if (askP) {
       var pre = decodeURIComponent(askP.getAttribute('data-rv-ask-prefill') || '');

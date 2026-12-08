@@ -2417,7 +2417,23 @@
     if (fbView === 'disc') return renderDisc(el, S, P);
     if (fbView === 'term') return renderTerm(el, S, P); if (fbView === 'brk') return renderBrk(el, S, P); if (fbView === 'menu') return renderMenu(el, S, P);
     var cut = T.asOfDay(), m = cut.slice(0, 7), pe = T.pePeriod('month', m), act = T.agg(T.rowsFor(m, 'actual')), h = '';
-    if (!pe) { el.innerHTML = '<div class="card"><h2>No Period End report for this month</h2><p class="sub">Food and drink sales by outlet come from the Rezlynx Period End / End of Day report.</p></div>'; return; }
+    if (!pe) {
+      /* v39.48 — fallback: no Period End yet (it's a month-end export).
+         Show the daily F&B from the A&F feed instead so the page isn't empty. */
+      var _mRows = T.rowsFor(m, 'actual');
+      var _food = 0, _bev = 0, _fbTot = 0, _rooms = 0;
+      _mRows.forEach(function (r) { var fb = T.net(r.fb || 0); _food += T.net((r.food || 0)); _bev += T.net((r.bev || 0)); _fbTot += fb; _rooms += (r.rooms || 0); });
+      var _dailyHtml = '';
+      if (S.daily) {
+        var _dk = Object.keys(S.daily).filter(function(k){return k.slice(0,7)===m;}).sort().slice(-14).reverse();
+        if (_dk.length) {
+          _dailyHtml = '<div class="card"><h2>Food and beverage by day <span style="display:inline-block;width:8px;height:8px;background:#1a8f63;border-radius:50%;margin-left:8px;vertical-align:middle;position:relative;top:-2px" title="Live from Guestline API"></span><span style="font-size:11px;color:#1a8f63;margin-left:6px;font-weight:600;letter-spacing:.2px;text-transform:uppercase">Guestline API</span></h2><p class="sub">From Guestline\'s End of Day feed, net of VAT, latest first</p><div class="scroll" style="max-height:330px"><table><tr><th>Day</th><th class="n">Food</th><th class="n">Beverage</th><th class="n">Food and beverage</th><th class="n">Rooms sold</th><th class="n">Per occupied room</th><th class="n">All revenue</th></tr>' + _dk.map(function (k) { var d = S.daily[k], fbv = (d.food || 0) + (d.bev || 0); return '<tr><td>' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(k + 'T12:00:00').getDay()] + ' ' + dlabel(k) + '</td><td class="n">' + gbp(d.food) + '</td><td class="n">' + gbp(d.bev) + '</td><td class="n">' + gbp(fbv) + '</td><td class="n">' + num(d.rooms) + '</td><td class="n">' + gbp(d.rooms ? fbv / d.rooms : null, 2) + '</td><td class="n">' + gbp(d.net) + '</td></tr>'; }).join('') + '</table></div></div>';
+        }
+      }
+      var _tilesHtml = '<div class="tiles">' + tile('Food and drink sales', gbp(_fbTot), 'month to date · from A&amp;F') + tile('Food', gbp(_food), _fbTot ? pc(_food/_fbTot) + ' of total' : '') + tile('Drinks', gbp(_bev), _fbTot ? pc(_bev/_fbTot) + ' of total' : '') + tile('Per occupied room', gbp(_rooms ? _fbTot/_rooms : null, 2), num(_rooms) + ' room nights') + '</div>';
+      el.innerHTML = fbSeg(P) + '<div class="filters"><span class="note" style="margin:0">' + MN[+m.slice(5) - 1] + ' ' + m.slice(0, 4) + ' to date, from Guestline\'s A&amp;F feed. Outlet breakdown will appear once the Period End export is loaded at month-end.</span></div>' + _tilesHtml + _dailyHtml;
+      return;
+    }
     var F = T.peGroup(pe, 'FOOD'), B = T.peGroup(pe, 'BEVERAGE'), food = F.total[0], bev = B.total[0], tot = food + bev;
     var lines = F.lines.map(function (l) { return [l[1], l[2], 'Food', l[0]]; }).concat(B.lines.map(function (l) { return [l[1], l[2], 'Drinks', l[0]]; })).filter(function (l) { return l[1] > 0.5; }).sort(function (x, y) { return y[1] - x[1]; });
     var meal = { Breakfast: 0, Lunch: 0, Dinner: 0, 'Bar': 0, 'Room service and other': 0 };

@@ -662,7 +662,11 @@
         // token via ?tok=. Token is short-lived and signed, not the raw key.
         if (snapMeta.asOfDate && window.AF_PDF_AVAILABLE && window.AF_PDF_AVAILABLE[snapMeta.asOfDate] && window.AF_PDF_TOKEN) {
           var pdfUrl = 'https://europe-west2-brandonhall-7bdef.cloudfunctions.net/glAFPdfGet?date=' + encodeURIComponent(snapMeta.asOfDate) + '&tok=' + encodeURIComponent(window.AF_PDF_TOKEN);
-          base += ' · <a href="' + pdfUrl + '" target="_blank" style="color:inherit;text-decoration:underline;font-weight:600">📄 Source PDF</a>';
+          /* v39.48 — force window.open with noopener so Chrome actually opens a new tab
+             instead of silently killing the click on streamed PDF content. The
+             href stays as a fallback for middle-click / cmd-click behaviour. */
+          var _pdfClick = 'event.preventDefault(); event.stopPropagation(); var w = window.open(' + JSON.stringify(pdfUrl) + ', \'_blank\', \'noopener,noreferrer\'); if (w) { w.opener = null; } return false;';
+          base += ' · <a href="' + pdfUrl + '" target="_blank" rel="noopener noreferrer" onclick="' + _pdfClick + '" style="color:inherit;text-decoration:underline;font-weight:600;cursor:pointer">📄 Source PDF</a>';
         }
         return base + '</div>';
       }
@@ -992,7 +996,7 @@
     html += '<div class="tile"><div class="l">Food revenue</div><div class="v">' + gbp(food) + '</div><div class="d">' + pc(foodRev ? food / foodRev : null) + ' of F&amp;B</div></div>';
     html += '<div class="tile"><div class="l">Beverage revenue</div><div class="v">' + gbp(bev) + '</div><div class="d">' + pc(foodRev ? bev / foodRev : null) + ' of F&amp;B</div></div>';
     if (bkMissing) {
-      html += '<div class="tile" style="background:#fff8e1;border-color:#f3d65f"><div class="l">Breakfasts served</div><div class="v" style="color:#8a6900">—</div><div class="d" style="color:#8a6900"><b>' + bkStaleNote + '</b><br><span style="font-size:11px">extract not processed yet; refresh after 09:30</span></div></div>';
+      html += '<div class="tile"><div class="l">Breakfasts served</div><div class="v" style="color:#6b7280">—</div><div class="d" style="color:#8e8c85;font-size:11px">Postings export not loaded yet</div></div>';
     } else {
       html += '<div class="tile"><div class="l">Breakfasts served</div><div class="v">' + num(bkTotal) + '</div><div class="d">' + num(inr) + ' in the rate · ' + num(paid) + ' paid on the day</div></div>';
     }
