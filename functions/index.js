@@ -121,13 +121,8 @@ exports.register = onRequest({ cors: true, region: "europe-west1" }, async (req,
   res.json({ ok: true, userId });
 });
 
-// ── HosBIZ morning alerts (07:15 London) + test/preview endpoint ─────────────
-// ── HosBIZ name + PIN sign-in ────────────────────────────────────────────────
-// Deploy only the HosBIZ functions, by name, so nothing else on the project changes:
-// firebase deploy --only functions:hosbizAlertsDaily,functions:hosbizAlertTest,functions:hosbizLogin,functions:hosbizPinSet
-const hosbiz = require("./hosbiz-alerts");
-exports.hosbizAlertsDaily = hosbiz.hosbizAlertsDaily;
-exports.hosbizAlertTest = hosbiz.hosbizAlertTest;
-const hosbizAuth = require("./hosbiz-auth");
-exports.hosbizLogin = hosbizAuth.hosbizLogin;
-exports.hosbizPinSet = hosbizAuth.hosbizPinSet;
+// ── HosBIZ + MyHos functions ─────────────────────────────────────────────────
+// hosbiz-alerts.js, hosbiz-auth.js and myhos.js in this folder are kept for reference only.
+// They are deployed separately as their own "hosbiz" codebase from the hosbiz-deploy folder
+// (firebase deploy --only functions --project brandonhall-7bdef), so they are NOT exported here:
+// exporting them from this codebase too would clash with that deployment.
