@@ -1,0 +1,42 @@
+{
+  "updatedAt": "2026-12-08T22:30:00Z",
+  "source": "ClubRight",
+  "kpi": {
+    "activeMembers": 654, "activeMemberships": 549, "newToday": 4, "cancelledToday": 0,
+    "newMonth": 14, "leftMonth": 4, "tillToday": 132.55,
+    "recurringCurrent": 18524.25, "recurringPrevious": 17947.75,
+    "nextMonthExpected": 18409.75, "nextMonthMemberships": 282,
+    "overdueAmount": 0, "overdueCount": 0, "failed92": 0,
+    "liveDD": 0, "membershipsTotal": 549,
+    "inClub": 0, "doorToday": 50,
+    "redAlert": 530, "amberAlert": 69, "sleeping": 437, "frozen": 0
+  },
+  "visits": {
+    "total": 148, "unique": 105, "classVisits": 5, "peakHour": "17:00", "busiestDay": "Monday",
+    "returningPct": 31, "firstCheckIn": "2026-12-03", "avgFirstIn": "06:51", "avgLastIn": "16:37",
+    "door": 113, "staff": 35
+  },
+  "daily": [["3 Dec",5,0],["4 Dec",7,0],["5 Dec",0,0],["6 Dec",22,0],["7 Dec",53,4],["8 Dec",56,1]],
+  "hours": [["05",2,0],["06",12,0],["07",8,2],["08",6,1],["09",15,1],["10",11,0],["11",7,0],["12",4,2],["13",4,0],["14",4,0],["15",8,3],["16",7,2],["17",18,4],["18",13,7],["19",7,0]],
+  "heat": {
+    "Mon": [2,5,2,2,6,4,2,1,2,2,3,4,11,5,6],
+    "Tue": [0,6,5,2,6,5,4,1,2,2,5,3,7,8,1],
+    "Wed": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    "Thu": [0,0,0,1,2,0,1,1,0,0,0,0,0,0,0],
+    "Fri": [0,1,1,1,1,2,0,1,0,0,0,0,0,0,0],
+    "Sat": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    "Sun": [0,0,2,1,1,0,0,2,0,0,3,2,4,7,0]
+  },
+  "bands": [["Early morning (05:00–08:59)",31,22],["Daytime (09:00–15:59)",59,null],["Evening (16:00–22:59)",58,null]],
+  "dow": [["Monday",4.4],["Tuesday",4.4],["Wednesday",0],["Thursday",0.4],["Friday",0.5],["Saturday",0],["Sunday",1.7]],
+  "freq": [["No visits",549],["1–3 visits",103],["4–8 visits",2],["9–15 visits",0],["16+ visits",0]],
+  "plans": [["Legacy Annual",248,248],["Legacy Monthly",223,223],["Legacy Joint Monthly",105,53],["Legacy Family Monthly",74,21],["Adult Monthly",3,3],["Discounted Monthly",1,1]],
+  "methods": [["Standing order",293,398,0],["Cash / nothing set up",255,255,0],["None",1,1,0]],
+  "forecast": [["Dec 26",226.04,67.5],["Jan 27",0,18409.75],["Feb 27",0,18409.75],["Mar 27",0,18409.75],["Apr 27",0,18409.75],["May 27",0,18409.75]],
+  "util": [["Spin",60,"6 of 10"],["Yoga",13.9,"5 of 36"],["Dance Fit",6.7,"1 of 15"],["Pilates",5.6,"1 of 18"]],
+  "load": [["Jack McDermott",6],["Zoe Tsim",4],["Tony Johnson",4],["Jackie Clarke",2],["Romanie Boon",2]],
+  "tt": [["Tue 8 Dec 18:30","Yoga","Zoe Tsim","Studio",5,13],["Wed 9 Dec 17:45","Pump & Tone","Jack McDermott","Studio",4,11],["Wed 9 Dec 18:45","Core","Jack McDermott","Studio",5,10],["Thu 10 Dec 06:15","Circuits","Jack McDermott","Studio",3,12],["Thu 10 Dec 10:30","Aqua","Tony Johnson","Pool",6,12],["Fri 11 Dec 10:00","Yoga","Zoe Tsim","Studio",7,11],["Fri 11 Dec 17:30","Pilates","Jackie Clarke","Studio",5,13],["Mon 14 Dec 17:45","Spin","Tony Johnson","Studio",5,5],["Mon 14 Dec 18:45","Dance Fit","Romanie Boon","Studio",2,13],["Tue 15 Dec 18:30","Yoga","Zoe Tsim","Studio",5,13],["Wed 16 Dec 17:45","Pump & Tone","Jack McDermott","Studio",1,14],["Wed 16 Dec 18:45","Core","Jack McDermott","Studio",1,14],["Thu 17 Dec 06:15","Circuits","Jack McDermott","Studio",1,14],["Thu 17 Dec 10:30","Aqua","Tony Johnson","Pool",4,14],["Fri 18 Dec 10:00","Yoga","Zoe Tsim","Studio",3,15],["Fri 18 Dec 17:30","Pilates","Jackie Clarke","Studio",6,12],["Mon 21 Dec 17:45","Spin","Tony Johnson","Studio",2,8],["Mon 21 Dec 18:45","Dance Fit","Romanie Boon","Studio",2,13]],
+  "growth": [["Sep 26",54,0],["Oct 26",13,0],["Nov 26",8,0],["Dec 26",14,4]],
+  "sources": [["None recorded",100],["Word of mouth",76],["Facebook",10],["Search engine",7],["Instagram",5],["Newspaper",2],["Leaflet",1]],
+  "bench": [["Monthly member churn","0.1%","5.8%","8th"],["Net member growth","22.2%","−0.7%","95th"],["Revenue per member","£54.96","£34.80","70th"],["New joiners still active at 30 days","100%","89.2%","100th"]]
+}
