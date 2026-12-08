@@ -19,19 +19,36 @@
 
   /* ---------- people and permissions ----------
      modules: which tabs each person sees. fix: their HosFIX id (jobs they raise are logged under it). */
-  var ALL = ['today', 'fb', 'otb', 'ops', 'rota'];
+  var ALL = ['home', 'today', 'fb', 'otb', 'rota', 'desk', 'maint', 'hk', 'sales'];
   var USERS = {
     ajay: { name: 'Ajay Kawa', first: 'Ajay', init: 'AK', role: 'Chief Commercial Officer', modules: ALL, uid: 'hosbiz_ajay', fix: 'ajay', rotaEdit: true },
     raj:  { name: 'Raj Kumar', first: 'Raj',  init: 'RK', role: 'Global COO',               modules: ALL, uid: 'hosbiz_raj',  fix: 'raj',  rotaEdit: true },
     alia: { name: 'Alia Taub', first: 'Alia', init: 'AT', role: 'General Manager',          modules: ALL, uid: 'hosbiz_alia', fix: 'alia', rotaEdit: true }
   };
-  var MODULES = {
-    today: { label: 'Today', icon: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' },
-    fb:    { label: 'F&amp;B', icon: '<path d="M6 3v8a3 3 0 0 0 3 3v7M9 3v8M15 3c-2 2-2 6 0 8v10"/>', chips: true },
-    otb:   { label: 'Forecast', icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' },
-    ops:   { label: 'Ops', icon: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>' },
-    rota:  { label: 'Rota', icon: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3 3 0 0 1 0 6M21 20c0-2.6-1.6-4.8-4-5.6"/>' }
+  /* nav: shown in the bottom bar. The rest open from the Home tiles. */
+  var ICON = {
+    home: '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
+    today: '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>',
+    fb: '<path d="M6 3v8a3 3 0 0 0 3 3v7M9 3v8M15 3c-2 2-2 6 0 8v10"/>',
+    otb: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    rota: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3 3 0 0 1 0 6M21 20c0-2.6-1.6-4.8-4-5.6"/>',
+    desk: '<path d="M4 17h16M6 17a6 6 0 0 1 12 0M12 8V6M10 6h4M3 20h18"/>',
+    maint: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+    hk: '<path d="M3 18v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6M3 15h18M6 10V7a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3M3 18v2M21 18v2"/>',
+    sales: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>'
   };
+  var MODULES = {
+    home:  { label: 'Home', title: 'Home', nav: true },
+    today: { label: 'Today', title: 'Trading today', nav: true },
+    fb:    { label: 'F&amp;B', title: 'Food and beverage', nav: true, chips: true },
+    otb:   { label: 'Forecast', title: 'Forecast', nav: true },
+    rota:  { label: 'Rota', title: 'Rota and staff costs', nav: true },
+    desk:  { label: 'Front Desk', title: 'Front Desk' },
+    maint: { label: 'Maintenance', title: 'Maintenance' },
+    hk:    { label: 'Housekeeping', title: 'Housekeeping' },
+    sales: { label: 'Sales', title: 'Sales and events' }
+  };
+  Object.keys(MODULES).forEach(function (k) { MODULES[k].icon = ICON[k]; });
   function me() { return USERS[ls(UKEY) || ''] || null; }
   function canSee(m) { var u = me(); return !!(u && u.modules.indexOf(m) >= 0); }
 
@@ -105,7 +122,7 @@
   var S = {
     data: null, af: null, live: null, pdfDates: {},
     byDay: {}, closedDays: [], forwardDays: [], latestClosed: null, today: null,
-    range: 'y', view: 'today', stale: false, off: false, loadedAt: 0,
+    range: 'y', view: 'home', sales: null, cost: {}, stale: false, off: false, loadedAt: 0,
     covers: null, items: {}, itemsDay: null, otb: { mode: '14', from: null, to: null }
   };
   function isClosed(x) { return !!x.cl; }
@@ -438,7 +455,8 @@
     var t = tally(days);
     var h = '<div class="hero"><div class="hl">F&amp;B revenue</div><div class="when">' + rangeLabel() + '</div><div class="rev">' + fmtGBP(t.fb) + '</div>' +
       '<div class="sub">Food ' + fmtGBP(t.food) + ' · Beverage ' + fmtGBP(t.bev) + (t.rooms ? ' · ' + fmtGBP2(t.fb / t.rooms) + ' per occupied room' : '') + '</div></div>';
-    h += seg('fbseg', [['sum', 'Tills'], ['cov', 'Covers'], ['items', 'What sold'], ['disc', 'Discounts']], fbTab);
+    h += seg('fbseg', [['sum', 'Tills'], ['food', 'Food'], ['cov', 'Covers'], ['items', 'Items'], ['disc', 'Discounts']], fbTab);
+    if (fbTab === 'food') return h + fbFood(sp);
     if (fbTab === 'cov') return h + fbCovers(sp, t);
     if (fbTab === 'items') return h + fbItems();
     if (fbTab === 'disc') return h + fbDiscounts();
@@ -471,6 +489,46 @@
     return h;
   }
 
+  var FOOD_MEAL = { RES1_BRK: 'Breakfast', RES1_LUN: 'Lunch', BAR1_LUN: 'Lunch', RES1_DIN: 'Dinner', BAR1_DIN: 'Dinner', AFT_TEA: 'Afternoon tea', RS_FOOD: 'Room service',
+    FUN_LUN: 'Functions', FUN_DIN: 'Functions', CON_LUN: 'Conference', CON_DIN: 'Conference', PKL_FOOD: 'Pack lunches' };
+  function fbFood(sp) {
+    var days = closedIn(sp.start, sp.end).map(function (x) { return x.d; }).slice(-14);
+    var missing = days.filter(function (d) { return !S.items[d]; });
+    missing.slice(0, 4).forEach(loadItems);
+    if (missing.length) return '<div class="empty"><span class="spin dark"></span> &nbsp;Loading till lines: ' + (days.length - missing.length) + ' of ' + days.length + ' days</div>';
+    var dish = {}, drink = {}, meal = {}, foodN = 0, foodQ = 0, drinkN = 0;
+    days.forEach(function (d) {
+      (S.items[d].items || []).forEach(function (it) {
+        var n = +it.n || 0, q = +it.q || 0, k = it.d || '(unnamed)';
+        if (n <= 0 || DISC_RE.test(k)) return;
+        if (FOOD_MEAL[it.c]) {
+          var m = FOOD_MEAL[it.c]; meal[m] = meal[m] || { n: 0, q: 0 }; meal[m].n += n; meal[m].q += q;
+          var r = dish[k] = dish[k] || { d: k, n: 0, q: 0, meal: {} }; r.n += n; r.q += q; r.meal[m] = 1; foodN += n; foodQ += q;
+        } else { var r2 = drink[k] = drink[k] || { d: k, n: 0, q: 0 }; r2.n += n; r2.q += q; drinkN += n; }
+      });
+    });
+    var dl = Object.keys(dish).map(function (k) { return dish[k]; }), top = dl.slice().sort(function (a, b) { return b.n - a.n; });
+    var topSet = {}; top.slice(0, 15).forEach(function (x) { topSet[x.d] = 1; });
+    var slow = dl.filter(function (x) { return x.q > 0 && !topSet[x.d]; }).sort(function (a, b) { return a.q - b.q || a.n - b.n; }).slice(0, 8);
+    var label = days.length === 1 ? labelShort(days[0]) : labelShort(days[0]) + ' to ' + labelShort(days[days.length - 1]);
+    var h = '<div class="grid2">' + kpi('Food sold', fmtGBP(foodN), fmtInt(foodQ) + ' items · ' + (foodQ ? fmtGBP2(foodN / foodQ) + ' average' : '')) +
+      kpi('Drinks sold', fmtGBP(drinkN), foodN + drinkN ? fmtPct(drinkN / (foodN + drinkN) * 100, 0) + ' of till sales' : '') + '</div>';
+    var ml = Object.keys(meal).sort(function (a, b) { return meal[b].n - meal[a].n; }), mx = ml.length ? meal[ml[0]].n : 1;
+    h += '<h2 class="bsec">Food by meal</h2><div class="card">' + ml.map(function (m) {
+      return '<div class="brow"><div class="bt"><span>' + m + ' · ' + fmtInt(meal[m].q) + ' items</span><b>' + fmtGBP(meal[m].n) + '</b></div>' + bar(meal[m].n, mx, 'c1') + '<div class="bs2">' + (meal[m].q ? fmtGBP2(meal[m].n / meal[m].q) + ' an item · ' : '') + fmtPct(meal[m].n / (foodN || 1) * 100, 0) + ' of food</div></div>';
+    }).join('') + '</div>';
+    h += '<h2 class="bsec">Best-selling dishes</h2><div class="card list">' + top.slice(0, 15).map(function (x, i) {
+      return '<div class="irow"><span>' + esc(x.d) + '<small class="sub2">' + Object.keys(x.meal).join(', ') + ' · ' + fmtGBP2(x.n / (x.q || 1)) + ' each</small></span><em>×' + fmtInt(x.q) + '</em><b>' + fmtGBP(x.n) + '</b></div>';
+    }).join('') + '</div>';
+    if (slow.length) h += '<h2 class="bsec">Slowest sellers</h2><div class="card list">' + slow.map(function (x) {
+      return '<div class="irow"><span>' + esc(x.d) + '<small class="sub2">' + Object.keys(x.meal).join(', ') + '</small></span><em>×' + fmtInt(x.q) + '</em><b>' + fmtGBP(x.n) + '</b></div>';
+    }).join('') + '</div>';
+    var dtop = Object.keys(drink).map(function (k) { return drink[k]; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 10);
+    if (dtop.length) h += '<h2 class="bsec">Top drinks</h2><div class="card list">' + dtop.map(function (x) {
+      return '<div class="irow"><span>' + esc(x.d) + '</span><em>×' + fmtInt(x.q) + '</em><b>' + fmtGBP(x.n) + '</b></div>';
+    }).join('') + '</div>';
+    return h + '<div class="foot-note">' + label + (closedIn(sp.start, sp.end).length > 14 ? ' (the most recent 14 days of the range)' : '') + '. From Guestline’s till lines, net of VAT, before discounts. Breakfasts included in the room rate aren’t till sales.</div>';
+  }
   function fbCovers(sp, t) {
     if (!S.covers) { loadCovers(); return '<div class="empty"><span class="spin dark"></span> &nbsp;Loading covers…</div>'; }
     if (S.covers.error) return '<div class="note warn">' + esc(S.covers.error) + '</div>';
@@ -580,6 +638,89 @@
       .then(function () { delete S['_il' + d]; if (S.view === 'fb') paint(); });
   }
 
+  /* ================= HOME ================= */
+  function tile(k, value, sub, cls) {
+    return '<button type="button" class="ht ' + (cls || '') + '" data-go="' + k + '"><span class="ht-top"><svg viewBox="0 0 24 24">' + ICON[k] + '</svg><span>' + MODULES[k].label + '</span></span>' +
+      '<b>' + value + '</b><span class="ht-s">' + (sub || '') + '</span></button>';
+  }
+  function loadSales() {
+    if (S._salesLoading) return; S._salesLoading = true;
+    authGet(BASE + 'hosbizSales').then(function (j) { S.sales = j && j.ok ? j : { error: (j && j.error) || 'Sales couldn’t be loaded' }; })
+      .catch(function (e) { S.sales = { error: e && e.auth ? 'Sign in again to see sales.' : 'Sales and events aren’t switched on yet, or there’s no signal.' }; })
+      .then(function () { S._salesLoading = false; if (S.view === 'sales' || S.view === 'home') paint(); });
+  }
+  function loadCost(d) {
+    if (S.cost[d] || S['_cl' + d]) return; S['_cl' + d] = 1;
+    authGet(BASE + 'hosbizStaffCost?date=' + d).then(function (j) { S.cost[d] = j && j.ok ? j : { error: 'Staff costs couldn’t be loaded' }; })
+      .catch(function () { S.cost[d] = { error: 'Staff costs aren’t switched on yet, or there’s no signal.' }; })
+      .then(function () { delete S['_cl' + d]; if (['home', 'rota'].indexOf(S.view) >= 0) paint(); });
+  }
+  function viewHome() {
+    var u = me(), h = londonNow().hour, greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    var ops = HB._ops || {}, O = ops.O || {}, D = ops.D || {}, R = ops.R || {};
+    if (HB._opsStart) HB._opsStart();
+    if (!S.sales) loadSales();
+    loadCost(S.today || londonNow().day);
+    var html = '<div class="bhead"><h1>' + greet + (u ? ', ' + esc(u.first) : '') + '</h1><div class="bdate">' + labelDay(S.today || londonNow().day) + '</div></div><div class="hgrid">';
+    // Trading
+    if (S.data && S.latestClosed) {
+      var y = tally([S.byDay[S.latestClosed]]), mp = monthPosition(S.today.slice(0, 7));
+      html += tile('today', fmtGBP(y.total), labelShort(S.latestClosed).split(' ')[0] + ' · ' + fmtPct(y.occ, 0) + ' occ · ' + monthName(S.today.slice(0, 7)).slice(0, 3) + ' ' + fmtGBP(mp.total), 'lead');
+      html += tile('fb', fmtGBP(y.fb), 'Last night · ' + fmtInt(y.bk.total) + ' breakfasts');
+      var fr = 0, fb2 = 0; for (var i = 0; i < 7; i++) { var f = forecastNight(shift(S.today, i)); fr += f.fc; fb2 += f.ob.so; }
+      html += tile('otb', fmtPct(fr / (LET * 7) * 100, 0), 'Next 7 nights · ' + fmtPct(fb2 / (LET * 7) * 100, 0) + ' booked now');
+    } else {
+      html += tile('today', '…', 'Loading trading', 'lead') + tile('fb', '…', '') + tile('otb', '…', '');
+    }
+    // Rota and cost
+    var c = S.cost[S.today || londonNow().day];
+    var onToday = R.doc ? (R.doc.staff || []).filter(function (st) { var x = R.doc.rota && R.doc.rota[S.today] ? R.doc.rota[S.today][st.id] : null; if (x && typeof x === 'object') x = x.shift; x = String(x || '').toLowerCase(); return x && ['off', 'holiday', 'sick', 'on call', 'in lieu', 'unavailable'].indexOf(x) < 0; }).length : null;
+    html += tile('rota', c && !c.error ? fmtGBP(c.total.cost) : onToday != null ? fmtInt(onToday) + ' on' : '…', (onToday != null ? fmtInt(onToday) + ' working today' : '') + (c && !c.error ? ' · staff cost' : ''));
+    // Front desk
+    var notes = Array.isArray(D.notes) ? D.notes.filter(function (n) { return !n.done; }).length : null, parcels = Array.isArray(D.parcels) ? D.parcels.length : null;
+    html += tile('desk', notes != null ? fmtInt(notes) + ' <small>notes</small>' : '…', parcels != null ? fmtInt(parcels) + ' parcel' + (parcels === 1 ? '' : 's') + ' waiting' : '');
+    // Maintenance
+    var open = Array.isArray(O.jobs) ? O.jobs.filter(function (j) { return ['complete', 'completed', 'done', 'closed', 'resolved'].indexOf(String(j.status || '').toLowerCase()) < 0; }) : null;
+    var urg = open ? open.filter(function (j) { return j.priority === 'urgent'; }).length : 0;
+    html += tile('maint', open ? fmtInt(open.length) + ' <small>open</small>' : '…', open ? (urg ? urg + ' urgent' : 'None urgent') : '', urg ? 'alert' : '');
+    // Housekeeping
+    var rooms = Array.isArray(O.rooms) ? O.rooms : null, done = rooms ? rooms.filter(function (r) { return r.status === 'done'; }).length : 0;
+    html += tile('hk', rooms ? done + ' <small>of ' + rooms.length + '</small>' : '…', rooms ? 'rooms done today' + (Array.isArray(O.reqs) && O.reqs.length ? ' · ' + O.reqs.length + ' requests' : '') : '');
+    // Sales
+    var sa = S.sales;
+    html += tile('sales', sa && !sa.error ? fmtInt(sa.counts.enquiry + sa.counts.provisional) + ' <small>open</small>' : '…',
+      sa && !sa.error ? fmtGBP(sa.values.confirmedNext90) + ' confirmed, next 90 days' + (sa.counts.overdue ? ' · <span class="dn">' + sa.counts.overdue + ' overdue</span>' : '') : sa && sa.error ? 'Not switched on yet' : '');
+    html += '</div>';
+    return html + '<div class="foot-note">Tap a section for the detail. Trading figures are from Guestline and the 06:00 A&amp;F; the rest is live.</div>';
+  }
+
+  /* ================= SALES ================= */
+  var EVENT_NAME = { wedding: 'Wedding', meeting: 'Meeting or conference', birthday: 'Birthday', celebration: 'Celebration', funeral: 'Celebration of life', christmas: 'Christmas or New Year', other: 'Other' };
+  var STATUS_PILL = { enquiry: ['Enquiry', 'grey'], provisional: ['Provisional', 'amber'], confirmed: ['Confirmed', 'green'], cancelled: ['Cancelled', 'red'] };
+  function viewSales() {
+    var sa = S.sales;
+    if (!sa) { loadSales(); return '<div class="empty"><span class="spin dark"></span> &nbsp;Loading enquiries…</div>'; }
+    if (sa.error) return '<div class="note warn">' + esc(sa.error) + '</div><button type="button" class="live-btn" id="sales-retry">Try again</button>';
+    var c = sa.counts, v = sa.values, t = S.today || londonNow().day;
+    var h = '<div class="stats">' + kpiStat(c.enquiry, 'Enquiries', 'navy') + kpiStat(c.provisional, 'Provisional', 'amber') + kpiStat(c.overdue, 'Follow-ups overdue', c.overdue ? 'red' : 'green') + '</div>';
+    h += '<div class="grid2">' + kpi('Pipeline value', fmtGBP(v.open), 'enquiries and provisionals') + kpi('Confirmed, next 90 days', fmtGBP(v.confirmedNext90), fmtInt(c.confirmedNext90) + ' event' + (c.confirmedNext90 === 1 ? '' : 's')) +
+      kpi('Conversion, 90 days', sa.conversion90 == null ? '–' : sa.conversion90 + '%', sa.won90 + ' won · ' + sa.lost90 + ' lost') + kpi('New enquiries', fmtInt(c.newLast30), 'last 30 days') + '</div>';
+    h += '<h2 class="bsec">Follow up</h2>' + (sa.followUps.length ? '<div class="card list">' + sa.followUps.map(function (e) {
+      var over = e.followUp && e.followUp < t, st = STATUS_PILL[e.status] || [e.status, 'grey'];
+      return '<div class="job"><div class="jt"><b>' + esc(e.company || e.name || 'Enquiry') + '</b><span class="age' + (over ? ' over' : '') + '">' + (e.followUp ? (over ? 'Overdue · ' : '') + labelShort(e.followUp) : 'No follow-up') + '</span></div>' +
+        '<div class="jm">' + esc([EVENT_NAME[e.event] || e.event, e.date ? labelShort(e.date) : '', e.pax ? e.pax + ' guests' : '', e.value ? fmtGBP(e.value) : ''].filter(Boolean).join(' · ')) + '</div>' +
+        '<div class="jp">' + '<span class="pill ' + st[1] + '">' + st[0] + '</span>' + (e.owner ? '<span class="who">' + esc(e.owner) + '</span>' : '') + (e.source ? '<span class="who">· ' + esc(e.source) + '</span>' : '') + '</div></div>';
+    }).join('') + '</div>' : '<div class="empty">No open enquiries.</div>');
+    h += '<h2 class="bsec">Coming up</h2>' + (sa.upcoming.length ? '<div class="card list">' + sa.upcoming.map(function (e) {
+      return '<div class="lrow2"><span><b>' + labelShort(e.date) + '</b></span><span class="m">' + esc(e.company || e.name || '') + '<small class="sub2">' + esc([EVENT_NAME[e.event] || e.event, e.pax ? e.pax + ' guests' : ''].filter(Boolean).join(' · ')) + '</small></span><b>' + (e.value ? fmtGBP(e.value) : '') + '</b></div>';
+    }).join('') + '</div>' : '<div class="empty">No confirmed events coming up.</div>');
+    function bars(list) { var mx = list.length ? list[0].n : 1; return '<div class="card">' + list.slice(0, 8).map(function (x) { return '<div class="brow"><div class="bt"><span>' + esc(EVENT_NAME[x.name] || x.name) + '</span><b>' + x.n + '</b></div>' + bar(x.n, mx, 'c3') + '</div>'; }).join('') + '</div>'; }
+    if (sa.byType.length) h += '<h2 class="bsec">Enquiries by type, 90 days</h2>' + bars(sa.byType);
+    if (sa.bySource.length) h += '<h2 class="bsec">Where they came from, 90 days</h2>' + bars(sa.bySource);
+    return h + '<div class="foot-note">From the HosSALES enquiries pipeline (' + fmtInt(sa.total) + ' records). Add and update enquiries in HosSALES as usual.</div>';
+  }
+  function kpiStat(v, l, cls) { return '<div class="stat ' + (cls || '') + '"><b>' + fmtInt(v) + '</b><span>' + l + '</span></div>'; }
+
   /* ================= ON THE BOOKS + FORECAST ================= */
   function viewOTB() {
     var o = S.otb, from, to;
@@ -632,7 +773,8 @@
   function paintFeed() {
     var el = $('feed'); if (!el) return;
     el.className = 'feed-strip'; el.onclick = loadData;
-    if (S.view === 'ops' || S.view === 'rota') { el.textContent = 'Live from HosFIX, HosHouse and the staff rota'; return; }
+    if (['desk', 'maint', 'hk', 'rota'].indexOf(S.view) >= 0) { el.textContent = 'Live from ' + ({ desk: 'Front Desk', maint: 'HosFIX', hk: 'HosHouse', rota: 'the staff rota' })[S.view]; return; }
+    if (S.view === 'sales') { el.textContent = 'Live from HosSALES enquiries'; return; }
     if (S.off) { el.classList.add('off'); el.textContent = 'Not connected · tap to retry'; }
     else if (S.stale && S.data && S.data.built) { el.classList.add('stale'); el.textContent = 'Guestline updated ' + relTime(S.data.built) + ' · may be stale'; }
     else if (S.data && S.data.built) el.textContent = 'Guestline · to ' + (S.latestClosed ? labelShort(S.latestClosed) : '–') + ' · updated ' + relTime(S.data.built);
@@ -645,10 +787,16 @@
     paintFeed();
     var mod = MODULES[S.view] || {};
     document.body.classList.toggle('no-chips', !mod.chips);
-    var main = $('main');
-    if (external[S.view]) { external[S.view].render(main); return; }
+    var main = $('main'), host = main;
+    if (!mod.nav) {
+      main.innerHTML = '<div class="secbar"><button type="button" class="back" id="go-home">‹ Home</button><h1>' + mod.title + '</h1></div><div id="sec" class="sec"></div>';
+      host = $('sec'); $('go-home').addEventListener('click', function () { setView('home'); });
+    }
+    if (external[S.view]) { external[S.view].render(host); return; }
+    if (S.view === 'home') { host.innerHTML = viewHome(); wireView(); return; }
+    if (S.view === 'sales') { host.innerHTML = viewSales(); wireView(); return; }
     if (!S.data) return;
-    main.innerHTML = S.view === 'fb' ? viewFB() : S.view === 'otb' ? viewOTB() : viewToday();
+    host.innerHTML = S.view === 'fb' ? viewFB() : S.view === 'otb' ? viewOTB() : viewToday();
     wireView();
   }
   function wireView() {
@@ -656,6 +804,8 @@
     if ((b = $('share'))) b.addEventListener('click', shareBrief);
     if ((b = $('alert-cta'))) b.addEventListener('click', openSheet);
     if ((b = $('see-live'))) b.addEventListener('click', loadLive);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (x) { x.addEventListener('click', function () { setView(x.getAttribute('data-go')); }); });
+    if ((b = $('sales-retry'))) b.addEventListener('click', function () { S.sales = null; paint(); });
     segWire('fbseg', function (k) { fbTab = k; paint(); });
     segWire('otbseg', function (k) { S.otb.mode = k; if (k === 'custom' && !S.otb.from) { S.otb.from = S.today; S.otb.to = shift(S.today, 13); } paint(); });
     if ((b = $('otb-from'))) b.addEventListener('change', function () { S.otb.from = this.value; paint(); });
@@ -770,12 +920,12 @@
     $('who').textContent = u.name + ' · ' + u.role;
     $('avatar').textContent = u.init;
     $('s-name').textContent = u.name; $('s-role').textContent = u.role;
-    $('nav').innerHTML = Object.keys(MODULES).filter(canSee).map(function (k) {
+    $('nav').innerHTML = Object.keys(MODULES).filter(function (k) { return canSee(k) && MODULES[k].nav; }).map(function (k) {
       return '<button type="button" data-v="' + k + '"><svg viewBox="0 0 24 24">' + MODULES[k].icon + '</svg>' + MODULES[k].label + '</button>';
     }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (b) { b.addEventListener('click', function () { setView(b.getAttribute('data-v')); }); });
     document.body.classList.add('ready');
-    setView(canSee(S.view) ? S.view : 'today');
+    setView(canSee(S.view) ? S.view : 'home');
   }
   function doSignOut() {
     ls(TKEY, null); ls(UKEY, null);
@@ -785,7 +935,7 @@
   function setView(v) {
     if (!canSee(v)) return;
     S.view = v;
-    Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (o) { o.classList.toggle('on', o.getAttribute('data-v') === v); });
+    Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (o) { var k = o.getAttribute('data-v'); o.classList.toggle('on', k === v || (k === 'home' && !(MODULES[v] || {}).nav)); });
     paint(); window.scrollTo(0, 0);
   }
 
@@ -828,7 +978,7 @@
     shift: shift, labelShort: labelShort, labelDay: labelDay, londonNow: londonNow, seg: seg, segWire: segWire, bar: bar, kpi: kpi,
     me: me, canSee: canSee, openForm: openForm, closeForm: closeForm, paint: paint, getToken: getToken, BASE: BASE,
     register: function (id, mod) { external[id] = mod; if (S.view === id && document.body.classList.contains('ready')) paint(); },
-    _S: S, _index: indexData, _tally: tally, _text: briefText, _setView: setView, _fc: fcModel, _fn: forecastNight
+    _S: S, _index: indexData, _tally: tally, _text: briefText, _setView: setView, _fc: fcModel, _fn: forecastNight, authGet: authGet, loadCost: loadCost
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

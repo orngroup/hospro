@@ -93,7 +93,8 @@
       }).catch(function () { O.roomList = []; });
     }).catch(function (e) { O.err = e; O.subs = false; repaint('ops'); });
   }
-  function repaint(v) { if (HB._S.view === v) HB.paint(); }
+  var LIVE_VIEWS = ['home', 'maint', 'hk', 'desk', 'rota'], rpT = null;
+  function repaint() { if (LIVE_VIEWS.indexOf(HB._S.view) < 0) return; clearTimeout(rpT); rpT = setTimeout(HB.paint, 120); }
 
   function isOpenJob(j) { var s = String(j.status || '').toLowerCase(); return ['complete', 'completed', 'done', 'closed', 'resolved'].indexOf(s) < 0; }
   var PRANK = { urgent: 0, high: 1, medium: 2, low: 3 };
@@ -306,7 +307,7 @@
   function renderDesk() {
     if (D.err) return failBox(D.err);
     var t = D.so[today()];
-    if (!t || D.notes == null || D.parcels == null || D.keys == null) return loading('Loading HosDesk…');
+    if (!t || D.notes == null || D.parcels == null || D.keys == null) return loading('Loading Front Desk…');
     var now = HB.londonNow(), mins = now.hour * 60 + (+now.time.slice(3, 5) || 0);
     var checks = SO_TASKS.map(function (k) {
       var c = t[k.key], done = c && (c.at || c.time), over = !done && mins > k.dl[0] * 60 + k.dl[1];
@@ -344,21 +345,19 @@
         var a = ageH(r.at);
         return '<div class="lrow2"><span><b>' + esc(r.key) + '</b></span><span class="m">Out with ' + esc(r.person || '?') + (r.by ? ', issued by ' + esc(r.by) : '') + '</span><span class="age' + (a >= 12 ? ' over' : '') + '">' + ageTxt(a) + '</span></div>';
       }).join('') + '</div>' : '<div class="empty">All master keys are in.</div>');
-    return h + '<div class="foot-note">Live from HosDesk and the reception key and parcel logs.</div>';
+    return h + '<div class="foot-note">Live from the Front Desk (HosDesk) shift checks, notes, and the parcel and key logs.</div>';
   }
 
-  HB.register('ops', {
-    render: function (host) {
-      subscribe(); if (O.tab === 'desk') deskSub();
-      var body = O.tab === 'desk' ? renderDesk() : O.err && !O.jobs ? failBox(O.err) : O.tab === 'hk' ? renderHK() : renderMaint();
-      host.innerHTML = HB.seg('opsseg', [['maint', 'Maintenance'], ['hk', 'Housekeeping'], ['desk', 'HosDesk']], O.tab) + body;
-      HB.segWire('opsseg', function (k) { O.tab = k; HB.paint(); });
-      var b;
-      if ((b = $('raise-job'))) b.addEventListener('click', raiseJobForm);
-      if ((b = $('hk-prio'))) b.addEventListener('click', prioForm);
-      if ((b = $('hk-req'))) b.addEventListener('click', reqForm);
-    }
-  });
+  function wireOps() {
+    var b;
+    if ((b = $('raise-job'))) b.addEventListener('click', raiseJobForm);
+    if ((b = $('hk-prio'))) b.addEventListener('click', prioForm);
+    if ((b = $('hk-req'))) b.addEventListener('click', reqForm);
+  }
+  HB.register('maint', { render: function (host) { subscribe(); host.innerHTML = O.err && !O.jobs ? failBox(O.err) : renderMaint(); wireOps(); } });
+  HB.register('hk', { render: function (host) { subscribe(); host.innerHTML = O.err && !O.rooms ? failBox(O.err) : renderHK(); wireOps(); } });
+  HB.register('desk', { render: function (host) { deskSub(); host.innerHTML = renderDesk(); } });
+  HB._opsStart = function () { subscribe(); deskSub(); rotaSub(); };
 
   /* ================= ROTA ================= */
   var R = { doc: null, err: null, day: null, filter: 'on', subs: false };
@@ -407,9 +406,18 @@
             '<span class="rs ' + r.k + '">' + esc(r.k === 'off' ? 'Off' : cap(r.v)) + '</span></button>';
         }).join('') : '<div class="bs2">Nobody on</div>') + '</div>';
     });
+    var cost = HB._S.cost[day]; if (!cost) HB.loadCost(day);
+    var costHtml = '';
+    if (cost && !cost.error) {
+      var mx = cost.depts.length ? cost.depts[0].cost : 1;
+      costHtml = '<div class="card costc"><div class="gh"><b>Staff cost · ' + HB.labelShort(day) + '</b><span>' + HB.fmtGBP(cost.total.cost) + '</span></div>' +
+        cost.depts.map(function (d) { return '<div class="brow"><div class="bt"><span>' + esc(d.name) + ' · ' + d.people + ' on · ' + d.hours + 'h</span><b>' + HB.fmtGBP(d.cost) + '</b></div>' + HB.bar(d.cost, mx, 'c3') + '</div>'; }).join('') +
+        '<div class="bs2" style="padding-top:8px">' + cost.total.people + ' people · ' + cost.total.hours + ' hours. Week of ' + HB.labelShort(cost.week[0].date) + ': ' + HB.fmtGBP(cost.weekTotal) + '.' +
+        (cost.total.noRate ? ' ' + cost.total.noRate + ' rostered without a pay rate, so not costed.' : '') + ' Rostered shifts × pay rate; excludes employer NI, pension and holiday pay.</div></div>';
+    } else if (cost && cost.error) costHtml = '<div class="note">' + esc(cost.error) + '</div>';
     host.innerHTML = '<div class="daynav"><button type="button" id="rd-prev" aria-label="Previous day">‹</button><div><b>' + HB.labelDay(day) + '</b><small>' + (day === today() ? 'Today' : '<a href="#" id="rd-today">Back to today</a>') + '</small></div><button type="button" id="rd-next" aria-label="Next day">›</button></div>' +
       '<div class="week">' + week + '</div>' +
-      '<div class="stats three">' + stat(totalOn, 'Working', 'navy') + stat(totalLeave, 'On leave', totalLeave ? 'amber' : '') + stat(staff.length - totalOn - totalLeave, 'Off', '') + '</div>' +
+      costHtml + '<div class="stats three">' + stat(totalOn, 'Working', 'navy') + stat(totalLeave, 'On leave', totalLeave ? 'amber' : '') + stat(staff.length - totalOn - totalLeave, 'Off', '') + '</div>' +
       HB.seg('rfilter', [['on', 'Working and leave'], ['all', 'Everyone']], R.filter) + sections +
       '<div class="foot-note">' + (canEdit ? 'Tap a name to change their shift. Changes go straight to the live rota and staff see them on My Rota.' : 'View only.') + (R.doc.updated ? ' Rota last updated ' + new Date(R.doc.updated).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : '') + '</div>';
     $('rd-prev').addEventListener('click', function () { R.day = HB.shift(day, -1); HB.paint(); });
