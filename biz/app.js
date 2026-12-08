@@ -1,34 +1,46 @@
-/* HosBIZ — mobile companion for Brandon Hall.
-   v2 · Phase 1 — Morning brief.
-   Data: glData (Guestline closed days, same feed as HosBUSINESS) and glAFGet (06:00 A&F snapshot,
-   locked to Rezlynx). Formulas are copied from HosBUSINESS tradingTally so the figures match the dashboard:
-   rooms revenue = A − ROOM_HIRE, other = ROOM_HIRE + C + M + S, occupancy on 114 lettable rooms, all net of VAT. */
+/* HosBIZ — Brandon Hall directors' app. v4.
+   One app, modules shown by permission. Sign in with first name + 4-digit PIN.
+   Finance data: glData (Guestline closed days, same feed as HosBUSINESS), glAFGet (06:00 A&F, locked to Rezlynx),
+   glLiveGet (intraday pull), fbCovers and glItems (F&B detail). Formulas match HosBUSINESS tradingTally:
+   rooms revenue = A − ROOM_HIRE, other = ROOM_HIRE + C + M + S, occupancy on 114 lettable rooms, all net of VAT.
+   Operations modules (maintenance, housekeeping, rota) live in ops.js and use the same Firestore data as
+   HosFIX, HosHouse, HosDesk and the staff rota. */
 (function () {
   'use strict';
 
   var BASE = 'https://europe-west2-brandonhall-7bdef.cloudfunctions.net/';
-  var API = BASE + 'glData';
-  var AF_API = BASE + 'glAFGet';
-  var PDF_LIST = BASE + 'glAFPdfList';
-  var PDF_GET = BASE + 'glAFPdfGet';
-  var TKEY = 'hosbiz_token';
-  var UKEY = 'hosbiz_user';
-  var HKEY = 'hosbiz_hist';          // morning snapshots seen on this device, for "since yesterday" and "vs forecast"
-  var LET = 114;                     // lettable rooms: 120 − 5 staff − 1 storage (same as HosBUSINESS)
+  var API = BASE + 'glData', AF_API = BASE + 'glAFGet', LIVE_API = BASE + 'glLiveGet';
+  var PDF_LIST = BASE + 'glAFPdfList', PDF_GET = BASE + 'glAFPdfGet';
+  var COVERS_API = BASE + 'fbCovers', ITEMS_API = BASE + 'glItems';
+  var LOGIN_API = BASE + 'hosbizLogin', PINSET_API = BASE + 'hosbizPinSet';
+  var TKEY = 'hosbiz_token', UKEY = 'hosbiz_uid', NKEY = 'hosbiz_name';
+  var LET = 114;
   var AF_SOURCES = { 'soap-snapshot': 1, 'rezlynx-pdf': 1, 'rezlynx-email': 1 };
 
-  var ROLES = {
-    'Alia Taub':    { init: 'AT', role: 'General Manager', uid: 'hosbiz_alia' },
-    'Raj Kumar':    { init: 'RK', role: 'Global COO', uid: 'hosbiz_raj' },
-    'Ajay Kawa':    { init: 'AK', role: 'Chief Commercial Officer', uid: 'hosbiz_ajay' },
-    'Patrik Vlach': { init: 'PV', role: 'Front Office Manager', uid: 'hosbiz_patrik' }
+  /* ---------- people and permissions ----------
+     modules: which tabs each person sees. fix: their HosFIX id (jobs they raise are logged under it). */
+  var ALL = ['today', 'fb', 'otb', 'ops', 'rota'];
+  var USERS = {
+    ajay: { name: 'Ajay Kawa', first: 'Ajay', init: 'AK', role: 'Chief Commercial Officer', modules: ALL, uid: 'hosbiz_ajay', fix: 'ajay', rotaEdit: true },
+    raj:  { name: 'Raj Kumar', first: 'Raj',  init: 'RK', role: 'Global COO',               modules: ALL, uid: 'hosbiz_raj',  fix: 'raj',  rotaEdit: true },
+    alia: { name: 'Alia Taub', first: 'Alia', init: 'AT', role: 'General Manager',          modules: ALL, uid: 'hosbiz_alia', fix: 'alia', rotaEdit: true }
   };
+  var MODULES = {
+    today: { label: 'Today', icon: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' },
+    fb:    { label: 'F&amp;B', icon: '<path d="M6 3v8a3 3 0 0 0 3 3v7M9 3v8M15 3c-2 2-2 6 0 8v10"/>', chips: true },
+    otb:   { label: 'Forecast', icon: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' },
+    ops:   { label: 'Ops', icon: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>' },
+    rota:  { label: 'Rota', icon: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3 3 0 0 1 0 6M21 20c0-2.6-1.6-4.8-4-5.6"/>' }
+  };
+  function me() { return USERS[ls(UKEY) || ''] || null; }
+  function canSee(m) { var u = me(); return !!(u && u.modules.indexOf(m) >= 0); }
+
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var MONTHS_L = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var DOW_L = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-  /* ---------- tiny helpers ---------- */
+  /* ---------- helpers ---------- */
   function $(id) { return document.getElementById(id); }
   function ls(k, v) {
     try { if (v === undefined) return localStorage.getItem(k);
@@ -46,6 +58,7 @@
   function iso(d) { return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
   function parseDay(s) { return new Date(s + 'T12:00:00Z'); }
   function shift(s, n) { var d = parseDay(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); }
+  function diffDays(a, b) { return Math.round((parseDay(b) - parseDay(a)) / 864e5); }
   function dowLong(s) { return DOW_L[parseDay(s).getUTCDay()]; }
   function labelShort(s) { var d = parseDay(s); return DOW[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()]; }
   function labelLong(s) { var d = parseDay(s); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }
@@ -63,27 +76,39 @@
     try {
       new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
         .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
-      return { day: p.year + '-' + p.month + '-' + p.day, hour: +p.hour % 24 };
-    } catch (e) { var d = new Date(); return { day: iso(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12))), hour: d.getHours() }; }
+      return { day: p.year + '-' + p.month + '-' + p.day, hour: +p.hour % 24, time: p.hour + ':' + p.minute };
+    } catch (e) { var d = new Date(); return { day: iso(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12))), hour: d.getHours(), time: pad(d.getHours()) + ':' + pad(d.getMinutes()) }; }
   }
-
-  /* ---------- token ---------- */
+  function toast(msg) {
+    var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+    document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2800);
+  }
   function getToken() {
     var t = ls(TKEY); if (!t) return null;
     try { return (+t.split('.')[0]) * 1000 > Date.now() + 60000 ? t : null; } catch (e) { return null; }
   }
+  function authGet(url) {
+    return fetch(url, { headers: { 'Authorization': 'Bearer ' + getToken() }, cache: 'no-store' }).then(function (r) {
+      if (r.status === 401 || r.status === 403) { var e = new Error('auth'); e.auth = true; throw e; }
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.json();
+    });
+  }
+  function seg(id, items, on) {
+    return '<div class="seg" id="' + id + '">' + items.map(function (x) {
+      return '<button type="button" data-k="' + x[0] + '" class="' + (x[0] === on ? 'on' : '') + '">' + x[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function bar(v, max, cls) { var w = max > 0 ? Math.max(0, Math.min(100, v / max * 100)) : 0; return '<div class="hbar"><span class="' + (cls || '') + '" style="width:' + w.toFixed(1) + '%"></span></div>'; }
 
   /* ---------- state ---------- */
   var S = {
-    data: null, af: null, pdfDates: {},
-    byDay: {}, closedDays: [], forwardDays: [],
-    latestClosed: null, today: null,
-    range: 'y', view: 'brief',
-    stale: false, off: false, loadedAt: 0
+    data: null, af: null, live: null, pdfDates: {},
+    byDay: {}, closedDays: [], forwardDays: [], latestClosed: null, today: null,
+    range: 'y', view: 'today', stale: false, off: false, loadedAt: 0,
+    covers: null, items: {}, itemsDay: null, otb: { mode: '14', from: null, to: null }
   };
-
   function isClosed(x) { return !!x.cl; }
-
   function indexData(data) {
     S.data = data; S.byDay = {}; S.closedDays = []; S.forwardDays = [];
     (data.days || []).forEach(function (x) {
@@ -94,12 +119,11 @@
     S.closedDays.sort(); S.forwardDays.sort();
     S.latestClosed = S.closedDays.length ? S.closedDays[S.closedDays.length - 1] : null;
     S.today = londonNow().day;
-    S.stale = false;
-    if (data.built) S.stale = (Date.now() - new Date(data.built).getTime()) > 26 * 3600 * 1000;
+    S.stale = data.built ? (Date.now() - new Date(data.built).getTime()) > 26 * 3600 * 1000 : false;
     S.off = false;
   }
 
-  /* ---------- the HosBUSINESS tally (tradingTally) ---------- */
+  /* ---------- the HosBUSINESS tally ---------- */
   function dayParts(x) {
     var g = x.g || {}, c = x.c || {}, hire = +c.ROOM_HIRE || 0;
     var A = +g.A || 0, F = +g.F || 0, B = +g.B || 0, C = +g.C || 0, M = +g.M || 0, Sg = +g.S || 0;
@@ -107,11 +131,14 @@
   }
   function tally(days) {
     var acc = 0, food = 0, bev = 0, oth = 0, rooms = 0, sleepers = 0, oos = 0, oosLoss = 0;
+    var bkIn = 0, bkInV = 0, bkPaid = 0, bkPaidV = 0, tillRoom = 0, tillPaid = 0;
     days.forEach(function (x) {
       var p = dayParts(x), sold = +x.so || 0, oo = +x.oo || 0;
       acc += p.acc; food += p.food; bev += p.bev; oth += p.oth;
       rooms += sold; sleepers += +x.sl || 0; oos += oo;
       if (sold > 0) oosLoss += oo * (p.acc / sold);
+      if (Array.isArray(x.bk)) { bkIn += x.bk[0] || 0; bkInV += x.bk[1] || 0; bkPaid += Math.max(0, x.bk[2] || 0); bkPaidV += Math.max(0, x.bk[3] || 0); }
+      if (Array.isArray(x.tl)) { tillRoom += x.tl[0] || 0; tillPaid += x.tl[1] || 0; }
     });
     var fb = food + bev, total = acc + fb + oth, nights = days.length, avail = LET * nights;
     return {
@@ -121,18 +148,17 @@
       occ: avail ? rooms / avail * 100 : null,
       adr: rooms ? acc / rooms : null,
       revpar: avail ? acc / avail : null,
-      trevpar: avail ? total / avail : null
+      trevpar: avail ? total / avail : null,
+      bk: { inRate: bkIn, inRateV: r2(bkInV), paid: bkPaid, paidV: r2(bkPaidV), total: bkIn + bkPaid, value: r2(bkInV + bkPaidV) },
+      till: { room: r2(tillRoom), paid: r2(tillPaid) }
     };
   }
   function closedIn(from, to) {
     return S.closedDays.filter(function (d) { return d >= from && d <= to; }).map(function (d) { return S.byDay[d]; });
   }
 
-  /* ---------- A&F snapshot helpers ---------- */
-  function afFresh() {
-    var a = S.af;
-    return !!(a && a.monthForecast && a.monthForecast.monthEnd && a.asOfDate === S.today && AF_SOURCES[a.source]);
-  }
+  /* ---------- A&F snapshot ---------- */
+  function afFresh() { var a = S.af; return !!(a && a.monthForecast && a.monthForecast.monthEnd && a.asOfDate === S.today && AF_SOURCES[a.source]); }
   function afLocked() { return afFresh() && S.af.source !== 'soap-snapshot'; }
   function afRow(d) {
     var rows = (S.af && S.af.rows) || [];
@@ -146,220 +172,239 @@
     var a = +r.accomNet || 0, f = +r.fbNet || 0, o = +r.otherNet || 0;
     return (a || f || o) ? a + f + o : null;
   }
-  function mfBlock(o) {
-    if (!o) return null;
-    return { total: +o.total || 0, rooms: +o.rooms || 0, nights: +o.nights || 0, acc: +o.accomNet || 0, fb: +o.fbNet || 0, oth: +o.otherNet || 0 };
+  function mfBlock(o) { return o ? { total: +o.total || 0, rooms: +o.rooms || 0, nights: +o.nights || 0, acc: +o.accomNet || 0, fb: +o.fbNet || 0, oth: +o.otherNet || 0 } : null; }
+  function nightOf(d) {
+    var r = afRow(d), x = S.byDay[d];
+    if (r) return { so: +r.roomsSold || +r.rooms || 0, acc: +r.accomNet || 0, total: rowTotal(r), src: 'af' };
+    if (x && !isClosed(x)) { var p = dayParts(x); return { so: +x.so || 0, acc: p.acc, total: p.acc + p.food + p.bev + p.oth, src: 'gl' }; }
+    return null;
   }
-
-  /* Month position: closed, on the books, total. Locked to the 06:00 A&F when it has landed today,
-     otherwise worked out from Guestline closed days plus nights on the books (flagged as an estimate). */
+  /* ---------- occupancy forecast ----------
+     Same method as the HosBUSINESS Forecast tab: for each weekday, the average final rooms sold over the last
+     183 closed nights. A night's forecast is that average, never below what is already on the books.
+     Accuracy is measured honestly: each of the last 30 closed nights is re-forecast using only the
+     six months before it, then compared with what actually sold. */
+  var FC = null;
+  function fcModel() {
+    if (FC && FC.key === S.latestClosed + S.today) return FC;
+    var start = shift(S.today, -183), sum = [0, 0, 0, 0, 0, 0, 0], n = [0, 0, 0, 0, 0, 0, 0], acc = [0, 0, 0, 0, 0, 0, 0], sl = [0, 0, 0, 0, 0, 0, 0];
+    var hist = S.closedDays.filter(function (d) { return d >= start && d < S.today; });
+    hist.forEach(function (d) {
+      var x = S.byDay[d], di = parseDay(d).getUTCDay(), so = +x.so || 0;
+      sum[di] += so; n[di]++; acc[di] += dayParts(x).acc; sl[di] += +x.sl || 0;
+    });
+    var avg = sum.map(function (v, i) { return n[i] ? v / n[i] : null; });
+    var adr = acc.map(function (v, i) { return sum[i] ? v / sum[i] : null; });
+    var slp = sl.map(function (v, i) { return sum[i] ? v / sum[i] : null; });
+    var errs = [];
+    S.closedDays.slice(-30).forEach(function (d) {
+      var di = parseDay(d).getUTCDay(), from = shift(d, -183), s2 = 0, n2 = 0;
+      S.closedDays.forEach(function (h) { if (h >= from && h < d && parseDay(h).getUTCDay() === di) { s2 += +S.byDay[h].so || 0; n2++; } });
+      if (n2) errs.push((+S.byDay[d].so || 0) - Math.round(s2 / n2));
+    });
+    var mae = errs.length ? errs.reduce(function (a, e) { return a + Math.abs(e); }, 0) / errs.length : null;
+    var bias = errs.length ? errs.reduce(function (a, e) { return a + e; }, 0) / errs.length : null;
+    FC = { key: S.latestClosed + S.today, avg: avg, adr: adr, slp: slp, mae: mae, bias: bias, nights: hist.length, tested: errs.length };
+    return FC;
+  }
+  function forecastNight(d) {
+    var m = fcModel(), ob = nightOf(d) || { so: 0, acc: 0 }, di = parseDay(d).getUTCDay(), base = m.avg[di];
+    var fc = base == null ? ob.so : Math.min(LET, Math.max(ob.so, Math.round(base)));
+    var adr = ob.so ? ob.acc / ob.so : (m.adr[di] || 0);
+    return { ob: ob, fc: fc, pickup: fc - ob.so, fcRev: ob.acc + (fc - ob.so) * adr, guests: Math.round(fc * (m.slp[di] || 1.3)), has: !!nightOf(d) };
+  }
+  /* Month-end forecast: closed nights + each remaining night's forecast.
+     F&B and other revenue for remaining nights use this month's closed per-room spend (last 28 days if none yet). */
+  function monthForecast(ym, mp) {
+    var last = ym + '-' + pad(daysInMonth(ym)), rooms = mp.act.rooms, accR = mp.act.acc, nights = mp.act.nights, booked = mp.act.rooms;
+    var base = mp.act.rooms ? mp.act : tally(closedIn(shift(S.latestClosed || S.today, -27), S.latestClosed || S.today));
+    var fbPer = base.rooms ? base.fb / base.rooms : 0, othPer = base.rooms ? base.oth / base.rooms : 0;
+    for (var d = S.today > ym + '-01' ? S.today : ym + '-01'; d <= last; d = shift(d, 1)) {
+      var f = forecastNight(d); rooms += f.fc; accR += f.fcRev; booked += f.ob.so; nights++;
+    }
+    var fwdRooms = rooms - mp.act.rooms;
+    return { rooms: rooms, nights: nights, occ: nights ? rooms / (LET * nights) * 100 : null, occBooked: nights ? booked / (LET * nights) * 100 : null,
+      acc: accR, total: accR + mp.act.fb + mp.act.oth + fwdRooms * (fbPer + othPer) };
+  }
   function monthPosition(ym) {
     if (afFresh() && S.today.slice(0, 7) === ym) {
       var mf = S.af.monthForecast, act = mfBlock(mf.actual), bks = mfBlock(mf.onBooks);
-      var all = mfBlock(mf.monthEnd);
-      return { act: act, bks: bks, total: all.total, rooms: act.rooms + bks.rooms, nights: act.nights + bks.nights, locked: true };
+      return { act: act, bks: bks, total: mfBlock(mf.monthEnd).total, rooms: act.rooms + bks.rooms, nights: act.nights + bks.nights, locked: true };
     }
     var first = ym + '-01', last = ym + '-' + pad(daysInMonth(ym));
     var t = tally(closedIn(first, last));
     var act2 = { total: t.total, rooms: t.rooms, nights: t.nights, acc: t.acc, fb: t.fb, oth: t.oth };
     var b = { total: 0, rooms: 0, nights: 0, acc: 0, fb: 0, oth: 0 };
-    var c = S.today > first ? S.today : first;
-    while (c <= last) {
+    for (var c = (S.today > first ? S.today : first); c <= last; c = shift(c, 1)) {
       var r = afRow(c), x = S.byDay[c];
-      if (r) {
-        b.rooms += +r.roomsSold || +r.rooms || 0; b.acc += +r.accomNet || 0; b.fb += +r.fbNet || 0; b.oth += +r.otherNet || 0;
-        b.total += rowTotal(r) || 0; b.nights++;
-      } else if (x && !isClosed(x)) {
-        var p = dayParts(x); b.rooms += +x.so || 0; b.acc += p.acc; b.fb += p.food + p.bev; b.oth += p.oth;
-        b.total += p.acc + p.food + p.bev + p.oth; b.nights++;
-      }
-      c = shift(c, 1);
+      if (r) { b.rooms += +r.roomsSold || +r.rooms || 0; b.acc += +r.accomNet || 0; b.fb += +r.fbNet || 0; b.oth += +r.otherNet || 0; b.total += rowTotal(r) || 0; b.nights++; }
+      else if (x && !isClosed(x)) { var p = dayParts(x); b.rooms += +x.so || 0; b.acc += p.acc; b.fb += p.food + p.bev; b.oth += p.oth; b.total += p.acc + p.food + p.bev + p.oth; b.nights++; }
     }
     return { act: act2, bks: b, total: r2(act2.total + b.total), rooms: act2.rooms + b.rooms, nights: act2.nights + b.nights, locked: false };
   }
 
-  /* Complete months in the Guestline feed, for the "monthly record" flag. */
-  function fullMonths() {
-    var by = {};
-    S.closedDays.forEach(function (d) { var m = d.slice(0, 7); (by[m] = by[m] || []).push(S.byDay[d]); });
-    return Object.keys(by).filter(function (m) { return by[m].length === daysInMonth(m); })
-      .map(function (m) { return { ym: m, total: tally(by[m]).total }; });
-  }
-
-  /* ---------- device history of morning snapshots ---------- */
-  function hist() { try { return JSON.parse(ls(HKEY) || '{}') || {}; } catch (e) { return {}; } }
-  function saveHist() {
-    if (!afFresh()) return;
-    var H = hist(), fc = {};
-    for (var i = 0; i < 8; i++) { var d = shift(S.today, i), r = afRow(d), t = rowTotal(r); if (ok(t)) fc[d] = r2(t); }
-    H[S.today] = { ym: S.today.slice(0, 7), me: r2(+S.af.monthForecast.monthEnd.total || 0), fc: fc, src: S.af.source };
-    var keys = Object.keys(H).sort(); while (keys.length > 45) delete H[keys.shift()];
-    ls(HKEY, JSON.stringify(H));
-  }
-
-  /* ---------- the morning brief ---------- */
-  function computeBrief() {
-    var yd = S.latestClosed; if (!yd) return null;
-    var ym = S.today.slice(0, 7);
-    var H = hist();
-    var mp = monthPosition(ym);
-    var y = tally([S.byDay[yd]]);
-    var lwDay = S.byDay[shift(yd, -7)];
-    var lw = lwDay && isClosed(lwDay) ? tally([lwDay]) : null;
-
-    // Tile 1 — month including bookings, change since yesterday's 06:00 snapshot
-    var prev = H[shift(S.today, -1)];
-    var sinceY = (mp.locked && prev && prev.ym === ym) ? r2(mp.total - prev.me) : null;
-
-    // Tile 2 — actual month; on the 1st there are no closed days yet, so show last month final
-    var actYm = mp.act.nights ? ym : yd.slice(0, 7);
-    var actual = actYm === ym ? mp.act.total : tally(closedIn(actYm + '-01', actYm + '-31')).total;
-    var others = fullMonths().filter(function (m) { return m.ym !== actYm; });
-    var best = others.slice().sort(function (a, b) { return b.total - a.total; })[0] || null;
-    var rank = 1; others.forEach(function (m) { if (m.total > actual) rank++; });
-    var record = best ? actual > best.total : false;
-
-    // Tile 3 — yesterday's revenue against the forecast held for that night at 06:00 the morning before
-    var fc = H[yd] && H[yd].fc ? H[yd].fc[yd] : null;
-    var vsFc = ok(fc) && fc > 0 ? (y.total / fc - 1) * 100 : null;
-    var vsLw = lw && lw.total ? (y.total / lw.total - 1) * 100 : null;
-
-    // Tonight on the books
-    var tr = afRow(S.today), tx = S.byDay[S.today], tonight = null;
-    if (tr) tonight = { rooms: +tr.roomsSold || +tr.rooms || 0, acc: +tr.accomNet || 0 };
-    else if (tx && !isClosed(tx)) tonight = { rooms: +tx.so || 0, acc: dayParts(tx).acc };
-
-    // Last month, final
-    var pm = shiftMonth(ym, -1), pmDays = closedIn(pm + '-01', pm + '-31'), pmT = tally(pmDays);
-
-    return {
-      yd: yd, ym: ym, actYm: actYm, mp: mp, y: y, lw: lw, lwDate: shift(yd, -7),
-      sinceY: sinceY, actual: actual, record: record, best: best, rank: rank, monthsCompared: others.length + 1,
-      fc: fc, vsFc: vsFc, vsLw: vsLw, tonight: tonight,
-      pm: pm, pmT: pmT, pmFull: pmDays.length === daysInMonth(pm),
-      sleepers: +S.byDay[yd].sl || 0
-    };
-  }
-
-  function signed(n, f) { return (n >= 0 ? '+' : '−') + f(Math.abs(n)); }
-  function pctWord(p) { return fmtPct(Math.abs(p), 1) + (p >= 0 ? ' above' : ' below'); }
-
+  /* ================= TODAY ================= */
   function freshnessHtml() {
-    var lnow = londonNow();
     if (afLocked()) {
-      var pdf = S.pdfDates[S.today] ? ' · <a class="pdf" href="' + PDF_GET + '?date=' + encodeURIComponent(S.today) + '&tok=' + encodeURIComponent(getToken() || '') + '" target="_blank" rel="noopener">View A&amp;F PDF</a>' : '';
+      var pdf = S.pdfDates[S.today] ? ' · <a class="pdf" href="' + PDF_GET + '?date=' + encodeURIComponent(S.today) + '&tok=' + encodeURIComponent(getToken() || '') + '" target="_blank" rel="noopener">A&amp;F PDF</a>' : '';
       return '<div class="stamp good">Locked to Rezlynx 06:00 A&amp;F · ' + esc(S.af.asOfTimeShort || '06:00') + ' ' + labelShort(S.today) + pdf + '</div>';
     }
     if (afFresh()) return '<div class="stamp warn">Estimate from Guestline bookings · Rezlynx A&amp;F not received today</div>';
-    if (lnow.hour < 7) return '<div class="stamp warn">Waiting for today’s 06:00 A&amp;F · showing live Guestline figures</div>';
+    if (londonNow().hour < 7) return '<div class="stamp warn">Waiting for today’s 06:00 A&amp;F · month figures are a live estimate</div>';
     return '<div class="stamp warn">06:00 A&amp;F not loaded today · month figures are a live estimate</div>';
   }
-
-  function bTile(label, value, sub, cls) {
-    return '<div class="btile"><div class="bl">' + label + '</div><div class="bv">' + value + '</div>' +
-      (sub ? '<div class="bs ' + (cls || '') + '">' + sub + '</div>' : '') + '</div>';
+  function mBox(label, value, sub, split, cls, badge) {
+    return '<div class="mbox ' + cls + '"><div class="ml">' + label + '</div><div class="mv">' + value + '</div>' +
+      '<div class="ms">' + sub + '</div>' + (split ? '<div class="ms split">' + split + '</div>' : '') + (badge ? '<div class="ms badge">' + badge + '</div>' : '') + '</div>';
   }
+  function splitLine(o) { return 'Rooms ' + fmtGBP(o.acc) + ' · F&amp;B ' + fmtGBP(o.fb) + ' · Other ' + fmtGBP(o.oth); }
   function kpi(label, value, sub) {
     return '<div class="tile"><div class="l">' + label + '</div><div class="v">' + value + '</div>' + (sub ? '<div class="d">' + sub + '</div>' : '') + '</div>';
   }
-  function mBox(label, value, sub, split, cls) {
-    return '<div class="mbox ' + cls + '"><div class="ml">' + label + '</div><div class="mv">' + value + '</div>' +
-      '<div class="ms">' + sub + '</div>' + (split ? '<div class="ms split">' + split + '</div>' : '') + '</div>';
+  function deltaTxt(a, b, f) {
+    if (!ok(a) || !ok(b) || !b) return '';
+    var v = (a - b) / Math.abs(b) * 100;
+    return '<span class="' + (v >= 0 ? 'up' : 'dn') + '">' + (v >= 0 ? '▲ ' : '▼ ') + Math.abs(v).toFixed(0) + '%</span> vs ' + (f || 'last week');
   }
-  function splitLine(o) { return 'Rooms ' + fmtGBP(o.acc) + ' · F&amp;B ' + fmtGBP(o.fb) + ' · Other ' + fmtGBP(o.oth); }
 
-  function viewBrief() {
-    var B = computeBrief();
-    if (!B) return '<div class="empty">No closed trading days in the Guestline feed yet.</div>';
-    var u = ls(UKEY) || '', first = u.split(' ')[0];
-    var h = londonNow().hour, greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-    var ydName = dowLong(B.yd), mName = monthName(B.ym), y = B.y, mp = B.mp;
+  function viewToday() {
+    var yd = S.latestClosed;
+    if (!yd) return '<div class="empty">No closed trading days in the Guestline feed yet.</div>';
+    var u = me(), h = londonNow().hour, greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    var ym = S.today.slice(0, 7), mName = monthName(ym), mp = monthPosition(ym);
+    var y = tally([S.byDay[yd]]), lwDay = S.byDay[shift(yd, -7)], lw = lwDay && isClosed(lwDay) ? tally([lwDay]) : null;
+    var ydName = dowLong(yd), lwName = 'last ' + ydName;
+    var occAll = mp.nights ? mp.rooms / (LET * mp.nights) * 100 : null;
+    var pm = shiftMonth(ym, -1), pmDays = closedIn(pm + '-01', pm + '-31'), pmT = tally(pmDays), pmFull = pmDays.length === daysInMonth(pm);
+    var tag = mp.locked ? (afLocked() ? 'Locked 06:00' : 'Estimate') : 'Live estimate';
 
-    var head = '<div class="bhead"><h1>' + greet + (first ? ', ' + esc(first) : '') + '</h1>' +
-      '<div class="bdate">' + labelDay(S.today) + '</div>' + freshnessHtml() + '</div>';
+    var head = '<div class="bhead"><h1>' + greet + (u ? ', ' + esc(u.first) : '') + '</h1><div class="bdate">' + labelDay(S.today) + '</div>' + freshnessHtml() + '</div>';
 
-    // 1 · Daily performance dashboard (Alia's four tiles)
-    var t1sub = ok(B.sinceY) ? signed(B.sinceY, fmtGBP2) + ' since yesterday' : (mp.locked ? 'Change since yesterday shows from tomorrow' : 'Closed + on the books');
-    var t1cls = ok(B.sinceY) ? (B.sinceY >= 0 ? 'up' : 'dn') : 'mute';
-    var t2label = B.actYm === B.ym ? 'Actual ' + mName + ' revenue' : monthName(B.actYm) + ' revenue · final';
-    var t2sub, t2cls;
-    if (B.record) { t2sub = 'New monthly record'; t2cls = 'up'; }
-    else if (B.best) { t2sub = 'Best: ' + monthLabel(B.best.ym) + ' ' + fmtGBP(B.best.total); t2cls = 'mute'; }
-    else { t2sub = B.mp.act.rooms ? fmtInt(mp.act.rooms) + ' rooms sold' : ''; t2cls = 'mute'; }
-    var t3sub, t3cls;
-    if (ok(B.vsFc)) { t3sub = pctWord(B.vsFc) + ' forecast'; t3cls = B.vsFc >= 0 ? 'up' : 'dn'; }
-    else if (ok(B.vsLw)) { t3sub = pctWord(B.vsLw) + ' last ' + ydName; t3cls = B.vsLw >= 0 ? 'up' : 'dn'; }
-    else { t3sub = ''; t3cls = 'mute'; }
-    var sec1 = '<h2 class="bsec">1. Daily performance</h2><div class="grid2">' +
-      bTile(mName + ' revenue including bookings', fmtGBP2(mp.total), t1sub, t1cls) +
-      bTile(t2label, fmtGBP2(B.actual), t2sub, t2cls) +
-      bTile(ydName + ' revenue', fmtGBP2(y.total), t3sub, t3cls) +
-      bTile(ydName + ' occupancy', fmtPct(y.occ, 2), fmtInt(y.rooms) + ' rooms · ' + fmtInt(B.sleepers) + ' sleepers', 'mute') +
+    // Month position — the HosBUSINESS coloured boxes, now at the top
+    var cards = '<div class="mgrid">' +
+      mBox('Revenue closed · ' + MONTHS[+ym.slice(5) - 1], fmtGBP(mp.act.total), fmtInt(mp.act.rooms) + ' rooms sold · 1st → ' + (mp.act.nights ? labelShort(yd).replace(/^\w+ /, '') : 'yesterday'), mp.act.nights ? splitLine(mp.act) : 'No closed nights yet this month', 'red', tag) +
+      mBox('Revenue on books', fmtGBP(mp.bks.total), fmtInt(mp.bks.rooms) + ' rooms · today → month end', splitLine(mp.bks), 'amber', tag) +
+      mBox('Total for ' + mName, fmtGBP(mp.total), fmtPct(occAll) + ' occupancy · closed + on books', splitLine({ acc: mp.act.acc + mp.bks.acc, fb: mp.act.fb + mp.bks.fb, oth: mp.act.oth + mp.bks.oth }), 'green', tag) +
+      (pmT.nights ? mBox(monthLabel(pm) + (pmFull ? ' · final' : ' · ' + pmT.nights + ' nights'), fmtGBP(pmT.total), fmtInt(pmT.rooms) + ' rooms · ' + fmtPct(pmT.occ) + ' occ · ' + fmtGBP2(pmT.adr) + ' ADR', splitLine(pmT), 'navy') : '') +
       '</div>';
 
-    // Yesterday's KPIs — the same set as the HosBUSINESS Business Today tiles
-    var fbNote = y.fb < 0 || y.bev < 0 ? '<div class="note warn">' + ydName + '’s beverage posted ' + fmtGBP2(y.bev) + ' in Guestline, so F&amp;B is negative. This is usually a correction or transfer; worth checking with the bar.</div>' : '';
-    var tn = B.tonight;
-    var sec2 = '<h2 class="bsec">' + ydName + '’s KPIs</h2><div class="grid2">' +
-      kpi('Rooms sold', fmtInt(y.rooms) + ' <small>of ' + LET + '</small>', fmtPct(y.occ) + ' occupancy · ' + fmtGBP(y.acc) + ' rooms') +
-      kpi('ADR', fmtGBP2(y.adr), 'average daily rate, net of VAT') +
-      kpi('RevPAR', fmtGBP2(y.revpar), 'rooms revenue ÷ ' + LET + ' lettable') +
-      kpi('TRevPAR', fmtGBP2(y.trevpar), 'all revenue ÷ ' + LET + ' lettable') +
-      kpi('Food &amp; beverage', fmtGBP(y.fb), 'Food ' + fmtGBP(y.food) + ' · Bev ' + fmtGBP(y.bev) + (y.rooms ? ' · ' + fmtGBP2(y.fb / y.rooms) + ' per room' : '')) +
-      kpi('Other revenue', fmtGBP(y.oth), 'room hire, conference, misc, sundries') +
-      kpi('Revenue lost to OOS', fmtGBP(y.oosLoss), fmtInt(y.oos) + ' room nights × that night’s ADR') +
-      kpi('Tonight, on the books', tn ? fmtInt(tn.rooms) + ' <small>rooms</small>' : '–', tn && tn.rooms ? fmtGBP2(tn.acc / tn.rooms) + ' ADR · ' + fmtGBP(tn.acc) + ' rooms revenue' : '') +
+    // Month-end forecast
+    var mf = monthForecast(ym, mp), m = fcModel();
+    var fcCard = '<div class="fcast"><div class="fc-h"><span>' + mName + ' forecast</span><em>closed + on the books + expected pickup</em></div>' +
+      '<div class="fc-row"><div><b>' + fmtPct(mf.occ) + '</b><span>occupancy</span></div><div><b>' + fmtGBP(mf.total) + '</b><span>total revenue</span></div><div><b>' + fmtInt(mf.rooms) + '</b><span>room nights</span></div></div>' +
+      '<div class="fc-bar"><span class="b" style="width:' + Math.min(100, mf.occBooked || 0).toFixed(1) + '%"></span><span class="p" style="width:' + Math.max(0, Math.min(100, (mf.occ || 0)) - Math.min(100, mf.occBooked || 0)).toFixed(1) + '%"></span></div>' +
+      '<div class="fc-key"><span class="kb">Closed and booked ' + fmtPct(mf.occBooked, 0) + '</span><span class="kp">Expected pickup</span>' + (ok(m.mae) ? '<span class="acc">Within ±' + Math.round(m.mae) + ' rooms a night, last ' + m.tested + ' nights</span>' : '') + '</div></div>';
+
+    // Live
+    var liveBtn = '<button type="button" class="live-btn" id="see-live">' + (S.live ? 'Refresh live' : 'See live') + '</button>';
+    var liveBox = S.live ? liveHtml() : '';
+
+    // Last night
+    var fbNote = y.fb < 0 || y.bev < 0 ? '<div class="note warn">Beverage posted ' + fmtGBP2(y.bev) + ' in Guestline on ' + ydName + ', so F&amp;B is negative. Usually a correction or transfer; worth checking with the bar.</div>' : '';
+    var last = '<h2 class="bsec">Last night · ' + labelShort(yd) + '</h2>' +
+      '<div class="hero"><div class="hl">Total revenue</div><div class="rev">' + fmtGBP2(y.total) + '</div><div class="sub">' + (lw ? deltaTxt(y.total, lw.total, lwName) : '') + '</div></div>' +
+      '<div class="grid2">' +
+      kpi('Rooms sold', fmtInt(y.rooms) + ' <small>of ' + LET + '</small>', fmtPct(y.occ, 2) + ' occupancy · ' + fmtInt(y.sleepers) + ' sleepers') +
+      kpi('ADR', fmtGBP2(y.adr), lw ? deltaTxt(y.adr, lw.adr, lwName) : 'net of VAT') +
+      kpi('RevPAR', fmtGBP2(y.revpar), 'rooms revenue ÷ ' + LET) +
+      kpi('TRevPAR', fmtGBP2(y.trevpar), 'all revenue ÷ ' + LET) +
+      kpi('Rooms revenue', fmtGBP(y.acc), lw ? deltaTxt(y.acc, lw.acc, lwName) : '') +
+      kpi('Food &amp; beverage', fmtGBP(y.fb), 'Food ' + fmtGBP(y.food) + ' · Bev ' + fmtGBP(y.bev)) +
+      kpi('Breakfasts · ' + labelShort(shift(yd, 1)).split(' ')[0] + ' morning', fmtInt(y.bk.total), fmtInt(y.bk.inRate) + ' in rate · ' + fmtInt(y.bk.paid) + ' paid · ' + fmtGBP(y.bk.value)) +
+      kpi('Other revenue', fmtGBP(y.oth), 'room hire, conference, misc') +
+      kpi('Lost to out of service', fmtGBP(y.oosLoss), fmtInt(y.oos) + ' room nights × ADR') +
+      (function () { var f = forecastNight(S.today), n = f.ob; return kpi('Tonight', fmtInt(n.so) + ' <small>booked · ' + fmtPct(n.so / LET * 100, 0) + '</small>',
+        'Forecast ' + fmtInt(f.fc) + ' rooms (' + fmtPct(f.fc / LET * 100, 0) + ')' + (n.so ? ' · ' + fmtGBP2(n.acc / n.so) + ' ADR' : '')); })() +
       '</div>' + fbNote;
 
-    // Month position — the dashboard's coloured boxes
-    var occAll = mp.nights ? (mp.rooms / (LET * mp.nights)) * 100 : null;
-    var tag = mp.locked ? (afLocked() ? 'Locked 06:00 A&amp;F' : 'Estimate · A&amp;F not received') : 'Live estimate';
-    var sec3 = '<h2 class="bsec">' + mName + ' position <span class="tag">' + tag + '</span></h2><div class="mgrid">' +
-      mBox('Revenue closed', fmtGBP(mp.act.total), fmtInt(mp.act.rooms) + ' rooms sold · 1st → yesterday', mp.act.nights ? splitLine(mp.act) : '', 'red') +
-      mBox('Revenue on books', fmtGBP(mp.bks.total), fmtInt(mp.bks.rooms) + ' rooms · today → month end', splitLine(mp.bks), 'amber') +
-      mBox('Total for ' + mName, fmtGBP(mp.total), fmtPct(occAll) + ' occupancy · closed + on books', splitLine({ acc: mp.act.acc + mp.bks.acc, fb: mp.act.fb + mp.bks.fb, oth: mp.act.oth + mp.bks.oth }), 'green') +
-      (B.pmT.nights ? mBox(monthLabel(B.pm) + (B.pmFull ? ' · final' : ' · ' + B.pmT.nights + ' nights'), fmtGBP(B.pmT.total), fmtInt(B.pmT.rooms) + ' rooms · ' + fmtPct(B.pmT.occ) + ' occ · ' + fmtGBP2(B.pmT.adr) + ' ADR', splitLine(B.pmT), 'navy') : '') +
-      '</div>';
-
-    var alertCard = alertsOn() ? '' : '<div class="acard"><b>Morning alerts</b><span>Low occupancy, missing A&amp;F, revenue under forecast and more, at 07:15.</span><button type="button" id="alert-cta">Set up alerts</button></div>';
-    var share = alertCard + '<button class="share" type="button" id="share">Share brief</button>' +
-      '<div class="foot-note">Closed days from Guestline to ' + labelShort(B.yd) + '. Net of VAT. Occupancy on ' + LET + ' lettable rooms.</div>';
-
-    S._brief = B;
-    return head + sec1 + sec2 + sec3 + share;
+    var alertCard = (window.HosAlerts && !window.HosAlerts.on()) ? '<div class="acard"><b>Morning alerts</b><span>Low occupancy, missing A&amp;F, revenue under forecast and more, at 07:15.</span><button type="button" id="alert-cta">Set up alerts</button></div>' : '';
+    var foot = alertCard + '<button class="share" type="button" id="share">Share brief</button>' +
+      '<div class="foot-note">Closed days from Guestline to ' + labelShort(yd) + '. Net of VAT. Occupancy on ' + LET + ' lettable rooms.</div>';
+    return head + cards + fcCard + liveBtn + liveBox + last + foot;
   }
 
-  /* Plain-text brief in Alia's WhatsApp format, for the share sheet. */
+  function liveHtml() {
+    var L = S.live;
+    if (L.error) return '<div class="note warn">' + esc(L.error) + '</div>';
+    var locked = nightOf(S.today);
+    var rows = '<div class="lrow"><span>Tonight · rooms</span><b>' + fmtInt(L.rooms) + '</b>' + (locked ? '<em>06:00: ' + fmtInt(locked.so) + '</em>' : '') + '</div>' +
+      '<div class="lrow"><span>Tonight · rooms revenue</span><b>' + fmtGBP(L.rev) + '</b>' + (locked ? '<em>06:00: ' + fmtGBP(locked.acc) + '</em>' : '') + '</div>' +
+      (ok(L.arrivals) ? '<div class="lrow"><span>Arrivals today</span><b>' + fmtInt(L.arrivals) + '</b></div>' : '') +
+      (ok(L.inhouse) ? '<div class="lrow"><span>In house</span><b>' + fmtInt(L.inhouse) + '</b></div>' : '');
+    return '<div class="livebox' + (L.stale ? ' stale' : '') + '"><div class="lh">Live from Guestline · pulled ' + esc(L.at || '–') + (L.stale ? ' · over an hour old' : '') + '</div>' + rows +
+      '<div class="lnote">Live pulls are intraday and can undercount until guests are checked in. The 06:00 figures stay the reference.</div></div>';
+  }
+  function loadLive() {
+    var b = $('see-live'); if (b) { b.disabled = true; b.textContent = 'Getting live figures…'; }
+    Promise.all([authGet(LIVE_API).catch(function () { return null; }), refreshCore()]).then(function (res) {
+      var j = res[0];
+      if (!j || !j.ok || !j.hasData || !j.today) { S.live = { error: 'No live pull is available right now. The figures above have been refreshed.' }; }
+      else {
+        var at = j.pulledAt && j.pulledAt._seconds ? new Date(j.pulledAt._seconds * 1000) : j.pulledAt ? new Date(j.pulledAt) : null;
+        var t = j.today;
+        S.live = {
+          rooms: +t.rooms || 0, rev: +(t.accomNet != null ? t.accomNet : t.revenueNet) || 0,
+          arrivals: ok(t.arrivals) ? +t.arrivals : null, inhouse: ok(t.inHouse) ? +t.inHouse : ok(t.inhouse) ? +t.inhouse : null,
+          at: at && !isNaN(at) ? at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }) : null,
+          stale: at ? (Date.now() - at.getTime()) > 3600000 : true
+        };
+      }
+      paint();
+    });
+  }
+
+  /* Plain-text brief in WhatsApp format */
   function briefText() {
-    var B = S._brief; if (!B) return '';
-    var y = B.y, mName = monthName(B.ym), ydName = dowLong(B.yd), mp = B.mp, L = [];
-    L.push('Brandon Hall · morning brief · ' + labelDay(S.today));
+    var yd = S.latestClosed; if (!yd) return '';
+    var ym = S.today.slice(0, 7), mp = monthPosition(ym), y = tally([S.byDay[yd]]), n = nightOf(S.today), L = [];
+    L.push('Brandon Hall · ' + labelDay(S.today));
     L.push('');
-    L.push('1. Daily performance');
-    L.push('• ' + mName + ' revenue including bookings: ' + fmtGBP2(mp.total) + (ok(B.sinceY) ? ' (' + signed(B.sinceY, fmtGBP2) + ' since yesterday)' : ''));
-    L.push('• Actual ' + monthName(B.actYm) + ' revenue: ' + fmtGBP2(B.actual) + (B.record ? ' (new monthly record)' : ''));
-    L.push('• ' + ydName + ' revenue: ' + fmtGBP2(y.total) + (ok(B.vsFc) ? ' (' + pctWord(B.vsFc) + ' forecast)' : ok(B.vsLw) ? ' (' + pctWord(B.vsLw) + ' last ' + ydName + ')' : ''));
-    L.push('• ' + ydName + ' occupancy: ' + fmtPct(y.occ, 2) + ' · ' + fmtInt(y.rooms) + ' rooms · ' + fmtInt(B.sleepers) + ' sleepers');
+    L.push(monthName(ym) + ' revenue closed: ' + fmtGBP2(mp.act.total));
+    L.push('On the books: ' + fmtGBP2(mp.bks.total));
+    L.push('Total for ' + monthName(ym) + ': ' + fmtGBP2(mp.total));
     L.push('');
-    L.push(ydName + ': ADR ' + fmtGBP2(y.adr) + ' · RevPAR ' + fmtGBP2(y.revpar) + ' · TRevPAR ' + fmtGBP2(y.trevpar) + ' · F&B ' + fmtGBP2(y.fb));
-    if (B.tonight) L.push('Tonight on the books: ' + fmtInt(B.tonight.rooms) + ' rooms');
+    L.push('Last night (' + labelShort(yd) + '): ' + fmtGBP2(y.total));
+    L.push('Occupancy ' + fmtPct(y.occ, 2) + ' · ' + fmtInt(y.rooms) + ' rooms · ' + fmtInt(y.sleepers) + ' sleepers');
+    L.push('ADR ' + fmtGBP2(y.adr) + ' · RevPAR ' + fmtGBP2(y.revpar) + ' · TRevPAR ' + fmtGBP2(y.trevpar));
+    L.push('F&B ' + fmtGBP2(y.fb) + ' · Breakfasts ' + fmtInt(y.bk.total));
+    if (n) L.push('Tonight on the books: ' + fmtInt(n.so) + ' rooms (' + fmtPct(n.so / LET * 100, 0) + ')');
     L.push('');
-    L.push(afLocked() ? 'Locked to Rezlynx 06:00 A&F' : afFresh() ? 'Estimate from Guestline bookings · Rezlynx A&F not received today' : 'Live estimate from Guestline');
+    L.push(afLocked() ? 'Locked to Rezlynx 06:00 A&F' : afFresh() ? 'Estimate · Rezlynx A&F not received today' : 'Live estimate from Guestline');
     return L.join('\n');
   }
   function shareBrief() {
     var txt = briefText(); if (!txt) return;
     if (navigator.share) { navigator.share({ text: txt }).catch(function () {}); return; }
-    var done = function () { toast('Brief copied, ready to paste into WhatsApp'); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); });
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast('Brief copied, ready to paste into WhatsApp'); });
     else window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
   }
-  function toast(msg) {
-    var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
-    document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600);
-  }
 
-  /* ---------- Explore (range chips) ---------- */
+  /* ================= F&B ================= */
+  var POS_BLOCKS = [
+    { key: 'rest_brk', outlet: 'Restaurant', meal: 'Breakfast', codes: ['RES1_BRK'], cls: 'c1' },
+    { key: 'rest_lun', outlet: 'Restaurant', meal: 'Lunch', codes: ['RES1_LUN', 'RES1BEV_LUN'], cls: 'c2' },
+    { key: 'rest_din', outlet: 'Restaurant', meal: 'Dinner', codes: ['RES1_DIN', 'RES1BEV_DIN', 'REST_BEV'], cls: 'c2' },
+    { key: 'aft_tea', outlet: 'Restaurant', meal: 'Afternoon tea', codes: ['AFT_TEA'], cls: 'c4' },
+    { key: 'bar_lun', outlet: 'Bar', meal: 'Lunch', codes: ['BAR1_LUN', 'BAR1BEV_LUN'], cls: 'c3' },
+    { key: 'bar_din', outlet: 'Bar', meal: 'Dinner', codes: ['BAR1_DIN', 'BAR1BEV_DIN', 'BAR_BER', 'SOFT_BEV'], cls: 'c3' },
+    { key: 'rs', outlet: 'Room service', meal: '', codes: ['RS_FOOD', 'RS_BEV'], cls: 'c4' },
+    { key: 'funcs', outlet: 'Functions', meal: '', codes: ['FUN_LUN', 'FUN_DIN', 'FUN_BEV_LUN', 'FUN_BEV_DIN', 'BAR2_PCK', 'CON_LUN', 'CON_DIN'], cls: 'c5' }
+  ];
+  var ITEM_GROUP = {
+    RES1_BRK: 'Breakfast', AFT_TEA: 'Afternoon tea',
+    RES1_LUN: 'Restaurant food', RES1_DIN: 'Restaurant food', RS_FOOD: 'Room service',
+    BAR1_LUN: 'Bar food', BAR1_DIN: 'Bar food',
+    RES1BEV_LUN: 'Restaurant drinks', RES1BEV_DIN: 'Restaurant drinks', REST_BEV: 'Restaurant drinks',
+    BAR1BEV_LUN: 'Bar drinks', BAR1BEV_DIN: 'Bar drinks', BAR_BER: 'Bar drinks', SOFT_BEV: 'Bar drinks', CORK: 'Bar drinks', BAR2_PCK: 'Bar drinks',
+    RS_BEV: 'Room service', FUN_LUN: 'Functions', FUN_DIN: 'Functions', FUN_BEV_LUN: 'Functions', FUN_BEV_DIN: 'Functions',
+    CON_LUN: 'Conference', CON_DIN: 'Conference', PKL_FOOD: 'Pack lunches', PKL_BEV: 'Pack lunches'
+  };
+  function shareTxt(v, all) { return all > 0 && v > 0 ? fmtPct(v / all * 100, 0) + ' of till sales' : v < 0 ? 'negative: a correction or refund' : ''; }
+  function posFor(days) {
+    var by = {}, all = 0; POS_BLOCKS.forEach(function (b) { by[b.key] = 0; });
+    days.forEach(function (x) { var c = x.c || {}; POS_BLOCKS.forEach(function (b) { var v = 0; b.codes.forEach(function (k) { v += +c[k] || 0; }); by[b.key] += v; all += v; }); });
+    return { by: by, all: r2(all) };
+  }
   function rangeSpan() {
     if (!S.latestClosed) return null;
     var end = S.latestClosed, start;
@@ -370,292 +415,335 @@
     else if (S.range === 'lm') { var pm = shiftMonth(end.slice(0, 7), -1); start = pm + '-01'; end = pm + '-' + pad(daysInMonth(pm)); }
     return { start: start, end: end };
   }
-  function rangeLabel() {
-    var s = rangeSpan(); if (!s) return '';
-    return S.range === 'y' ? labelLong(s.end) : labelShort(s.start) + ' – ' + labelShort(s.end);
-  }
-  function rangeDays() { var s = rangeSpan(); return s ? closedIn(s.start, s.end) : []; }
-  function chipLabel(r) {
-    return r === 'y' ? 'Yesterday' : r === '7' ? 'Last 7 days' : r === '28' ? 'Last 28 days' : r === 'mtd' ? 'Month to date' : r === 'lm' ? 'Last month' : '';
-  }
-  function heroBlock(label, when, value, sub) {
-    return '<div class="hero"><div class="hl">' + label + '</div>' + (when ? '<div class="when">' + when + '</div>' : '') +
-      '<div class="rev">' + value + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div>';
-  }
+  function rangeLabel() { var s = rangeSpan(); if (!s) return ''; return S.range === 'y' ? labelLong(s.end) : labelShort(s.start) + ' – ' + labelShort(s.end); }
 
-  function viewExplore() {
-    var days = rangeDays();
-    if (!days.length) return '<div class="empty">No closed days in this range yet.</div>';
-    var t = tally(days);
-    return heroBlock('Revenue – ' + chipLabel(S.range), rangeLabel(), fmtGBP(t.total), fmtPct(t.occ) + ' occupancy · ' + fmtInt(t.rooms) + ' rooms sold') +
-      '<div class="grid2">' +
-      kpi('Occupancy', fmtPct(t.occ), fmtInt(t.rooms) + ' of ' + fmtInt(t.avail) + ' lettable') +
-      kpi('ADR', fmtGBP2(t.adr), 'net of VAT') +
-      kpi('RevPAR', fmtGBP2(t.revpar), 'rooms revenue ÷ ' + LET + ' lettable') +
-      kpi('TRevPAR', fmtGBP2(t.trevpar), 'all revenue ÷ ' + LET + ' lettable') +
-      kpi('F&amp;B revenue', fmtGBP(t.fb), 'Food + beverage') +
-      kpi('Other revenue', fmtGBP(t.oth), 'room hire, conference, misc') +
-      kpi('Sleepers', fmtInt(t.sleepers), t.rooms ? (t.sleepers / t.rooms).toFixed(2) + ' per room' : '') +
-      kpi('Revenue lost to OOS', fmtGBP(t.oosLoss), fmtInt(t.oos) + ' room nights') +
-      '</div>';
-  }
-
+  var fbTab = 'sum';
   function viewFB() {
-    var days = rangeDays();
+    var sp = rangeSpan(); if (!sp) return '<div class="empty">No closed days yet.</div>';
+    var days = closedIn(sp.start, sp.end);
     if (!days.length) return '<div class="empty">No closed days in this range yet.</div>';
     var t = tally(days);
-    var perOcc = t.rooms ? t.fb / t.rooms : 0;
-    var foodPct = t.fb ? (t.food / t.fb) * 100 : 0, bevPct = t.fb ? (t.bev / t.fb) * 100 : 0;
-    var bkIn = 0, bkPaid = 0;
-    days.forEach(function (d) { if (d.bk) { bkIn += d.bk[0] || 0; bkPaid += Math.max(0, d.bk[2] || 0); } });
-    return heroBlock('F&amp;B revenue – ' + chipLabel(S.range), rangeLabel(), fmtGBP(t.fb), fmtGBP2(perOcc) + ' per occupied room') +
-      '<div class="grid2">' +
-      kpi('Food revenue', fmtGBP(t.food), fmtPct(foodPct) + ' of F&amp;B') +
-      kpi('Beverage revenue', fmtGBP(t.bev), fmtPct(bevPct) + ' of F&amp;B') +
-      kpi('Breakfasts', fmtInt(bkIn + bkPaid), fmtInt(bkIn) + ' in rate · ' + fmtInt(bkPaid) + ' paid') +
-      kpi('Nights in view', fmtInt(t.nights), fmtInt(t.rooms) + ' rooms sold') +
-      '</div>';
+    var h = '<div class="hero"><div class="hl">F&amp;B revenue</div><div class="when">' + rangeLabel() + '</div><div class="rev">' + fmtGBP(t.fb) + '</div>' +
+      '<div class="sub">Food ' + fmtGBP(t.food) + ' · Beverage ' + fmtGBP(t.bev) + (t.rooms ? ' · ' + fmtGBP2(t.fb / t.rooms) + ' per occupied room' : '') + '</div></div>';
+    h += seg('fbseg', [['sum', 'Outlets &amp; tills'], ['cov', 'Covers'], ['items', 'What sold']], fbTab);
+    if (fbTab === 'cov') return h + fbCovers(sp, t);
+    if (fbTab === 'items') return h + fbItems();
+    // outlets and tills
+    var p = posFor(days), max = 0;
+    POS_BLOCKS.forEach(function (b) { if (p.by[b.key] > max) max = p.by[b.key]; });
+    var negNote = p.all <= 0 ? '<div class="note warn">Till sales net to ' + fmtGBP(p.all) + ' for this range because of a negative posting. Pick a longer range to see the normal mix.</div>' : '';
+    var rows = POS_BLOCKS.map(function (b) {
+      var v = p.by[b.key];
+      return '<div class="brow"><div class="bt"><span>' + b.outlet + (b.meal ? ' · ' + b.meal : '') + '</span><b>' + fmtGBP(v) + '</b></div>' + bar(v, max, b.cls) +
+        '<div class="bs2">' + shareTxt(v, p.all) + '</div></div>';
+    }).join('');
+    var byOut = {}; POS_BLOCKS.forEach(function (b) { byOut[b.outlet] = (byOut[b.outlet] || 0) + p.by[b.key]; });
+    var outTiles = Object.keys(byOut).map(function (k) { return kpi(k, fmtGBP(byOut[k]), shareTxt(byOut[k], p.all)); }).join('');
+    var tillTot = t.till.room + t.till.paid, tillOk = t.till.room >= 0 && t.till.paid >= 0 && tillTot > 0;
+    h += '<h2 class="bsec">By till and meal</h2>' + negNote + '<div class="card">' + rows + '</div>' +
+      '<h2 class="bsec">By outlet</h2><div class="grid2">' + outTiles + '</div>' +
+      '<h2 class="bsec">Charged to room vs paid at till</h2><div class="card">' +
+      (tillOk ? '<div class="split2"><span class="a" style="width:' + (t.till.room / tillTot * 100).toFixed(1) + '%"></span><span class="b"></span></div>' : '') +
+      '<div class="bt"><span>Room ' + fmtGBP(t.till.room) + '</span><span>Till ' + fmtGBP(t.till.paid) + '</span></div>' +
+      (tillOk ? '' : '<div class="bs2">Includes a negative posting (a correction or refund), so the split isn’t shown.</div>') +
+      '<div class="bs2">Room = added to a guest’s bill. Till = paid at the point of sale. Breakfasts in the rate are not included.</div></div>' +
+      '<h2 class="bsec">Breakfasts</h2><div class="grid2">' +
+      kpi('Breakfasts served', fmtInt(t.bk.total), fmtInt(t.nights) + ' morning' + (t.nights === 1 ? '' : 's') + ' · ' + (t.nights ? fmtInt(t.bk.total / t.nights) + ' a day' : '')) +
+      kpi('In the rate', fmtInt(t.bk.inRate), fmtGBP(t.bk.inRateV) + ' value') +
+      kpi('Paid on the day', fmtInt(t.bk.paid), fmtGBP(t.bk.paidV)) +
+      kpi('Take-up', t.rooms ? fmtPct(t.bk.total / t.sleepers * 100, 0) : '–', 'of sleepers · ' + fmtInt(t.sleepers) + ' sleepers') +
+      '</div>' +
+      '<div class="foot-note">Till figures from Guestline analysis codes, net of VAT. The bar till currently posts some sales to the restaurant codes, so Restaurant can include bar sales; totals are not affected.</div>';
+    return h;
   }
 
+  function fbCovers(sp, t) {
+    if (!S.covers) { loadCovers(); return '<div class="empty"><span class="spin dark"></span> &nbsp;Loading covers…</div>'; }
+    if (S.covers.error) return '<div class="note warn">' + esc(S.covers.error) + '</div>';
+    var daily = (S.covers.daily || []).filter(function (x) { return x.date >= sp.start && x.date <= sp.end; });
+    if (!daily.length) return '<div class="empty">No covers recorded for this range.</div>';
+    var c = { b: 0, l: 0, d: 0, bRev: 0, lRev: 0, dRev: 0, rBev: 0, barBev: 0 };
+    daily.forEach(function (x) {
+      c.b += x.breakfast.covers; c.l += x.lunch.covers; c.d += x.dinner.covers;
+      c.bRev += x.breakfast.revenue; c.lRev += x.lunch.revenue; c.dRev += x.dinner.revenue;
+      c.rBev += (x.beverage && x.beverage.restaurant ? x.beverage.restaurant.revenue : 0); c.barBev += (x.beverage && x.beverage.bar ? x.beverage.bar.revenue : 0);
+    });
+    var tot = c.b + c.l + c.d, bevTot = c.rBev + c.barBev;
+    var h = '<div class="grid2">' +
+      kpi('Breakfast covers', fmtInt(c.b), c.b ? fmtGBP2(c.bRev / c.b) + ' avg · ' + fmtGBP(c.bRev) : '') +
+      kpi('Lunch covers', fmtInt(c.l), c.l ? fmtGBP2(c.lRev / c.l) + ' avg food · ' + fmtGBP(c.lRev) : '') +
+      kpi('Dinner covers', fmtInt(c.d), c.d ? fmtGBP2(c.dRev / c.d) + ' avg food · ' + fmtGBP(c.dRev) : '') +
+      kpi('All covers', fmtInt(tot), fmtInt(tot / daily.length) + ' a day') +
+      kpi('Drinks · restaurant till', fmtGBP(c.rBev), bevTot ? fmtPct(c.rBev / bevTot * 100, 0) + ' of drinks' : '') +
+      kpi('Drinks · bar till', fmtGBP(c.barBev), bevTot ? fmtPct(c.barBev / bevTot * 100, 0) + ' of drinks' : '') +
+      '</div>';
+    if (daily.length > 1) {
+      h += '<h2 class="bsec">By day</h2><div class="card list">' + daily.slice().reverse().map(function (x) {
+        var n = x.breakfast.covers + x.lunch.covers + x.dinner.covers;
+        return '<div class="lrow2"><span>' + labelShort(x.date) + '</span><span class="m">B ' + x.breakfast.covers + ' · L ' + x.lunch.covers + ' · D ' + x.dinner.covers + '</span><b>' + n + '</b></div>';
+      }).join('') + '</div>';
+    }
+    return h + '<div class="foot-note">Lunch and dinner covers are counted from main courses on the tills; breakfast from priced breakfasts. Sharing a main counts once.</div>';
+  }
+  function loadCovers() {
+    if (S._coversLoading) return; S._coversLoading = true;
+    authGet(COVERS_API + '?days=62').then(function (j) { S.covers = j && j.ok ? j : { error: 'Covers couldn’t be loaded' + (j && j.error ? ': ' + j.error : '') }; })
+      .catch(function () { S.covers = { error: 'Covers couldn’t be loaded. Check your signal and try again.' }; })
+      .then(function () { S._coversLoading = false; if (S.view === 'fb') paint(); });
+  }
+
+  var itemsOpen = {};
+  function fbItems() {
+    var days = S.closedDays.slice(-60).reverse();
+    var d = S.itemsDay || S.latestClosed;
+    var pick = '<label class="pick">Day <select id="items-day">' + days.map(function (x) { return '<option value="' + x + '"' + (x === d ? ' selected' : '') + '>' + labelShort(x) + '</option>'; }).join('') + '</select></label>';
+    var data = S.items[d];
+    if (!data) { loadItems(d); return pick + '<div class="empty"><span class="spin dark"></span> &nbsp;Loading what sold…</div>'; }
+    if (data.error) return pick + '<div class="note warn">' + esc(data.error) + '</div>';
+    if (!data.items || !data.items.length) return pick + '<div class="empty">No item lines for ' + labelShort(d) + '.</div>';
+    var by = {}, totN = 0, totQ = 0;
+    data.items.forEach(function (it) {
+      var g = ITEM_GROUP[it.c] || it.c || 'Other', k = it.d || '(unnamed)';
+      by[g] = by[g] || {}; var r = by[g][k] || (by[g][k] = { q: 0, n: 0 });
+      r.q += +it.q || 0; r.n += +it.n || 0; totN += +it.n || 0; totQ += +it.q || 0;
+    });
+    var groups = Object.keys(by).map(function (g) {
+      var rows = Object.keys(by[g]).map(function (k) { return { d: k, q: by[g][k].q, n: by[g][k].n }; }).sort(function (a, b) { return b.n - a.n; });
+      return { g: g, rows: rows, n: rows.reduce(function (s, x) { return s + x.n; }, 0), q: rows.reduce(function (s, x) { return s + x.q; }, 0) };
+    }).sort(function (a, b) { return b.n - a.n; });
+    var h = pick + '<div class="bs2" style="margin:2px 4px 8px">' + fmtInt(totQ) + ' items · ' + fmtGBP(totN) + ' net on ' + labelShort(d) + '</div>';
+    groups.forEach(function (g) {
+      var open = !!itemsOpen[g.g], show = open ? g.rows : g.rows.slice(0, 6);
+      h += '<div class="card"><div class="gh"><b>' + esc(g.g) + '</b><span>' + fmtInt(g.q) + ' · ' + fmtGBP(g.n) + '</span></div>' +
+        show.map(function (r) { return '<div class="irow"><span>' + esc(r.d) + '</span><em>×' + fmtInt(r.q) + '</em><b>' + fmtGBP(r.n) + '</b></div>'; }).join('') +
+        (g.rows.length > 6 ? '<button type="button" class="more" data-g="' + esc(g.g) + '">' + (open ? 'Show fewer' : 'Show all ' + g.rows.length) + '</button>' : '') + '</div>';
+    });
+    return h;
+  }
+  function loadItems(d) {
+    if (S.items[d] || S['_il' + d]) return; S['_il' + d] = 1;
+    authGet(ITEMS_API + '?date=' + encodeURIComponent(d)).then(function (j) { S.items[d] = j && j.ok ? j : { error: 'Items couldn’t be loaded' + (j && j.error ? ': ' + j.error : '') }; })
+      .catch(function () { S.items[d] = { error: 'Items couldn’t be loaded. Check your signal and try again.' }; })
+      .then(function () { delete S['_il' + d]; if (S.view === 'fb') paint(); });
+  }
+
+  /* ================= ON THE BOOKS + FORECAST ================= */
   function viewOTB() {
-    if (!S.today) return '<div class="empty">No forward data yet.</div>';
-    function nightOf(d) {
-      var r = afRow(d), x = S.byDay[d];
-      if (r) return { so: +r.roomsSold || +r.rooms || 0, acc: +r.accomNet || 0 };
-      if (x && !isClosed(x)) return { so: +x.so || 0, acc: dayParts(x).acc };
-      return { so: 0, acc: 0 };
+    var o = S.otb, from, to;
+    if (o.mode === 'custom' && o.from && o.to) { from = o.from; to = o.to < o.from ? o.from : o.to; }
+    else { var n = +o.mode || 14; from = S.today; to = shift(S.today, n - 1); }
+    if (diffDays(from, to) > 92) to = shift(from, 92);
+    var m = fcModel();
+    var h = seg('otbseg', [['7', '7 nights'], ['14', '14 nights'], ['30', '30 nights'], ['custom', 'Pick dates']], o.mode);
+    if (o.mode === 'custom') {
+      h += '<div class="dates"><label>From<input type="date" id="otb-from" value="' + (o.from || S.today) + '"></label><label>To<input type="date" id="otb-to" value="' + (o.to || shift(S.today, 13)) + '"></label></div>';
     }
-    var sold7 = 0, rev7 = 0;
-    for (var i = 1; i <= 7; i++) { var n = nightOf(shift(S.today, i)); sold7 += n.so; rev7 += n.acc; }
-    var h = heroBlock('Next 7 nights', labelShort(shift(S.today, 1)) + ' – ' + labelShort(shift(S.today, 7)),
-      fmtInt(sold7) + ' <span style="font-size:18px;font-weight:600;color:#52514e">rooms</span>',
-      fmtPct(sold7 / (LET * 7) * 100) + ' occupancy · ' + fmtGBP(rev7) + ' rooms revenue on the books');
-    var rows = '';
-    for (var j = 0; j < 14; j++) {
-      var d = shift(S.today, j), nn = nightOf(d);
-      rows += '<div class="row"><div class="a">' + labelShort(d) + (j === 0 ? '<small style="color:#86847d;font-weight:500"> · tonight</small>' : '') + '</div>' +
-        '<div class="b">' + (nn.so ? fmtInt(nn.so) : '–') + ' <small>rooms · ' + (nn.so ? fmtPct(nn.so / LET * 100, 0) : '') + '</small> ' + (nn.so ? fmtGBP2(nn.acc / nn.so) : '') + ' <small>ADR</small></div></div>';
+    var list = [], booked = 0, fcRooms = 0, rev = 0, fcRev = 0, nights = 0, guests = 0, low = 0;
+    for (var d = from; d <= to; d = shift(d, 1)) {
+      var x = S.byDay[d], r;
+      if (d < S.today && x && isClosed(x)) { var p = dayParts(x); r = { d: d, actual: true, so: +x.so || 0, fc: +x.so || 0, acc: p.acc, fcRev: p.acc, guests: +x.sl || 0 }; }
+      else { var f = forecastNight(d); r = { d: d, so: f.ob.so, fc: f.fc, acc: f.ob.acc, fcRev: f.fcRev, guests: f.guests, has: f.has }; }
+      list.push(r); nights++; booked += r.so; fcRooms += r.fc; rev += r.acc; fcRev += r.fcRev; guests += r.guests;
+      if (r.fc / LET < 0.3) low++;
     }
-    return h + '<div class="fwd"><h3>Next 14 nights</h3>' + rows + '</div>';
+    var avail = LET * nights;
+    h += '<div class="hero fc"><div class="hl">' + labelShort(from) + ' to ' + labelShort(to) + '</div>' +
+      '<div class="two"><div><div class="rev">' + fmtPct(fcRooms / avail * 100, 0) + '</div><div class="sub">forecast occupancy</div></div>' +
+      '<div><div class="rev muted">' + fmtPct(booked / avail * 100, 0) + '</div><div class="sub">on the books now</div></div></div>' +
+      '<div class="fc-bar"><span class="b" style="width:' + (booked / avail * 100).toFixed(1) + '%"></span><span class="p" style="width:' + ((fcRooms - booked) / avail * 100).toFixed(1) + '%"></span></div>' +
+      '<div class="hstats"><div><b>' + fmtInt(booked) + '</b><span>rooms booked</span></div><div><b>+' + fmtInt(fcRooms - booked) + '</b><span>expected pickup</span></div>' +
+      '<div><b>' + fmtGBP(fcRev) + '</b><span>forecast rooms revenue</span></div><div><b>' + fmtInt(guests) + '</b><span>expected guests</span></div></div></div>';
+    if (low) h += '<div class="note warn">' + low + ' night' + (low > 1 ? 's are' : ' is') + ' forecast under 30% even with expected pickup.</div>';
+    h += '<div class="card list">' + list.map(function (r) {
+      var occ = r.fc / LET * 100, cls = occ < 30 ? 'low' : occ >= 90 ? 'high' : '';
+      var tag = r.d === S.today ? 'Tonight' : r.actual ? 'Actual' : '';
+      return '<div class="orow ' + cls + '"><div class="od"><b>' + labelShort(r.d) + '</b>' + (tag ? '<small>' + tag + '</small>' : '') + '</div>' +
+        '<div class="ob"><div class="hbar two"><span class="bk" style="width:' + (r.so / LET * 100).toFixed(1) + '%"></span><span class="pk" style="width:' + ((r.fc - r.so) / LET * 100).toFixed(1) + '%"></span></div>' +
+        '<small>' + fmtInt(r.so) + ' booked' + (r.fc > r.so ? ' · +' + (r.fc - r.so) + ' expected' : '') + (r.so ? ' · ' + fmtGBP(r.acc / r.so) + ' ADR' : '') + '</small></div>' +
+        '<div class="ov"><b>' + fmtPct(occ, 0) + '</b><small>' + fmtInt(r.fc) + ' rooms</small></div></div>';
+    }).join('') + '</div>' +
+      '<div class="foot-note">Forecast = the average final rooms for that weekday over the last six months, never below what is already booked. ' +
+      (ok(m.mae) ? 'Over the last ' + m.tested + ' nights it was within ±' + Math.round(m.mae) + ' rooms on average' + (ok(m.bias) && Math.abs(m.bias) >= 1 ? ', and tends to ' + (m.bias > 0 ? 'under' : 'over') + '-forecast by about ' + Math.round(Math.abs(m.bias)) : '') + '. ' : '') +
+      'Same method as the HosBUSINESS Forecast tab. Net of VAT.</div>';
+    return h;
   }
 
   /* ---------- feed strip ---------- */
   function relTime(isoS) {
     var d = new Date(isoS); if (isNaN(d.getTime())) return 'recently';
     var m = Math.round((Date.now() - d.getTime()) / 60000);
-    if (m < 1) return 'just now';
-    if (m < 60) return m + ' min ago';
-    var h = Math.round(m / 60);
-    if (h < 24) return h + ' h ago';
+    if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
+    var h = Math.round(m / 60); if (h < 24) return h + ' h ago';
     return Math.round(h / 24) + ' d ago';
   }
   function paintFeed() {
     var el = $('feed'); if (!el) return;
     el.className = 'feed-strip'; el.onclick = loadData;
+    if (S.view === 'ops' || S.view === 'rota') { el.textContent = 'Live from HosFIX, HosHouse and the staff rota'; return; }
     if (S.off) { el.classList.add('off'); el.textContent = 'Not connected · tap to retry'; }
     else if (S.stale && S.data && S.data.built) { el.classList.add('stale'); el.textContent = 'Guestline updated ' + relTime(S.data.built) + ' · may be stale'; }
-    else if (S.data && S.data.built) { el.textContent = 'Guestline · to ' + (S.latestClosed ? labelShort(S.latestClosed) : '–') + ' · updated ' + relTime(S.data.built); }
+    else if (S.data && S.data.built) el.textContent = 'Guestline · to ' + (S.latestClosed ? labelShort(S.latestClosed) : '–') + ' · updated ' + relTime(S.data.built);
     else { el.textContent = 'Checking feed…'; el.onclick = null; }
   }
 
   /* ---------- paint ---------- */
+  var external = {};   // modules registered by ops.js: { render(host), after(host) }
   function paint() {
     paintFeed();
-    document.body.classList.toggle('no-chips', S.view === 'brief' || S.view === 'otb');
+    var mod = MODULES[S.view] || {};
+    document.body.classList.toggle('no-chips', !mod.chips);
+    var main = $('main');
+    if (external[S.view]) { external[S.view].render(main); return; }
     if (!S.data) return;
-    var html = S.view === 'fb' ? viewFB() : S.view === 'otb' ? viewOTB() : S.view === 'explore' ? viewExplore() : viewBrief();
-    $('main').innerHTML = html;
-    var sb = $('share'); if (sb) sb.addEventListener('click', shareBrief);
-    var ac = $('alert-cta'); if (ac) ac.addEventListener('click', openSheet);
+    main.innerHTML = S.view === 'fb' ? viewFB() : S.view === 'otb' ? viewOTB() : viewToday();
+    wireView();
+  }
+  function wireView() {
+    var b;
+    if ((b = $('share'))) b.addEventListener('click', shareBrief);
+    if ((b = $('alert-cta'))) b.addEventListener('click', openSheet);
+    if ((b = $('see-live'))) b.addEventListener('click', loadLive);
+    segWire('fbseg', function (k) { fbTab = k; paint(); });
+    segWire('otbseg', function (k) { S.otb.mode = k; if (k === 'custom' && !S.otb.from) { S.otb.from = S.today; S.otb.to = shift(S.today, 13); } paint(); });
+    if ((b = $('otb-from'))) b.addEventListener('change', function () { S.otb.from = this.value; paint(); });
+    if ((b = $('otb-to'))) b.addEventListener('change', function () { S.otb.to = this.value; paint(); });
+    if ((b = $('items-day'))) b.addEventListener('change', function () { S.itemsDay = this.value; paint(); });
+    Array.prototype.forEach.call(document.querySelectorAll('.more[data-g]'), function (x) {
+      x.addEventListener('click', function () { var g = x.getAttribute('data-g'); itemsOpen[g] = !itemsOpen[g]; paint(); });
+    });
+  }
+  function segWire(id, fn) {
+    var el = $(id); if (!el) return;
+    Array.prototype.forEach.call(el.querySelectorAll('button'), function (b) { b.addEventListener('click', function () { fn(b.getAttribute('data-k')); }); });
   }
 
   /* ---------- networking ---------- */
-  function authGet(url) {
-    var t = getToken();
-    return fetch(url, { headers: { 'Authorization': 'Bearer ' + t }, cache: 'no-store' }).then(function (r) {
-      if (r.status === 401 || r.status === 403) { var e = new Error('auth'); e.auth = true; throw e; }
-      if (!r.ok) throw new Error('http ' + r.status);
-      return r.json();
+  function refreshCore() {
+    var afP = authGet(AF_API).then(function (j) { return j && j.ok && j.hasData ? j : null; }).catch(function () { return null; });
+    return authGet(API).then(function (j) {
+      indexData(j);
+      return afP.then(function (af) { S.af = af; S.loadedAt = Date.now(); });
     });
   }
   function loadData() {
-    var t = getToken();
-    if (!t) { showSignIn(); return; }
-    $('feed').className = 'feed-strip';
-    $('feed').textContent = 'Refreshing…';
-    var afP = authGet(AF_API).then(function (j) { return j && j.ok && j.hasData ? j : null; }).catch(function () { return null; });
-    authGet(API)
-      .then(function (j) {
-        indexData(j);
-        return afP.then(function (af) { S.af = af; S.loadedAt = Date.now(); saveHist(); paint(); loadPdfList(); });
-      })
+    if (!getToken()) { showSignIn(); return; }
+    var f = $('feed'); f.className = 'feed-strip'; f.textContent = 'Refreshing…';
+    S.covers = null; S.items = {};
+    refreshCore().then(function () { paint(); loadPdfList(); })
       .catch(function (e) {
-        if (e && e.auth) { ls(TKEY, null); showSignIn(); return; }
-        S.off = true; paintFeed();
+        if (e && e.auth) { ls(TKEY, null); showSignIn('Your session ended. Enter your PIN to carry on.'); return; }
+        S.off = true; paintFeed(); if (external[S.view]) paint();
       });
   }
   function loadPdfList() {
     authGet(PDF_LIST).then(function (j) {
-      var map = {};
-      ((j && j.items) || []).forEach(function (it) { if (it && it.date) map[it.date] = 1; });
-      S.pdfDates = map;
-      if (S.view === 'brief' && map[S.today]) paint();
+      var map = {}; ((j && j.items) || []).forEach(function (it) { if (it && it.date) map[it.date] = 1; });
+      S.pdfDates = map; if (S.view === 'today' && map[S.today]) paint();
     }).catch(function () {});
   }
 
-
-  /* ---------- morning alerts (push) ----------
-     Same Firebase Cloud Messaging set-up as HosFIX: the phone gets a push address for the /biz/ service worker
-     and saves it under fcm_tokens/hosbiz_<name> through the existing /register endpoint.
-     The 07:15 hosbizAlertsDaily function sends to those addresses. */
-  var FB_CONFIG = {
-    apiKey: 'AIzaSyDnPWrPGInDRTCF1Go710XC_8_77l_72i0', authDomain: 'brandonhall-7bdef.firebaseapp.com',
-    projectId: 'brandonhall-7bdef', storageBucket: 'brandonhall-7bdef.firebasestorage.app',
-    messagingSenderId: '391317900568', appId: '1:391317900568:web:643c9d6691f7f16d65226d'
-  };
-  var FB_VAPID = 'BEBKqO0IojcBixBGbEb8hH-aCuy9J6MwQct5dp08xs6J2CjpPEStpSNoJuDpqHcvWuYpRviNVzfDKy4gQUigQPI';
-  var REGISTER = 'https://europe-west1-brandonhall-7bdef.cloudfunctions.net/register';
-  var ALERT_TEST = BASE + 'hosbizAlertTest';
-  var AKEY = 'hosbiz_alerts';
-  var fbMsg = null;
-
-  function myUid() { var r = ROLES[ls(UKEY) || '']; return r ? r.uid : null; }
-  function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
-  function isStandalone() { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
-  function alertsOn() { return ls(AKEY) === myUid() && typeof Notification !== 'undefined' && Notification.permission === 'granted'; }
-  function loadScript(src) {
-    return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('could not load ' + src)); }; document.head.appendChild(s); });
+  /* ================= SIGN-IN (name + PIN) ================= */
+  var lgMode = 'pin';   // 'pin' | 'setup' | 'password'
+  function pinValue() { return Array.prototype.map.call(document.querySelectorAll('#pinboxes input'), function (i) { return i.value; }).join(''); }
+  function clearPin() { Array.prototype.forEach.call(document.querySelectorAll('#pinboxes input'), function (i) { i.value = ''; }); }
+  function setLgMode(m, msg) {
+    lgMode = m;
+    $('setup-extra').style.display = m === 'pin' ? 'none' : '';
+    document.querySelector('label[for="pin1"]').textContent = m === 'setup' ? 'Choose a 4-digit PIN' : '4-digit PIN';
+    $('pinboxes').style.display = m === 'password' ? 'none' : '';
+    document.querySelector('label[for="pin1"]').style.display = m === 'password' ? 'none' : '';
+    document.querySelector('label[for="lg-pw"]').textContent = m === 'password' ? 'Your HosBUSINESS password' : 'Your HosBUSINESS password (once only)';
+    $('go').textContent = m === 'setup' ? 'Set PIN and sign in' : 'Sign in';
+    $('lg-mode').textContent = m === 'pin' ? 'First time? Set your PIN' : 'Back to PIN sign-in';
+    $('lg-mode').style.display = m === 'password' ? 'none' : '';
+    $('err').textContent = msg || '';
   }
-  function withTimeout(p, ms, msg) { return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error(msg)); }, ms); })]); }
-  function messaging() {
-    if (fbMsg) return Promise.resolve(fbMsg);
-    var v = 'https://www.gstatic.com/firebasejs/10.7.1/';
-    return loadScript(v + 'firebase-app-compat.js').then(function () { return loadScript(v + 'firebase-messaging-compat.js'); }).then(function () {
-      var app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FB_CONFIG);
-      fbMsg = firebase.messaging(app);
-      fbMsg.onMessage(function (p) { var d = p.data || {}; toast((d.title || 'HosBIZ') + (d.body ? ': ' + d.body : '')); });
-      return fbMsg;
-    });
-  }
-  function alertStatusHtml() {
-    if (typeof Notification === 'undefined' || !('serviceWorker' in navigator)) {
-      return isIOS() && !isStandalone()
-        ? 'To get alerts on iPhone, open this page in Safari, tap Share, then “Add to Home Screen”, and open HosBIZ from the new icon.'
-        : 'This browser can’t receive alerts.';
-    }
-    if (isIOS() && !isStandalone()) return 'To get alerts on iPhone, tap Share, then “Add to Home Screen”, and open HosBIZ from the new icon.';
-    if (Notification.permission === 'denied') return 'Notifications are blocked for HosBIZ. Turn them on in your phone’s Settings, then try again.';
-    return alertsOn() ? 'Alerts are on for this phone. They arrive at 07:15.' : 'Morning alerts are off on this phone.';
-  }
-  function paintAlerts() {
-    var st = $('s-alert-status'), on = $('s-alerts'), tst = $('s-alert-test'), pv = $('s-alert-preview');
-    if (!st) return;
-    st.textContent = alertStatusHtml();
-    var can = typeof Notification !== 'undefined' && !(isIOS() && !isStandalone()) && Notification.permission !== 'denied';
-    on.style.display = can && !alertsOn() ? '' : 'none';
-    tst.style.display = alertsOn() ? '' : 'none';
-    pv.style.display = alertsOn() ? '' : 'none';
-  }
-  function turnOnAlerts() {
-    var uid = myUid(), btn = $('s-alerts');
-    if (!uid) return;
-    btn.disabled = true; btn.textContent = 'Turning on…';
-    Notification.requestPermission().then(function (perm) {
-      if (perm !== 'granted') throw new Error('Notifications weren’t allowed');
-      return withTimeout(navigator.serviceWorker.register('sw.js'), 8000, 'couldn’t install');
-    }).then(function (reg) {
-      return messaging().then(function (m) { return withTimeout(m.getToken({ vapidKey: FB_VAPID, serviceWorkerRegistration: reg }), 15000, 'push address timed out'); });
-    }).then(function (tok) {
-      if (!tok) throw new Error('no push address');
-      return fetch(REGISTER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: uid, token: tok }) })
-        .then(function (r) { if (!r.ok) throw new Error('couldn’t save this phone'); });
-    }).then(function () {
-      ls(AKEY, uid); toast('Alerts on. Sending a test…'); sendAlertTest('test');
-    }).catch(function (e) {
-      toast('Alerts not turned on: ' + (e && e.message ? e.message : 'try again'));
-    }).then(function () { btn.disabled = false; btn.textContent = 'Turn on morning alerts'; paintAlerts(); });
-  }
-  function sendAlertTest(mode) {
-    var uid = myUid(); if (!uid) return;
-    fetch(ALERT_TEST, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: uid, mode: mode }) })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        var sent = 0; ((j && j.results) || []).forEach(function (x) { (Array.isArray(x) ? x : [x]).forEach(function (y) { sent += y.sent || 0; }); });
-        if (!j || !j.ok) toast('Alert service not reachable yet');
-        else if (!sent) toast('No phone registered for ' + (ls(UKEY) || 'you') + ' yet');
-        else if (mode === 'preview') toast((j.alerts || []).length + ' alert' + ((j.alerts || []).length === 1 ? '' : 's') + ' sent to this phone');
-      })
-      .catch(function () { toast('Alert service not reachable yet'); });
-  }
-
-  /* ---------- sign-in / out ---------- */
-  var selectedUser = null;
-
-  function showSignIn() {
+  function showSignIn(msg) {
     document.body.classList.remove('ready');
-    selectedUser = null;
-    Array.prototype.forEach.call(document.querySelectorAll('.lg-user'), function (b) { b.classList.remove('on'); });
-    $('pwform').style.display = 'none';
-    $('pw').value = '';
-    $('err').textContent = '';
+    var nm = ls(NKEY) || '';
+    $('lg-name').value = nm;
+    $('lg-hello').textContent = nm ? 'Welcome back, ' + nm + '.' : 'Good to see you.';
+    clearPin(); $('lg-pw').value = '';
+    setLgMode('pin', msg);
+    setTimeout(function () { (nm ? $('pin1') : $('lg-name')).focus(); }, 80);
+  }
+  function findUser(name) { var f = String(name || '').trim().toLowerCase().split(/\s+/)[0]; return USERS[f] ? f : null; }
+  function signedIn(id, token) {
+    ls(TKEY, token); ls(UKEY, id); ls(NKEY, USERS[id].first);
+    showApp(); loadData();
+  }
+  function postJSON(url, body) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }, function () { return { _status: r.status, _notJson: true }; }); });
+  }
+  function doSignIn(ev) {
+    if (ev) ev.preventDefault();
+    var id = findUser($('lg-name').value);
+    if (!id) { $('err').textContent = 'Enter your first name: Ajay, Raj or Alia'; return; }
+    var pin = pinValue(), pw = $('lg-pw').value;
+    if (lgMode !== 'password' && !/^\d{4}$/.test(pin)) { $('err').textContent = 'Enter all 4 digits of your PIN'; return; }
+    if (lgMode !== 'pin' && !pw) { $('err').textContent = 'Enter your HosBUSINESS password'; return; }
+    var btn = $('go'), label = btn.textContent; btn.disabled = true; btn.textContent = 'Signing in…'; $('err').textContent = '';
+    var done = function () { btn.disabled = false; btn.textContent = label; };
+    var p;
+    if (lgMode === 'password') p = postJSON(API, { u: USERS[id].name, p: pw }).then(function (j) { return j && j.ok && j.token ? j : { ok: false, error: 'Name or password not recognised' }; });
+    else if (lgMode === 'setup') p = postJSON(PINSET_API, { name: USERS[id].name, password: pw, pin: pin });
+    else p = postJSON(LOGIN_API, { name: USERS[id].name, pin: pin });
+    p.then(function (j) {
+      done();
+      if (j && j.ok && j.token) { signedIn(id, j.token); return; }
+      if (j && j._notJson) { setLgMode('password', 'PIN sign-in isn’t switched on yet. Use your HosBUSINESS password for now.'); return; }
+      if (j && j.needsSetup) { setLgMode('setup', j.error || 'Set your PIN first'); return; }
+      clearPin(); $('err').textContent = (j && j.error) || 'Name or PIN not recognised';
+      $('pin1').focus();
+    }).catch(function () { done(); setLgMode('password', 'PIN sign-in isn’t reachable. Use your HosBUSINESS password for now.'); });
+  }
+  function wirePin() {
+    var boxes = document.querySelectorAll('#pinboxes input');
+    Array.prototype.forEach.call(boxes, function (b, i) {
+      b.addEventListener('input', function () {
+        b.value = b.value.replace(/\D/g, '').slice(-1);
+        if (b.value && i < 3) boxes[i + 1].focus();
+        if (i === 3 && b.value && lgMode === 'pin') doSignIn();
+      });
+      b.addEventListener('keydown', function (e) { if (e.key === 'Backspace' && !b.value && i > 0) boxes[i - 1].focus(); });
+    });
+    $('pinform').addEventListener('submit', doSignIn);
+    $('lg-mode').addEventListener('click', function () { setLgMode(lgMode === 'pin' ? 'setup' : 'pin'); });
   }
 
   function showApp() {
-    var u = ls(UKEY) || '';
-    var info = ROLES[u] || { init: (u.slice(0, 1) || '').toUpperCase(), role: '' };
-    $('who').textContent = u ? u + ' · ' + info.role : '';
-    $('avatar').textContent = info.init;
-    $('s-name').textContent = u || '';
-    $('s-role').textContent = info.role;
+    var u = me(); if (!u) { showSignIn(); return; }
+    $('who').textContent = u.name + ' · ' + u.role;
+    $('avatar').textContent = u.init;
+    $('s-name').textContent = u.name; $('s-role').textContent = u.role;
+    $('nav').innerHTML = Object.keys(MODULES).filter(canSee).map(function (k) {
+      return '<button type="button" data-v="' + k + '"><svg viewBox="0 0 24 24">' + MODULES[k].icon + '</svg>' + MODULES[k].label + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (b) { b.addEventListener('click', function () { setView(b.getAttribute('data-v')); }); });
     document.body.classList.add('ready');
-    setView('brief');
+    setView(canSee(S.view) ? S.view : 'today');
   }
-
-  function doSignIn(ev) {
-    if (ev) ev.preventDefault();
-    if (!selectedUser) return;
-    var pw = $('pw').value || '';
-    if (!pw) { $('err').textContent = 'Enter your password to continue'; return; }
-    var btn = $('go');
-    btn.disabled = true; btn.textContent = 'Signing in…';
-    $('err').textContent = '';
-    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ u: selectedUser, p: pw }) })
-      .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-      .then(function (j) {
-        btn.disabled = false; btn.textContent = 'Sign in';
-        if (j && j.ok && j.token) { ls(TKEY, j.token); ls(UKEY, selectedUser); showApp(); loadData(); }
-        else $('err').textContent = 'Name or password not recognised';
-      })
-      .catch(function () { btn.disabled = false; btn.textContent = 'Sign in'; $('err').textContent = 'Couldn’t reach the server. Try again.'; });
-  }
-
   function doSignOut() {
     ls(TKEY, null); ls(UKEY, null);
-    S.data = null; S.af = null; S.byDay = {}; S.closedDays = []; S.forwardDays = [];
+    S.data = null; S.af = null; S.live = null; S.byDay = {}; S.closedDays = []; S.covers = null; S.items = {};
     closeSheet(); showSignIn();
   }
-
-  function openSheet() { paintAlerts(); $('sheet').classList.add('on'); }
-  function closeSheet() { $('sheet').classList.remove('on'); }
-
   function setView(v) {
+    if (!canSee(v)) return;
     S.view = v;
     Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (o) { o.classList.toggle('on', o.getAttribute('data-v') === v); });
     paint(); window.scrollTo(0, 0);
   }
 
-  /* ---------- wiring ---------- */
+  /* ---------- sheets ---------- */
+  function openSheet() { if (window.HosAlerts) window.HosAlerts.paint(); $('sheet').classList.add('on'); }
+  function closeSheet() { $('sheet').classList.remove('on'); }
+  function openForm(html, wire) { $('fbody').innerHTML = html; $('fsheet').classList.add('on'); if (wire) wire($('fbody')); }
+  function closeForm() { $('fsheet').classList.remove('on'); $('fbody').innerHTML = ''; }
+
   function wire() {
-    Array.prototype.forEach.call(document.querySelectorAll('.lg-user'), function (b) {
-      b.addEventListener('click', function () {
-        selectedUser = b.getAttribute('data-u');
-        Array.prototype.forEach.call(document.querySelectorAll('.lg-user'), function (o) { o.classList.remove('on'); });
-        b.classList.add('on');
-        $('pwform').style.display = '';
-        setTimeout(function () { $('pw').focus(); }, 60);
-      });
-    });
-    $('pwform').addEventListener('submit', doSignIn);
+    wirePin();
     Array.prototype.forEach.call(document.querySelectorAll('#chips .chip'), function (b) {
       b.addEventListener('click', function () {
         S.range = b.getAttribute('data-r');
@@ -663,18 +751,12 @@
         b.classList.add('on'); paint();
       });
     });
-    Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (b) {
-      b.addEventListener('click', function () { setView(b.getAttribute('data-v')); });
-    });
     $('avatar').addEventListener('click', openSheet);
     $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) closeSheet(); });
+    $('fsheet').addEventListener('click', function (e) { if (e.target === $('fsheet')) closeForm(); });
     $('s-close').addEventListener('click', closeSheet);
     $('s-refresh').addEventListener('click', function () { closeSheet(); loadData(); });
     $('s-out').addEventListener('click', doSignOut);
-    $('s-alerts').addEventListener('click', turnOnAlerts);
-    $('s-alert-test').addEventListener('click', function () { sendAlertTest('test'); toast('Test alert on its way'); });
-    $('s-alert-preview').addEventListener('click', function () { sendAlertTest('preview'); toast('Checking today’s alerts…'); });
-    // Coming back to the app after 15 minutes (or on a new day) pulls fresh figures
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState !== 'visible' || !getToken() || !S.data) return;
       if (Date.now() - S.loadedAt > 15 * 60000 || londonNow().day !== S.today) loadData();
@@ -683,13 +765,18 @@
 
   function boot() {
     wire();
-    var t = getToken(), u = ls(UKEY);
-    if (t && u && ROLES[u]) { showApp(); loadData(); }
-    else showSignIn();
+    if (getToken() && me()) { showApp(); loadData(); }
+    else showSignIn(ls(UKEY) && !getToken() ? 'Enter your PIN to carry on.' : '');
   }
 
-  // Exposed for testing only
-  window.HosBIZ = { _S: S, _index: indexData, _paint: paint, _tally: tally, _brief: computeBrief, _text: briefText, _setView: setView };
+  /* Shared with ops.js and the alerts code */
+  window.HB = {
+    $: $, ls: ls, esc: esc, toast: toast, fmtInt: fmtInt, fmtPct: fmtPct, fmtGBP: fmtGBP, fmtGBP2: fmtGBP2,
+    shift: shift, labelShort: labelShort, labelDay: labelDay, londonNow: londonNow, seg: seg, segWire: segWire, bar: bar, kpi: kpi,
+    me: me, canSee: canSee, openForm: openForm, closeForm: closeForm, paint: paint, getToken: getToken, BASE: BASE,
+    register: function (id, mod) { external[id] = mod; if (S.view === id && document.body.classList.contains('ready')) paint(); },
+    _S: S, _index: indexData, _tally: tally, _text: briefText, _setView: setView, _fc: fcModel, _fn: forecastNight
+  };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

@@ -1,13 +1,14 @@
-/* HosBIZ service worker — v3.
+/* HosBIZ service worker — v5.
    Network first for the app shell, so a new deploy reaches phones on the next open;
    the cached copy is only used when there is no signal. API calls are never cached.
    Also receives the 07:15 morning alerts (Firebase Cloud Messaging, same set-up as HosFIX). */
-const CACHE = 'hosbiz-v3';
+const CACHE = 'hosbiz-v5';
 const SHELL = [
   '/biz/',
   '/biz/index.html',
-  '/biz/app.js?v=3',
-  '/biz/styles.css?v=3',
+  '/biz/app.js?v=5',
+  '/biz/ops.js?v=5',
+  '/biz/styles.css?v=5',
   '/biz/manifest.webmanifest',
   '/biz/icon-192.png',
   '/biz/icon-512.png',

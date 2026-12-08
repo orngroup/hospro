@@ -1,0 +1,452 @@
+/* HosBIZ v4 — operations modules: Maintenance (HosFIX), Housekeeping (HosHouse), Rota, and morning alerts.
+   Reads and writes the same Firestore data as HosFIX, HosHouse, HosDesk and the staff rota pages,
+   so a job raised here appears in HosFIX, a priority room appears on the housekeepers' phones,
+   and a rota change appears straight away on staff's My Rota. */
+(function () {
+  'use strict';
+  var HB = window.HB; if (!HB) return;
+  var $ = HB.$, esc = HB.esc, toast = HB.toast;
+  var FB_CONFIG = {
+    apiKey: 'AIzaSyDnPWrPGInDRTCF1Go710XC_8_77l_72i0', authDomain: 'brandonhall-7bdef.firebaseapp.com',
+    projectId: 'brandonhall-7bdef', storageBucket: 'brandonhall-7bdef.firebasestorage.app',
+    messagingSenderId: '391317900568', appId: '1:391317900568:web:643c9d6691f7f16d65226d'
+  };
+  var FCM_BASE = 'https://europe-west1-brandonhall-7bdef.cloudfunctions.net';
+  var FB_V = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  /* HosFIX areas and locations, copied from hosmain.html so jobs land in the same places */
+  var PROPERTY = {"bedrooms":{"label":"Bedrooms","icon":"\ud83d\udecf\ufe0f","rooms":["Room 1","Room 2","Room 3","Room 4","Room 5","Room 6","Room 7","Room 8","Room 9","Room 10","Room 11","Room 12","Room 13","Room 14","Room 15","Room 16","Room 17","Room 18","Room 19","Room 20","Room 21","Room 22","Room 23","Room 24","Room 25","Room 26","Room 27","Room 28","Room 29","Room 30","Room 31","Room 32","Room 33","Room 34","Room 35","Room 36","Room 37","Room 38","Room 39","Room 40","Room 41","Room 42","Room 43","Room 44","Room 45","Room 46","Room 47","Room 48","Room 49","Room 50","Room 51","Room 52","Room 53","Room 54","Room 61","Room 62","Room 101","Room 102","Room 103","Room 104","Room 105","Room 106","Room 107","Room 108","Room 109","Room 110","Room 111","Room 112","Room 113","Room 114","Room 115","Room 116","Room 117","Room 118","Room 119","Room 120","Room 121","Room 122","Room 123","Room 124","Room 125","Room 126","Room 127","Room 128","Room 129","Room 130","Room 131","Room 132","Room 133","Room 134","Room 135","Room 136","Room 137","Room 138","Room 139","Room 140","Room 141","Room 142","Room 143","Room 144","Room 145","Room 146","Room 147","Room 148","Room 149","Room 150","Room 151","Room 152","Room 153","Room 154","Room 155","Room 156","Room 157","Room 158","Room 159","Room 160","Room 161","Room 162","Room 163","Room 164","Beech Suite","Brandon Suite 1","Brandon Suite 2","Hunt Room","Warwick Room","Wolston Suite","Junior Suite","Accessible Room"]},"meeting_events":{"label":"Meeting & Events","icon":"\ud83c\udfaa","rooms":["Wolston Suite","Brandon Suite","Brandon Suite 1","Brandon Suite 2","Beech Room","Hunt Room","Warwick Room","Boardroom","Event Lawn","Marquee Area"]},"food_beverage":{"label":"Food & Beverage","icon":"\ud83c\udf7d\ufe0f","rooms":["Restaurant","Bar","Private Dining","Terrace","Kitchen"]},"spa":{"label":"Spa & Leisure","icon":"\ud83d\udc86","rooms":["Spa","Pool","Gym","Treatment Room 1","Treatment Room 2","Sauna","Steam Room"]},"public_areas":{"label":"Public Areas","icon":"\ud83c\udfdb\ufe0f","rooms":["Reception","Lobby","Corridors (Ground)","Corridors (First)","Corridors (Second)","Lift","Car Park","Gardens","Woodlands","Main Entrance","Staff Areas","Cellar/Store"]},"external":{"label":"External / Grounds","icon":"\ud83c\udf33","rooms":["Car Park","Gardens","Woodlands","External Walls","Roof","Outbuildings"]},"maintenance":{"label":"Maintenance Areas","icon":"\ud83d\udd27","rooms":["Boiler Room","Plant Room","Electrical Cupboard","Linen Store","Bin Store","Cellar"]}};
+  var FIX_ADMINS = ['raj', 'ajay', 'alia', 'glenn'];
+  var HK_ALERT = ['ruth', 'laith', 'ajay'];
+  var REQ_TYPES = [
+    { id: 'cleaning', label: 'Cleaning issue' }, { id: 'towels', label: 'Towels / linen' }, { id: 'pillows', label: 'Extra pillows' },
+    { id: 'teacoffee', label: 'Tea / coffee / milk' }, { id: 'toiletries', label: 'Toiletries' }, { id: 'batteries', label: 'Remote batteries' },
+    { id: 'extrabed', label: 'Extra bed' }, { id: 'servicing', label: 'Room servicing' }, { id: 'other', label: 'Something else' }
+  ];
+  var PRIO_REASONS = ['Early arrival', 'VIP', 'Guest waiting', 'Complaint', 'Room move'];
+  var SHIFTS = { admin: ['07:30-15:30', '08:00-16:00', '09:00-17:30', '09:00-15:00'], reception: ['07:00-15:00', '10:00-18:00', '15:00-23:00'], nights: ['23:00-07:00'], maintenance: ['08:00-17:00', '09:00-17:00'], kitchen: ['05:30-14:00', '06:00-14:00', '07:30-14:00', '13:00-22:00', '17:00-23:00', '09:00-17:00'], bar: ['12:00-20:00', '15:00-23:00', '17:00-23:00'], restaurant: ['06:00-12:30', '07:00-13:00', '12:00-18:00', '15:00-23:00', '17:00-22:00'], housekeeping: ['07:00-12:00', '08:00-16:00', '09:00-16:00', '09:00-17:00'] };
+  var LEAVE = ['off', 'holiday', 'sick', 'on call', 'in lieu'];
+  var DLABEL = { admin: 'Admin / Events', reception: 'Reception', nights: 'Nights', maintenance: 'Maintenance', kitchen: 'Kitchen', bar: 'Bar', restaurant: 'Restaurant F&B', housekeeping: 'Housekeeping' };
+  var DORDER = ['admin', 'reception', 'nights', 'kitchen', 'restaurant', 'bar', 'housekeeping', 'maintenance'];
+
+  /* ---------- Firebase (loaded only when an ops module or alerts are opened) ---------- */
+  var fbP = null, db = null;
+  function loadScript(src) {
+    return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = function () { rej(new Error('could not load ' + src)); }; document.head.appendChild(s); });
+  }
+  function firebaseApp() {
+    if (fbP) return fbP;
+    fbP = (window.firebase && firebase.apps ? Promise.resolve() : loadScript(FB_V + 'firebase-app-compat.js')).then(function () {
+      return firebase.apps.length ? firebase.app() : firebase.initializeApp(FB_CONFIG);
+    });
+    fbP.catch(function () { fbP = null; });
+    return fbP;
+  }
+  function firestore() {
+    if (db) return Promise.resolve(db);
+    return firebaseApp().then(function () { return firebase.firestore ? null : loadScript(FB_V + 'firebase-firestore-compat.js'); })
+      .then(function () { db = firebase.firestore(); return db; });
+  }
+  function notify(body) {
+    try { fetch(FCM_BASE + '/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(function () {}); } catch (e) {}
+  }
+
+  /* ---------- small helpers ---------- */
+  function nowIso() { return new Date().toISOString(); }
+  function today() { return HB.londonNow().day; }
+  function ageH(isoS) { var t = Date.parse(isoS || ''); return isNaN(t) ? null : (Date.now() - t) / 3600000; }
+  function ageTxt(h) { if (h == null) return ''; if (h < 1) return Math.max(1, Math.round(h * 60)) + 'm'; if (h < 48) return Math.round(h) + 'h'; return Math.round(h / 24) + 'd'; }
+  function pill(txt, cls) { return '<span class="pill ' + (cls || '') + '">' + esc(txt) + '</span>'; }
+  function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function stat(v, label, cls) { return '<div class="stat ' + (cls || '') + '"><b>' + v + '</b><span>' + label + '</span></div>'; }
+  function loading(t) { return '<div class="empty"><span class="spin dark"></span> &nbsp;' + (t || 'Loading…') + '</div>'; }
+  function failBox(e) { return '<div class="note warn">Couldn’t reach the hotel database' + (e && e.message ? ' (' + esc(e.message) + ')' : '') + '. Check your signal and tap Ops again.</div>'; }
+  function radios(name, opts, on) {
+    return '<div class="seg small" data-name="' + name + '">' + opts.map(function (o) { return '<button type="button" data-k="' + o[0] + '" class="' + (o[0] === on ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>';
+  }
+  function wireRadios(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('.seg.small'), function (g) {
+      Array.prototype.forEach.call(g.querySelectorAll('button'), function (b) {
+        b.addEventListener('click', function () { Array.prototype.forEach.call(g.querySelectorAll('button'), function (o) { o.classList.remove('on'); }); b.classList.add('on'); });
+      });
+    });
+  }
+  function radioVal(root, name) { var b = root.querySelector('.seg.small[data-name="' + name + '"] button.on'); return b ? b.getAttribute('data-k') : null; }
+
+  /* ================= OPS: maintenance + housekeeping ================= */
+  var O = { tab: 'maint', jobs: null, rooms: null, reqs: null, roomList: null, err: null, subs: false };
+  function subscribe() {
+    if (O.subs) return; O.subs = true;
+    firestore().then(function (d) {
+      d.collection('hosfix_jobs').onSnapshot(function (qs) {
+        O.jobs = qs.docs.map(function (x) { var v = x.data() || {}; v._id = x.id; return v; }).filter(function (j) { return j && !j.demoHidden; });
+        repaint('ops');
+      }, function (e) { O.err = e; repaint('ops'); });
+      d.collection('hoshouse_rooms').where('date', '==', today()).onSnapshot(function (qs) {
+        O.rooms = qs.docs.map(function (x) { var v = x.data() || {}; v._id = x.id; return v; }); repaint('ops');
+      }, function (e) { O.err = e; repaint('ops'); });
+      d.collection('hoshouse_requests').where('status', 'in', ['pending', 'in_progress']).onSnapshot(function (qs) {
+        O.reqs = qs.docs.map(function (x) { var v = x.data() || {}; v._id = x.id; return v; }).filter(function (r) { return !r.archived; }); repaint('ops');
+      }, function (e) { O.err = e; repaint('ops'); });
+      d.collection('hoshouse_config').doc('current').get().then(function (s) {
+        var rr = s.exists ? (s.data() || {}).rooms : null;
+        O.roomList = Array.isArray(rr) ? rr.map(function (x) { return String(x.room || x); }).filter(Boolean).sort(function (a, b) { return (+a || 0) - (+b || 0) || a.localeCompare(b); }) : [];
+      }).catch(function () { O.roomList = []; });
+    }).catch(function (e) { O.err = e; O.subs = false; repaint('ops'); });
+  }
+  function repaint(v) { if (HB._S.view === v) HB.paint(); }
+
+  function isOpenJob(j) { var s = String(j.status || '').toLowerCase(); return ['complete', 'completed', 'done', 'closed', 'resolved'].indexOf(s) < 0; }
+  var PRANK = { urgent: 0, high: 1, medium: 2, low: 3 };
+  var STATUS = { 'not-started': ['Not started', 'grey'], active: ['Allocated', 'amber'], 'in-progress': ['In progress', 'blue'], pending_approval: ['Needs approval', 'amber'], complete: ['Done', 'green'] };
+
+  function renderMaint() {
+    var jobs = O.jobs;
+    if (!jobs) return loading('Loading HosFIX jobs…');
+    var t = today(), open = jobs.filter(isOpenJob);
+    var urgent = open.filter(function (j) { return j.priority === 'urgent'; }).length;
+    var prog = open.filter(function (j) { return j.status === 'in-progress'; }).length;
+    var over = open.filter(function (j) { var a = ageH(j.createdAt); return a != null && a >= 24; }).length;
+    var doneToday = jobs.filter(function (j) { return !isOpenJob(j) && String(j.completedAt || '').slice(0, 10) === t; }).length;
+    var done7 = jobs.filter(function (j) { var a = ageH(j.completedAt); return !isOpenJob(j) && a != null && a <= 168; }).length;
+    var h = '<button type="button" class="action" id="raise-job">Raise a maintenance job</button>' +
+      '<div class="stats">' + stat(open.length, 'Open', 'navy') + stat(urgent, 'Urgent', 'red') + stat(prog, 'In progress', 'blue') +
+      stat(over, 'Over 24h', over ? 'red' : '') + stat(doneToday, 'Done today', 'green') + stat(done7, 'Done 7 days', 'green') + '</div>';
+    if (over) h += '<div class="note warn"><b>' + over + ' job' + (over > 1 ? 's' : '') + ' open over 24 hours.</b> Chase the operative or escalate.</div>';
+    // by operative
+    var by = {};
+    open.forEach(function (j) { var a = (j.assignees && j.assignees.length) ? j.assignees : ['unallocated']; a.forEach(function (x) { by[x] = (by[x] || 0) + 1; }); });
+    var ops = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; });
+    if (ops.length) {
+      var mx = by[ops[0]];
+      h += '<h2 class="bsec">Open jobs by person</h2><div class="card">' + ops.map(function (k) {
+        return '<div class="brow"><div class="bt"><span>' + esc(k === 'unallocated' ? 'Not allocated yet' : cap(k)) + '</span><b>' + by[k] + '</b></div>' + HB.bar(by[k], mx, k === 'unallocated' ? 'c4' : 'c2') + '</div>';
+      }).join('') + '</div>';
+    }
+    open.sort(function (a, b) { return ((PRANK[a.priority] != null ? PRANK[a.priority] : 2) - (PRANK[b.priority] != null ? PRANK[b.priority] : 2)) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')); });
+    h += '<h2 class="bsec">Open jobs · ' + open.length + '</h2>';
+    h += open.length ? '<div class="card list">' + open.slice(0, 60).map(function (j) {
+      var st = STATUS[j.status] || [cap(j.status || 'open'), 'grey'], a = ageH(j.createdAt);
+      return '<div class="job"><div class="jt"><b>' + esc(j.title || 'Job') + '</b><span class="age' + (a >= 24 ? ' over' : '') + '">' + ageTxt(a) + '</span></div>' +
+        '<div class="jm">' + esc(j.location || j.areaLabel || '') + (j.location && j.areaLabel && j.location !== j.areaLabel ? ' · ' + esc(j.areaLabel) : '') + '</div>' +
+        '<div class="jp">' + pill(cap(j.priority || 'medium'), j.priority === 'urgent' ? 'red' : j.priority === 'high' ? 'amber' : 'grey') + pill(st[0], st[1]) +
+        (j.assignees && j.assignees.length ? '<span class="who">' + esc(j.assignees.map(cap).join(', ')) + '</span>' : '') + '</div></div>';
+    }).join('') + (open.length > 60 ? '<div class="bs2">+ ' + (open.length - 60) + ' more in HosFIX</div>' : '') + '</div>' : '<div class="empty">No open jobs. Nice.</div>';
+    return h + '<div class="foot-note">Live from HosFIX. Jobs you raise here go to HosFIX unallocated, and Raj or Ajay allocate them, the same as any other report.</div>';
+  }
+
+  function raiseJobForm() {
+    var u = HB.me();
+    var areas = Object.keys(PROPERTY).map(function (k) { return '<option value="' + k + '">' + esc(PROPERTY[k].label) + '</option>'; }).join('');
+    HB.openForm('<h3>Raise a maintenance job</h3>' +
+      '<label class="fl">What’s wrong<input id="j-title" type="text" placeholder="Heating not working" maxlength="120"></label>' +
+      '<label class="fl">Area<select id="j-area"><option value="">Choose the area…</option>' + areas + '</select></label>' +
+      '<label class="fl">Location<select id="j-loc"><option value="">Choose the area first</option></select></label>' +
+      '<div class="fl">Priority' + radios('prio', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['urgent', 'Urgent']], 'medium') + '</div>' +
+      '<label class="fl">Details (optional)<textarea id="j-desc" rows="3" placeholder="Anything the engineer should know"></textarea></label>' +
+      '<div class="ferr" id="j-err"></div>' +
+      '<button type="button" class="action" id="j-save">Send to HosFIX</button><button type="button" class="ghost" id="j-cancel">Cancel</button>', function (root) {
+      wireRadios(root);
+      $('j-area').addEventListener('change', function () {
+        var p = PROPERTY[this.value];
+        $('j-loc').innerHTML = p ? '<option value="">Choose the location…</option>' + p.rooms.map(function (r) { return '<option>' + esc(r) + '</option>'; }).join('') : '<option value="">Choose the area first</option>';
+      });
+      $('j-cancel').addEventListener('click', HB.closeForm);
+      $('j-save').addEventListener('click', function () {
+        var title = $('j-title').value.trim(), area = $('j-area').value, loc = $('j-loc').value, err = $('j-err');
+        if (!title) { err.textContent = 'Say what’s wrong'; return; }
+        if (!area) { err.textContent = 'Choose the area'; return; }
+        var prio = radioVal(root, 'prio') || 'medium', btn = this;
+        var job = {
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title: title, area: area, areaLabel: PROPERTY[area].label,
+          location: loc, workType: '', description: $('j-desc').value.trim(), status: 'not-started', priority: prio, assignees: [], cost: 0,
+          module: 'maintenance', photos: [], voiceNote: null, materials: [], notes: [], createdAt: nowIso(), createdBy: u.fix,
+          allocatedAt: null, approvedBy: null, approvedAt: null, completedAt: null, source: 'hosbiz', updatedAt: nowIso(), updatedBy: u.fix
+        };
+        btn.disabled = true; btn.textContent = 'Sending…';
+        firestore().then(function (d) { return d.collection('hosfix_jobs').doc(job.id).set(job); }).then(function () {
+          notify({ event: prio === 'urgent' ? 'job_urgent' : 'job_new', job: { id: job.id, title: job.title, area: job.area, areaLabel: job.areaLabel, priority: job.priority }, assignees: [], senderId: u.fix, adminIds: FIX_ADMINS.filter(function (x) { return x !== u.fix; }) });
+          HB.closeForm(); toast('Job sent to HosFIX');
+        }).catch(function (e) { btn.disabled = false; btn.textContent = 'Send to HosFIX'; err.textContent = 'Couldn’t send: ' + (e && e.message || 'check your signal'); });
+      });
+    });
+  }
+
+  function renderHK() {
+    var rooms = O.rooms, reqs = O.reqs;
+    if (!rooms || !reqs) return loading('Loading housekeeping…');
+    var c = { done: 0, in_progress: 0, blocked: 0, pending: 0 }, dep = 0, stay = 0, byHk = {};
+    rooms.forEach(function (r) {
+      var s = String(r.status || 'pending').toLowerCase(); c[c[s] != null ? s : 'pending']++;
+      if (/depart/i.test(r.type || '')) dep++; else stay++;
+      var hk = r.housekeeperName || r.housekeeper || 'Not assigned';
+      byHk[hk] = byHk[hk] || { done: 0, total: 0 }; byHk[hk].total++; if (s === 'done') byHk[hk].done++;
+    });
+    var prio = rooms.filter(function (r) { return r.urgent && String(r.status || '') !== 'done'; });
+    var urgentReq = reqs.filter(function (r) { return r.priority === 'urgent'; }).length;
+    var pct = rooms.length ? Math.round(c.done / rooms.length * 100) : 0;
+    var h = '<div class="btn2"><button type="button" class="action" id="hk-prio">Prioritise a room</button><button type="button" class="action alt" id="hk-req">Log a guest request</button></div>';
+    h += '<div class="hero"><div class="hl">Rooms today</div><div class="rev">' + c.done + ' <span class="unit">of ' + rooms.length + ' done</span></div>' + HB.bar(c.done, rooms.length || 1, 'c1') +
+      '<div class="sub">' + pct + '% complete · ' + dep + ' departures · ' + stay + ' stayovers</div></div>';
+    h += '<div class="stats">' + stat(c.pending, 'To do', 'navy') + stat(c.in_progress, 'Cleaning', 'blue') + stat(c.done, 'Done', 'green') +
+      stat(c.blocked, 'Blocked', c.blocked ? 'red' : '') + stat(prio.length, 'Priority', prio.length ? 'red' : '') + stat(reqs.length, 'Requests', urgentReq ? 'red' : 'amber') + '</div>';
+    if (prio.length) h += '<h2 class="bsec">Priority rooms</h2><div class="card list">' + prio.map(function (r) {
+      return '<div class="lrow2"><span><b>' + esc(r.room || r._id) + '</b></span><span class="m">' + esc(r.priorityNote || r.notes || 'Priority') + '</span>' + pill(cap(String(r.status || 'pending').replace('_', ' ')), r.status === 'in_progress' ? 'blue' : 'grey') + '</div>';
+    }).join('') + '</div>';
+    var hks = Object.keys(byHk).sort();
+    if (hks.length) h += '<h2 class="bsec">By housekeeper</h2><div class="card">' + hks.map(function (k) {
+      return '<div class="brow"><div class="bt"><span>' + esc(k) + '</span><b>' + byHk[k].done + ' / ' + byHk[k].total + '</b></div>' + HB.bar(byHk[k].done, byHk[k].total, 'c1') + '</div>';
+    }).join('') + '</div>';
+    reqs.sort(function (a, b) { return (a.priority === 'urgent' ? 0 : 1) - (b.priority === 'urgent' ? 0 : 1) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')); });
+    h += '<h2 class="bsec">Open guest requests · ' + reqs.length + '</h2>' + (reqs.length ? '<div class="card list">' + reqs.slice(0, 40).map(function (r) {
+      return '<div class="job"><div class="jt"><b>Room ' + esc(r.room) + ' · ' + esc(r.typeLabel || r.type || 'Request') + '</b><span class="age">' + ageTxt(ageH(r.createdAt)) + '</span></div>' +
+        (r.detail ? '<div class="jm">' + esc(r.detail) + '</div>' : '') +
+        '<div class="jp">' + (r.priority === 'urgent' ? pill('Urgent', 'red') : '') + pill(r.status === 'in_progress' ? 'In progress' : 'Waiting', r.status === 'in_progress' ? 'blue' : 'grey') +
+        (r.assignedName ? '<span class="who">' + esc(r.assignedName) + '</span>' : '') + '</div></div>';
+    }).join('') + '</div>' : '<div class="empty">No open guest requests.</div>');
+    return h + '<div class="foot-note">Live from HosHouse. Priority rooms and requests you add here alert the housekeeping team straight away.</div>';
+  }
+
+  function roomsField(id, multi) {
+    var list = (O.roomList || []).map(function (r) { return '<option value="' + esc(r) + '">'; }).join('');
+    return '<input id="' + id + '" type="text" inputmode="text" list="' + id + '-list" placeholder="' + (multi ? 'e.g. 112, 133' : 'e.g. 112') + '"><datalist id="' + id + '-list">' + list + '</datalist>';
+  }
+  function prioForm() {
+    HB.openForm('<h3>Prioritise rooms</h3><p class="fsub">Housekeeping get an alert and these rooms go to the top of their list today.</p>' +
+      '<label class="fl">Room numbers' + roomsField('p-rooms', true) + '</label>' +
+      '<div class="fl">Reason' + radios('why', PRIO_REASONS.map(function (r) { return [r, r]; }), 'Early arrival') + '</div>' +
+      '<label class="fl">Note (optional)<input id="p-note" type="text" placeholder="Guest arriving 12:00"></label>' +
+      '<div class="ferr" id="p-err"></div><button type="button" class="action" id="p-save">Set priority</button><button type="button" class="ghost" id="p-cancel">Cancel</button>', function (root) {
+      wireRadios(root);
+      $('p-cancel').addEventListener('click', HB.closeForm);
+      $('p-save').addEventListener('click', function () {
+        var rooms = $('p-rooms').value.split(/[\s,]+/).map(function (x) { return x.trim(); }).filter(Boolean), err = $('p-err'), btn = this;
+        if (!rooms.length) { err.textContent = 'Enter at least one room number'; return; }
+        var known = O.roomList || [], bad = known.length ? rooms.filter(function (r) { return known.indexOf(r) < 0; }) : [];
+        if (bad.length) { err.textContent = 'Not a room on the housekeeping list: ' + bad.join(', '); return; }
+        var reason = [radioVal(root, 'why'), $('p-note').value.trim()].filter(Boolean).join(' — '), date = today(), now = nowIso(), by = HB.me().first;
+        btn.disabled = true; btn.textContent = 'Setting…';
+        firestore().then(function (d) {
+          return Promise.all(rooms.map(function (room) {
+            var ref = d.collection('hoshouse_rooms').doc(date + '__' + room);
+            return ref.get().then(function (s) {
+              var patch = { urgent: true, priorityNote: reason, priorityBy: by, priorityAt: now, updatedAt: now };
+              if (!s.exists) { patch.date = date; patch.room = String(room); patch.status = 'pending'; patch.type = 'Departure'; patch.notes = reason; patch.createdAt = now; }
+              return ref.set(patch, { merge: true }).then(function () { return s.exists ? (s.data() || {}).housekeeper : null; });
+            });
+          }));
+        }).then(function (hks) {
+          var ids = HK_ALERT.slice(); hks.forEach(function (h) { if (h && ids.indexOf(h) < 0) ids.push(h); });
+          notify({ event: 'message', userIds: ids, title: (rooms.length > 1 ? 'Priority rooms ' : 'Priority room ') + rooms.join(', '), body: reason || 'Please prioritise.', url: '/hoshouse.html', urgent: true, kind: 'urgent' });
+          HB.closeForm(); toast(rooms.join(', ') + ' set to priority');
+        }).catch(function (e) { btn.disabled = false; btn.textContent = 'Set priority'; err.textContent = 'Couldn’t save: ' + (e && e.message || 'check your signal'); });
+      });
+    });
+  }
+  function leastLoadedHK() {
+    var load = {};
+    (O.rooms || []).forEach(function (v) {
+      var hk = v.housekeeper; if (!hk) return;
+      load[hk] = load[hk] || { name: v.housekeeperName || hk, todo: 0, total: 0 }; load[hk].total++;
+      var st = String(v.status || '').toLowerCase(); if (st !== 'done' && st !== 'blocked') load[hk].todo++;
+    });
+    var ids = Object.keys(load); if (!ids.length) return null;
+    ids.sort(function (a, b) { return (load[a].todo - load[b].todo) || (load[a].total - load[b].total); });
+    return { id: ids[0], name: load[ids[0]].name };
+  }
+  function reqForm() {
+    HB.openForm('<h3>Log a guest request</h3><p class="fsub">Goes to the housekeeper with the fewest rooms left today, the same as a request logged at reception.</p>' +
+      '<label class="fl">Room' + roomsField('r-room', false) + '</label>' +
+      '<div class="fl">What they need<div class="chipset" id="r-types">' + REQ_TYPES.map(function (t) { return '<button type="button" data-t="' + t.id + '">' + t.label + '</button>'; }).join('') + '</div></div>' +
+      '<label class="fl">How many<input id="r-qty" type="number" min="1" max="20" value="1" inputmode="numeric"></label>' +
+      '<label class="fl">Details (optional)<input id="r-detail" type="text" placeholder="Two extra bath towels"></label>' +
+      '<div class="fl">Priority' + radios('rprio', [['normal', 'Normal'], ['urgent', 'Urgent']], 'normal') + '</div>' +
+      '<div class="ferr" id="r-err"></div><button type="button" class="action" id="r-save">Send to housekeeping</button><button type="button" class="ghost" id="r-cancel">Cancel</button>', function (root) {
+      wireRadios(root);
+      Array.prototype.forEach.call(root.querySelectorAll('#r-types button'), function (b) { b.addEventListener('click', function () { b.classList.toggle('on'); }); });
+      $('r-cancel').addEventListener('click', HB.closeForm);
+      $('r-save').addEventListener('click', function () {
+        var room = $('r-room').value.trim(), err = $('r-err'), btn = this;
+        var picked = Array.prototype.map.call(root.querySelectorAll('#r-types button.on'), function (b) { return b.getAttribute('data-t'); });
+        if (!room) { err.textContent = 'Enter the room number'; return; }
+        if ((O.roomList || []).length && O.roomList.indexOf(room) < 0) { err.textContent = 'Room ' + room + ' isn’t on the housekeeping list'; return; }
+        if (!picked.length) { err.textContent = 'Pick what they need'; return; }
+        var qty = Math.max(1, Math.min(20, +$('r-qty').value || 1));
+        var items = picked.map(function (id) { var t = REQ_TYPES.filter(function (x) { return x.id === id; })[0]; return { type: id, label: t.label, qty: qty }; });
+        var summary = items.map(function (it) { return (it.qty > 1 ? it.qty + '× ' : '') + it.label; }).join(', ');
+        var hk = leastLoadedHK(), now = nowIso(), id = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        var doc = { id: id, room: room, items: items, typeLabel: summary, type: items[0].type, detail: $('r-detail').value.trim(), priority: radioVal(root, 'rprio') || 'normal',
+          status: 'pending', source: 'reception', loggedBy: HB.me().first + ' (HosBIZ)', createdAt: now, updatedAt: now,
+          assignedTo: hk ? hk.id : '', assignedName: hk ? hk.name : '', autoAssigned: !!hk, startedAt: null, completedAt: null, completedBy: '' };
+        btn.disabled = true; btn.textContent = 'Sending…';
+        firestore().then(function (d) { return d.collection('hoshouse_requests').doc(id).set(doc); }).then(function () {
+          HB.closeForm(); toast('Request logged' + (hk ? ' → ' + String(hk.name).split(' ')[0] : ''));
+        }).catch(function (e) { btn.disabled = false; btn.textContent = 'Send to housekeeping'; err.textContent = 'Couldn’t send: ' + (e && e.message || 'check your signal'); });
+      });
+    });
+  }
+
+  HB.register('ops', {
+    render: function (host) {
+      subscribe();
+      var body = O.err && !O.jobs ? failBox(O.err) : O.tab === 'hk' ? renderHK() : renderMaint();
+      host.innerHTML = HB.seg('opsseg', [['maint', 'Maintenance'], ['hk', 'Housekeeping']], O.tab) + body;
+      HB.segWire('opsseg', function (k) { O.tab = k; HB.paint(); });
+      var b;
+      if ((b = $('raise-job'))) b.addEventListener('click', raiseJobForm);
+      if ((b = $('hk-prio'))) b.addEventListener('click', prioForm);
+      if ((b = $('hk-req'))) b.addEventListener('click', reqForm);
+    }
+  });
+
+  /* ================= ROTA ================= */
+  var R = { doc: null, err: null, day: null, filter: 'on', subs: false };
+  function rotaSub() {
+    if (R.subs) return; R.subs = true;
+    firestore().then(function (d) {
+      d.collection('hospro_public').doc('rota').onSnapshot(function (s) { R.doc = s.exists ? (s.data() || {}) : { staff: [], rota: {} }; repaint('rota'); },
+        function (e) { R.err = e; repaint('rota'); });
+    }).catch(function (e) { R.err = e; R.subs = false; repaint('rota'); });
+  }
+  function shiftOf(date, sid) { var c = R.doc && R.doc.rota && R.doc.rota[date] && R.doc.rota[date][sid]; if (c && typeof c === 'object') c = c.shift; return c || null; }
+  function kind(v) { v = String(v || '').toLowerCase(); if (!v || v === 'off') return 'off'; if (LEAVE.indexOf(v) >= 0) return 'leave'; return 'work'; }
+  function normShift(v) { v = String(v || '').trim(); if (!v) return 'off'; var low = v.toLowerCase(); if (low === 'unavailable') return 'off'; if (LEAVE.indexOf(low) >= 0) return low; return v.replace(/–|—/g, '-').replace(/\s{2,}/g, ' & '); }
+  function depts() {
+    var ds = (R.doc.depts && R.doc.depts.length) ? R.doc.depts.map(function (d) { return d.id; }) : DORDER.slice();
+    (R.doc.staff || []).forEach(function (s) { if (s.dept && ds.indexOf(s.dept) < 0) ds.push(s.dept); });
+    return ds;
+  }
+  function deptName(id) { var d = (R.doc.depts || []).filter(function (x) { return x.id === id; })[0]; return (d && d.name) || DLABEL[id] || cap(id); }
+
+  function renderRota(host) {
+    rotaSub();
+    if (R.err && !R.doc) { host.innerHTML = failBox(R.err); return; }
+    if (!R.doc) { host.innerHTML = loading('Loading the rota…'); return; }
+    var day = R.day || today(), staff = R.doc.staff || [], canEdit = !!(HB.me() && HB.me().rotaEdit);
+    var week = '';
+    for (var i = -3; i <= 3; i++) {
+      var d = HB.shift(day, i), on = staff.filter(function (s) { return kind(shiftOf(d, s.id)) === 'work'; }).length;
+      week += '<button type="button" class="wd' + (d === day ? ' on' : '') + (d === today() ? ' today' : '') + '" data-d="' + d + '"><span>' + HB.labelShort(d).split(' ')[0] + '</span><b>' + HB.labelShort(d).split(' ')[1] + '</b><em>' + on + ' on</em></button>';
+    }
+    var totalOn = 0, totalLeave = 0, sections = '';
+    depts().forEach(function (dep) {
+      var people = staff.filter(function (s) { return s.dept === dep; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+      if (!people.length) return;
+      var rows = people.map(function (s) { var v = shiftOf(day, s.id) || 'off'; return { s: s, v: v, k: kind(v) }; });
+      var on = rows.filter(function (r) { return r.k === 'work'; }).length, lv = rows.filter(function (r) { return r.k === 'leave'; }).length;
+      totalOn += on; totalLeave += lv;
+      var shown = R.filter === 'on' ? rows.filter(function (r) { return r.k !== 'off'; }) : rows;
+      sections += '<div class="card"><div class="gh"><b>' + esc(deptName(dep)) + '</b><span>' + on + ' on' + (lv ? ' · ' + lv + ' leave' : '') + '</span></div>' +
+        (shown.length ? shown.map(function (r) {
+          return '<button type="button" class="rrow' + (canEdit ? ' edit' : '') + '" data-sid="' + esc(r.s.id) + '"><span class="rn">' + esc(r.s.name) + (r.s.role ? '<small>' + esc(r.s.role) + '</small>' : '') + '</span>' +
+            '<span class="rs ' + r.k + '">' + esc(r.k === 'off' ? 'Off' : cap(r.v)) + '</span></button>';
+        }).join('') : '<div class="bs2">Nobody on</div>') + '</div>';
+    });
+    host.innerHTML = '<div class="daynav"><button type="button" id="rd-prev" aria-label="Previous day">‹</button><div><b>' + HB.labelDay(day) + '</b><small>' + (day === today() ? 'Today' : '<a href="#" id="rd-today">Back to today</a>') + '</small></div><button type="button" id="rd-next" aria-label="Next day">›</button></div>' +
+      '<div class="week">' + week + '</div>' +
+      '<div class="stats three">' + stat(totalOn, 'Working', 'navy') + stat(totalLeave, 'On leave', totalLeave ? 'amber' : '') + stat(staff.length - totalOn - totalLeave, 'Off', '') + '</div>' +
+      HB.seg('rfilter', [['on', 'Working and leave'], ['all', 'Everyone']], R.filter) + sections +
+      '<div class="foot-note">' + (canEdit ? 'Tap a name to change their shift. Changes go straight to the live rota and staff see them on My Rota.' : 'View only.') + (R.doc.updated ? ' Rota last updated ' + new Date(R.doc.updated).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : '') + '</div>';
+    $('rd-prev').addEventListener('click', function () { R.day = HB.shift(day, -1); HB.paint(); });
+    $('rd-next').addEventListener('click', function () { R.day = HB.shift(day, 1); HB.paint(); });
+    var tb = $('rd-today'); if (tb) tb.addEventListener('click', function (e) { e.preventDefault(); R.day = null; HB.paint(); });
+    Array.prototype.forEach.call(host.querySelectorAll('.wd'), function (b) { b.addEventListener('click', function () { R.day = b.getAttribute('data-d'); HB.paint(); }); });
+    HB.segWire('rfilter', function (k) { R.filter = k; HB.paint(); });
+    if (canEdit) Array.prototype.forEach.call(host.querySelectorAll('.rrow.edit'), function (b) { b.addEventListener('click', function () { editShift(day, b.getAttribute('data-sid')); }); });
+  }
+
+  function editShift(day, sid) {
+    var s = (R.doc.staff || []).filter(function (x) { return x.id === sid; })[0]; if (!s) return;
+    var cur = normShift(shiftOf(day, sid) || 'off');
+    var opts = (SHIFTS[s.dept] || []).concat(LEAVE);
+    HB.openForm('<h3>' + esc(s.name) + '</h3><p class="fsub">' + esc(deptName(s.dept)) + ' · ' + HB.labelDay(day) + ' · now: <b>' + esc(cap(cur)) + '</b></p>' +
+      '<div class="chipset" id="sh-opts">' + opts.map(function (o) { return '<button type="button" data-v="' + esc(o) + '" class="' + (o === cur ? 'on' : '') + '">' + esc(cap(o)) + '</button>'; }).join('') + '</div>' +
+      '<label class="fl">Or type a shift<input id="sh-custom" type="text" placeholder="09:00-17:00" value="' + (opts.indexOf(cur) < 0 ? esc(cur) : '') + '"></label>' +
+      '<div class="ferr" id="sh-err"></div><button type="button" class="action" id="sh-save">Save to live rota</button><button type="button" class="ghost" id="sh-cancel">Cancel</button>', function (root) {
+      var picked = opts.indexOf(cur) >= 0 ? cur : null;
+      Array.prototype.forEach.call(root.querySelectorAll('#sh-opts button'), function (b) {
+        b.addEventListener('click', function () { Array.prototype.forEach.call(root.querySelectorAll('#sh-opts button'), function (o) { o.classList.remove('on'); }); b.classList.add('on'); picked = b.getAttribute('data-v'); $('sh-custom').value = ''; });
+      });
+      $('sh-cancel').addEventListener('click', HB.closeForm);
+      $('sh-save').addEventListener('click', function () {
+        var typed = $('sh-custom').value.trim(), v = normShift(typed || picked || ''), err = $('sh-err'), btn = this;
+        if (typed && kind(v) === 'work' && !/^\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}/.test(v)) { err.textContent = 'Type a shift like 09:00-17:00'; return; }
+        if (v === cur) { HB.closeForm(); return; }
+        btn.disabled = true; btn.textContent = 'Saving…';
+        var me = HB.me(), now = nowIso();
+        firestore().then(function (d) {
+          var upd = {}; upd['updated'] = now; upd['lastEdit'] = { by: me.name, at: now, date: day, staff: s.name, from: cur, to: v, via: 'HosBIZ' };
+          return d.collection('hospro_public').doc('rota').update(new firebase.firestore.FieldPath('rota', day, sid), v, 'updated', now, 'lastEdit', upd.lastEdit);
+        }).then(function () { HB.closeForm(); toast(s.name.split(' ')[0] + ': ' + cap(v) + ' on ' + HB.labelShort(day)); })
+          .catch(function (e) { btn.disabled = false; btn.textContent = 'Save to live rota'; err.textContent = 'Couldn’t save: ' + (e && e.message || 'check your signal'); });
+      });
+    });
+  }
+  HB.register('rota', { render: renderRota });
+
+  /* ================= MORNING ALERTS (push) ================= */
+  var FB_VAPID = 'BEBKqO0IojcBixBGbEb8hH-aCuy9J6MwQct5dp08xs6J2CjpPEStpSNoJuDpqHcvWuYpRviNVzfDKy4gQUigQPI';
+  var ALERT_TEST = HB.BASE + 'hosbizAlertTest', AKEY = 'hosbiz_alerts', fbMsg = null;
+  function myUid() { var u = HB.me(); return u ? u.uid : null; }
+  function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  function isStandalone() { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
+  function alertsOn() { return HB.ls(AKEY) === myUid() && typeof Notification !== 'undefined' && Notification.permission === 'granted'; }
+  function withTimeout(p, ms, msg) { return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error(msg)); }, ms); })]); }
+  function messaging() {
+    if (fbMsg) return Promise.resolve(fbMsg);
+    return firebaseApp().then(function () { return firebase.messaging ? null : loadScript(FB_V + 'firebase-messaging-compat.js'); }).then(function () {
+      fbMsg = firebase.messaging();
+      fbMsg.onMessage(function (p) { var d = p.data || {}; toast((d.title || 'HosBIZ') + (d.body ? ': ' + d.body : '')); });
+      return fbMsg;
+    });
+  }
+  function statusText() {
+    if (isIOS() && !isStandalone()) return 'To get alerts on iPhone, open this page in Safari, tap Share, then “Add to Home Screen”, and open HosBIZ from the new icon.';
+    if (typeof Notification === 'undefined' || !('serviceWorker' in navigator)) return 'This browser can’t receive alerts.';
+    if (Notification.permission === 'denied') return 'Notifications are blocked for HosBIZ. Turn them on in your phone’s Settings, then try again.';
+    return alertsOn() ? 'Alerts are on for this phone. They arrive at 07:15.' : 'Morning alerts are off on this phone.';
+  }
+  function paintAlerts() {
+    var st = $('s-alert-status'); if (!st) return;
+    st.textContent = statusText();
+    var can = typeof Notification !== 'undefined' && 'serviceWorker' in navigator && !(isIOS() && !isStandalone()) && Notification.permission !== 'denied';
+    $('s-alerts').style.display = can && !alertsOn() ? '' : 'none';
+    $('s-alert-test').style.display = alertsOn() ? '' : 'none';
+    $('s-alert-preview').style.display = alertsOn() ? '' : 'none';
+  }
+  function turnOn() {
+    var uid = myUid(), btn = $('s-alerts'); if (!uid) return;
+    btn.disabled = true; btn.textContent = 'Turning on…';
+    Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') throw new Error('notifications weren’t allowed');
+      return withTimeout(navigator.serviceWorker.register('sw.js'), 8000, 'couldn’t install');
+    }).then(function (reg) {
+      return messaging().then(function (m) { return withTimeout(m.getToken({ vapidKey: FB_VAPID, serviceWorkerRegistration: reg }), 15000, 'push address timed out'); });
+    }).then(function (tok) {
+      if (!tok) throw new Error('no push address');
+      return fetch(FCM_BASE + '/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: uid, token: tok }) })
+        .then(function (r) { if (!r.ok) throw new Error('couldn’t save this phone'); });
+    }).then(function () { HB.ls(AKEY, uid); toast('Alerts on. Sending a test…'); sendTest('test'); })
+      .catch(function (e) { toast('Alerts not turned on: ' + (e && e.message ? e.message : 'try again')); })
+      .then(function () { btn.disabled = false; btn.textContent = 'Turn on morning alerts'; paintAlerts(); });
+  }
+  function sendTest(mode) {
+    var uid = myUid(); if (!uid) return;
+    fetch(ALERT_TEST, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: uid, mode: mode }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var sent = 0; ((j && j.results) || []).forEach(function (x) { (Array.isArray(x) ? x : [x]).forEach(function (y) { sent += y.sent || 0; }); });
+        if (!j || !j.ok) toast('Alert service not switched on yet');
+        else if (!sent) toast('No phone registered for you yet');
+        else if (mode === 'preview') toast((j.alerts || []).length + ' alert' + ((j.alerts || []).length === 1 ? '' : 's') + ' sent to this phone');
+      }).catch(function () { toast('Alert service not switched on yet'); });
+  }
+  window.HosAlerts = { on: alertsOn, paint: paintAlerts };
+  function wireAlerts() {
+    $('s-alerts').addEventListener('click', turnOn);
+    $('s-alert-test').addEventListener('click', function () { sendTest('test'); toast('Test alert on its way'); });
+    $('s-alert-preview').addEventListener('click', function () { sendTest('preview'); toast('Checking today’s alerts…'); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireAlerts); else wireAlerts();
+
+  HB._ops = { O: O, R: R };
+})();
