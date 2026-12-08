@@ -120,3 +120,9 @@ exports.register = onRequest({ cors: true, region: "europe-west1" }, async (req,
 
   res.json({ ok: true, userId });
 });
+
+// ── HosBIZ morning alerts (07:15 London) + test/preview endpoint ─────────────
+// Deploy only these two: firebase deploy --only functions:hosbizAlertsDaily,functions:hosbizAlertTest
+const hosbiz = require("./hosbiz-alerts");
+exports.hosbizAlertsDaily = hosbiz.hosbizAlertsDaily;
+exports.hosbizAlertTest = hosbiz.hosbizAlertTest;
