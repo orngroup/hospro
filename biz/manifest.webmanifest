@@ -1,7 +1,7 @@
 {
-  "name": "HosBIZ — Brandon Hall",
-  "short_name": "HosBIZ",
-  "description": "Brandon Hall Hotel & Spa trading position, live from Guestline",
+  "name": "Host by HosPRO",
+  "short_name": "Host",
+  "description": "Brandon Hall Hotel & Spa: trading, operations and your AI general manager in one app",
   "start_url": "/biz/",
   "scope": "/biz/",
   "display": "standalone",

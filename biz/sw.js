@@ -1,18 +1,19 @@
-/* HosBIZ service worker — v7.
+/* Host by HosPRO (was HosBIZ) service worker — v8.
    Network first for the app shell, so a new deploy reaches phones on the next open;
    the cached copy is only used when there is no signal. API calls are never cached.
    Also receives the 07:15 morning alerts (Firebase Cloud Messaging, same set-up as HosFIX). */
-const CACHE = 'hosbiz-v7';
+const CACHE = 'host-v8';
 const SHELL = [
   '/biz/',
   '/biz/index.html',
-  '/biz/app.js?v=7',
-  '/biz/ops.js?v=7',
-  '/biz/styles.css?v=7',
+  '/biz/app.js?v=8',
+  '/biz/ops.js?v=8',
+  '/biz/styles.css?v=8',
   '/biz/manifest.webmanifest',
   '/biz/icon-192.png',
   '/biz/icon-512.png',
-  '/biz/apple-touch-icon.png'
+  '/biz/apple-touch-icon.png',
+  '/biz/host-icon.svg'
 ];
 const ICON = '/biz/icon-192.png';
 
@@ -32,7 +33,7 @@ try {
   firebase.messaging().onBackgroundMessage(payload => {
     const d = payload.data || {};
     const loud = d.kind === 'low_occ' || d.kind === 'af_missing' || d.kind === 'test';
-    return self.registration.showNotification(d.title || 'HosBIZ', {
+    return self.registration.showNotification(d.title || 'Host', {
       body: d.body || '',
       icon: ICON,
       badge: ICON,

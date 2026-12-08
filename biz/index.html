@@ -6,25 +6,25 @@
 <meta name="theme-color" content="#1a2b47">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="HosBIZ">
+<meta name="apple-mobile-web-app-title" content="Host">
 <meta name="format-detection" content="telephone=no">
-<title>HosBIZ &middot; Brandon Hall</title>
+<title>Host by HosPRO &middot; Brandon Hall</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 
 <!-- ============ Sign-in ============ -->
 <section class="lg-screen" id="signin">
   <div class="lg-brand">
-    <div class="lg-mark">BH</div>
+    <img class="lg-mark hostmark" src="host-icon.svg" alt="">
     <div>
-      <b>Hos<i>BIZ</i></b>
+      <b>Host <i>by HosPRO</i></b>
       <small>Brandon Hall Hotel &amp; Spa</small>
     </div>
   </div>
@@ -56,9 +56,9 @@
 <section class="app" id="app">
   <header class="top">
     <div class="top-row">
-      <div class="mark">BH</div>
+      <img class="mark hostmark" src="host-icon.svg" alt="Host">
       <div class="title">
-        <b>Hos<i>BIZ</i></b>
+        <b>Host <i>by HosPRO</i></b>
         <small id="who">&nbsp;</small>
       </div>
       <div class="avatar" id="avatar" role="button" aria-label="Account">&nbsp;</div>
@@ -110,7 +110,7 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 }
 </script>
-<script src="app.js?v=7"></script>
-<script src="ops.js?v=7"></script>
+<script src="app.js?v=8"></script>
+<script src="ops.js?v=8"></script>
 </body>
 </html>

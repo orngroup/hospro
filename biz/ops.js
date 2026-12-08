@@ -93,7 +93,7 @@
       }).catch(function () { O.roomList = []; });
     }).catch(function (e) { O.err = e; O.subs = false; repaint('ops'); });
   }
-  var LIVE_VIEWS = ['home', 'maint', 'hk', 'desk', 'rota'], rpT = null;
+  var LIVE_VIEWS = ['maint', 'hk', 'desk', 'rota'], rpT = null;
   function repaint() { if (LIVE_VIEWS.indexOf(HB._S.view) < 0) return; clearTimeout(rpT); rpT = setTimeout(HB.paint, 120); }
 
   function isOpenJob(j) { var s = String(j.status || '').toLowerCase(); return ['complete', 'completed', 'done', 'closed', 'resolved'].indexOf(s) < 0; }
@@ -276,7 +276,7 @@
         var summary = items.map(function (it) { return (it.qty > 1 ? it.qty + '× ' : '') + it.label; }).join(', ');
         var hk = leastLoadedHK(), now = nowIso(), id = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
         var doc = { id: id, room: room, items: items, typeLabel: summary, type: items[0].type, detail: $('r-detail').value.trim(), priority: radioVal(root, 'rprio') || 'normal',
-          status: 'pending', source: 'reception', loggedBy: HB.me().first + ' (HosBIZ)', createdAt: now, updatedAt: now,
+          status: 'pending', source: 'reception', loggedBy: HB.me().first + ' (Host)', createdAt: now, updatedAt: now,
           assignedTo: hk ? hk.id : '', assignedName: hk ? hk.name : '', autoAssigned: !!hk, startedAt: null, completedAt: null, completedBy: '' };
         btn.disabled = true; btn.textContent = 'Sending…';
         firestore().then(function (d) { return d.collection('hoshouse_requests').doc(id).set(doc); }).then(function () {
@@ -463,7 +463,7 @@
         var cell = dayDept ? { shift: v, dept: dayDept } : v;
         btn.disabled = true; btn.textContent = 'Saving…';
         var me = HB.me(), now = nowIso();
-        var edit = { by: me.name, at: now, date: day, staff: s.name, from: cur, to: v, via: 'HosBIZ' };
+        var edit = { by: me.name, at: now, date: day, staff: s.name, from: cur, to: v, via: 'Host' };
         if (dep !== curDept) { edit.fromDept = curDept; edit.toDept = dep; edit.deptScope = perm ? 'permanent' : 'day'; }
         firestore().then(function (d) {
           var args = [new firebase.firestore.FieldPath('rota', day, sid), cell, 'updated', now, 'lastEdit', edit];
@@ -494,14 +494,14 @@
     if (fbMsg) return Promise.resolve(fbMsg);
     return firebaseApp().then(function () { return firebase.messaging ? null : loadScript(FB_V + 'firebase-messaging-compat.js'); }).then(function () {
       fbMsg = firebase.messaging();
-      fbMsg.onMessage(function (p) { var d = p.data || {}; toast((d.title || 'HosBIZ') + (d.body ? ': ' + d.body : '')); });
+      fbMsg.onMessage(function (p) { var d = p.data || {}; toast((d.title || 'Host') + (d.body ? ': ' + d.body : '')); });
       return fbMsg;
     });
   }
   function statusText() {
-    if (isIOS() && !isStandalone()) return 'To get alerts on iPhone, open this page in Safari, tap Share, then “Add to Home Screen”, and open HosBIZ from the new icon.';
+    if (isIOS() && !isStandalone()) return 'To get alerts on iPhone, open this page in Safari, tap Share, then “Add to Home Screen”, and open Host from the new icon.';
     if (typeof Notification === 'undefined' || !('serviceWorker' in navigator)) return 'This browser can’t receive alerts.';
-    if (Notification.permission === 'denied') return 'Notifications are blocked for HosBIZ. Turn them on in your phone’s Settings, then try again.';
+    if (Notification.permission === 'denied') return 'Notifications are blocked for Host. Turn them on in your phone’s Settings, then try again.';
     return alertsOn() ? 'Alerts are on for this phone. They arrive at 07:15.' : 'Morning alerts are off on this phone.';
   }
   function paintAlerts() {
