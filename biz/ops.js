@@ -285,11 +285,73 @@
     });
   }
 
+
+  /* ================= HOSDESK (reception) ================= */
+  var D = { subs: false, so: {}, notes: null, parcels: null, keys: null, err: null };
+  var SO_TASKS = [{ key: 'music', label: 'Music on', by: '07:15', dl: [7, 15] }, { key: 'arrivals', label: 'Arrivals allocated', by: '09:00', dl: [9, 0] }, { key: 'checkout', label: 'Check-outs chased', by: '11:30', dl: [11, 30] }];
+  var SHIFT_LABEL = { early: 'Early', late: 'Late', night: 'Night' };
+  function deskSub() {
+    if (D.subs) return; D.subs = true;
+    firestore().then(function (d) {
+      [0, -1, -2].forEach(function (i) {
+        var day = HB.shift(today(), i);
+        d.collection('hosshift_ops').doc(day).onSnapshot(function (s) { D.so[day] = s.exists ? (s.data() || {}) : {}; repaint('ops'); }, function () { D.so[day] = {}; });
+      });
+      d.collection('hosnotes').onSnapshot(function (qs) { D.notes = qs.docs.map(function (x) { var v = x.data() || {}; v._id = x.id; return v; }); repaint('ops'); }, function () { D.notes = []; repaint('ops'); });
+      d.collection('hoshouse_deliveries').where('collected', '==', false).onSnapshot(function (qs) { D.parcels = qs.docs.map(function (x) { return x.data() || {}; }); repaint('ops'); }, function () { D.parcels = []; repaint('ops'); });
+      d.collection('hoshouse_keys').onSnapshot(function (qs) { D.keys = qs.docs.map(function (x) { return x.data() || {}; }); repaint('ops'); }, function () { D.keys = 'blocked'; repaint('ops'); });
+    }).catch(function (e) { D.err = e; D.subs = false; repaint('ops'); });
+  }
+  function hhmm(isoOrTxt) { if (!isoOrTxt) return ''; if (/^\d{1,2}:\d{2}/.test(isoOrTxt)) return isoOrTxt.slice(0, 5); var t = new Date(isoOrTxt); return isNaN(t) ? String(isoOrTxt) : t.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }); }
+  function renderDesk() {
+    if (D.err) return failBox(D.err);
+    var t = D.so[today()];
+    if (!t || D.notes == null || D.parcels == null || D.keys == null) return loading('Loading HosDesk…');
+    var now = HB.londonNow(), mins = now.hour * 60 + (+now.time.slice(3, 5) || 0);
+    var checks = SO_TASKS.map(function (k) {
+      var c = t[k.key], done = c && (c.at || c.time), over = !done && mins > k.dl[0] * 60 + k.dl[1];
+      return '<div class="lrow2"><span class="dot ' + (done ? 'ok' : over ? 'bad' : '') + '"></span><span>' + k.label + '<small class="sub2">by ' + k.by + '</small></span>' +
+        (done ? '<b class="up">' + esc(hhmm(c.at || c.time)) + (c.by ? ' · ' + esc(c.by) : '') + '</b>' : over ? '<b class="dn">Overdue</b>' : '<b class="mut">Not yet</b>') + '</div>';
+    }).join('');
+    var openNotes = D.notes.filter(function (n) { return !n.done; }).sort(function (a, b) { return (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
+    var keysOut = [];
+    if (Array.isArray(D.keys)) {
+      var latest = {};
+      D.keys.slice().sort(function (a, b) { return String(b.at || '').localeCompare(String(a.at || '')); }).forEach(function (r) { if (r.key && !latest[r.key]) latest[r.key] = r; });
+      keysOut = Object.keys(latest).map(function (k) { return latest[k]; }).filter(function (r) { return r.action === 'issue'; });
+    }
+    var hand = [];
+    [0, -1, -2].forEach(function (i) {
+      var day = HB.shift(today(), i), doc = D.so[day] || {};
+      (doc.handoverNotes || []).forEach(function (n) { hand.push({ day: day, shift: n.shift || 'late', text: n.text, by: n.by, at: n.at }); });
+    });
+    hand.sort(function (a, b) { return a.day !== b.day ? (a.day < b.day ? 1 : -1) : String(b.at || '').localeCompare(String(a.at || '')); });
+    var overdue = SO_TASKS.filter(function (k) { var c = t[k.key]; return !(c && (c.at || c.time)) && mins > k.dl[0] * 60 + k.dl[1]; }).length;
+    var h = '<div class="stats">' + stat(3 - SO_TASKS.filter(function (k) { var c = t[k.key]; return !(c && (c.at || c.time)); }).length + '/3', 'Shift checks', overdue ? 'red' : 'green') +
+      stat(openNotes.length, 'Open notes', openNotes.some(function (n) { return n.important; }) ? 'red' : 'navy') + stat(D.parcels.length, 'Parcels in', D.parcels.length ? 'amber' : '') + '</div>';
+    h += '<h2 class="bsec">Today’s shift checks</h2><div class="card list">' + checks + '</div>';
+    h += '<h2 class="bsec">Handover</h2>' + (hand.length ? '<div class="card list">' + hand.slice(0, 12).map(function (n) {
+      return '<div class="job"><div class="jt"><b>' + HB.labelShort(n.day) + ' · ' + (SHIFT_LABEL[n.shift] || cap(n.shift)) + '</b><span class="age">' + esc(n.by || '') + '</span></div><div class="jm pre">' + esc(n.text || '') + '</div></div>';
+    }).join('') + '</div>' : '<div class="empty">No handover notes in the last three days.</div>');
+    h += '<h2 class="bsec">Notes and issues · ' + openNotes.length + '</h2>' + (openNotes.length ? '<div class="card list">' + openNotes.slice(0, 20).map(function (n) {
+      return '<div class="job"><div class="jt"><b>' + (n.important ? '<span class="flag">Important</span> ' : '') + esc(n.text || '') + '</b></div><div class="jm">' + esc(n.from || '') + (n.to && n.to !== 'Everyone' ? ' to ' + esc(n.to) : ' to everyone') + (n.createdAt ? ' · ' + ageTxt(ageH(n.createdAt)) + ' ago' : '') + '</div></div>';
+    }).join('') + '</div>' : '<div class="empty">No open notes.</div>');
+    h += '<h2 class="bsec">Parcels waiting · ' + D.parcels.length + '</h2>' + (D.parcels.length ? '<div class="card list">' + D.parcels.sort(function (a, b) { return String(a.createdAt || '').localeCompare(String(b.createdAt || '')); }).slice(0, 20).map(function (p) {
+      return '<div class="lrow2"><span><b>' + esc(p.forWho || 'Unnamed') + '</b></span><span class="m">' + esc([p.dept, p.location, p.size].filter(Boolean).join(' · ')) + '</span><span class="age">' + ageTxt(ageH(p.createdAt)) + '</span></div>';
+    }).join('') + '</div>' : '<div class="empty">No parcels waiting to be collected.</div>');
+    h += '<h2 class="bsec">Master keys</h2>' + (D.keys === 'blocked' ? '<div class="note warn">The master key log can’t be read: the database rules don’t allow it yet. This is part of the rules clean-up.</div>' :
+      keysOut.length ? '<div class="card list">' + keysOut.map(function (r) {
+        var a = ageH(r.at);
+        return '<div class="lrow2"><span><b>' + esc(r.key) + '</b></span><span class="m">Out with ' + esc(r.person || '?') + (r.by ? ', issued by ' + esc(r.by) : '') + '</span><span class="age' + (a >= 12 ? ' over' : '') + '">' + ageTxt(a) + '</span></div>';
+      }).join('') + '</div>' : '<div class="empty">All master keys are in.</div>');
+    return h + '<div class="foot-note">Live from HosDesk and the reception key and parcel logs.</div>';
+  }
+
   HB.register('ops', {
     render: function (host) {
-      subscribe();
-      var body = O.err && !O.jobs ? failBox(O.err) : O.tab === 'hk' ? renderHK() : renderMaint();
-      host.innerHTML = HB.seg('opsseg', [['maint', 'Maintenance'], ['hk', 'Housekeeping']], O.tab) + body;
+      subscribe(); if (O.tab === 'desk') deskSub();
+      var body = O.tab === 'desk' ? renderDesk() : O.err && !O.jobs ? failBox(O.err) : O.tab === 'hk' ? renderHK() : renderMaint();
+      host.innerHTML = HB.seg('opsseg', [['maint', 'Maintenance'], ['hk', 'Housekeeping'], ['desk', 'HosDesk']], O.tab) + body;
       HB.segWire('opsseg', function (k) { O.tab = k; HB.paint(); });
       var b;
       if ((b = $('raise-job'))) b.addEventListener('click', raiseJobForm);
@@ -307,12 +369,15 @@
         function (e) { R.err = e; repaint('rota'); });
     }).catch(function (e) { R.err = e; R.subs = false; repaint('rota'); });
   }
-  function shiftOf(date, sid) { var c = R.doc && R.doc.rota && R.doc.rota[date] && R.doc.rota[date][sid]; if (c && typeof c === 'object') c = c.shift; return c || null; }
+  function cellOf(date, sid) { return R.doc && R.doc.rota && R.doc.rota[date] ? R.doc.rota[date][sid] : null; }
+  function shiftOf(date, sid) { var c = cellOf(date, sid); if (c && typeof c === 'object') c = c.shift; return c || null; }
+  function deptOn(date, s) { var c = cellOf(date, s.id); return (c && typeof c === 'object' && c.dept) || s.dept; }
   function kind(v) { v = String(v || '').toLowerCase(); if (!v || v === 'off') return 'off'; if (LEAVE.indexOf(v) >= 0) return 'leave'; return 'work'; }
   function normShift(v) { v = String(v || '').trim(); if (!v) return 'off'; var low = v.toLowerCase(); if (low === 'unavailable') return 'off'; if (LEAVE.indexOf(low) >= 0) return low; return v.replace(/–|—/g, '-').replace(/\s{2,}/g, ' & '); }
   function depts() {
     var ds = (R.doc.depts && R.doc.depts.length) ? R.doc.depts.map(function (d) { return d.id; }) : DORDER.slice();
     (R.doc.staff || []).forEach(function (s) { if (s.dept && ds.indexOf(s.dept) < 0) ds.push(s.dept); });
+    DORDER.forEach(function (d) { if (ds.indexOf(d) < 0) ds.push(d); });
     return ds;
   }
   function deptName(id) { var d = (R.doc.depts || []).filter(function (x) { return x.id === id; })[0]; return (d && d.name) || DLABEL[id] || cap(id); }
@@ -329,7 +394,7 @@
     }
     var totalOn = 0, totalLeave = 0, sections = '';
     depts().forEach(function (dep) {
-      var people = staff.filter(function (s) { return s.dept === dep; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+      var people = staff.filter(function (s) { return deptOn(day, s) === dep; }).sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
       if (!people.length) return;
       var rows = people.map(function (s) { var v = shiftOf(day, s.id) || 'off'; return { s: s, v: v, k: kind(v) }; });
       var on = rows.filter(function (r) { return r.k === 'work'; }).length, lv = rows.filter(function (r) { return r.k === 'leave'; }).length;
@@ -337,7 +402,8 @@
       var shown = R.filter === 'on' ? rows.filter(function (r) { return r.k !== 'off'; }) : rows;
       sections += '<div class="card"><div class="gh"><b>' + esc(deptName(dep)) + '</b><span>' + on + ' on' + (lv ? ' · ' + lv + ' leave' : '') + '</span></div>' +
         (shown.length ? shown.map(function (r) {
-          return '<button type="button" class="rrow' + (canEdit ? ' edit' : '') + '" data-sid="' + esc(r.s.id) + '"><span class="rn">' + esc(r.s.name) + (r.s.role ? '<small>' + esc(r.s.role) + '</small>' : '') + '</span>' +
+          var moved = deptOn(day, r.s) !== r.s.dept;
+          return '<button type="button" class="rrow' + (canEdit ? ' edit' : '') + '" data-sid="' + esc(r.s.id) + '"><span class="rn">' + esc(r.s.name) + '<small>' + esc(r.s.role || '') + (moved ? (r.s.role ? ' · ' : '') + 'covering from ' + esc(deptName(r.s.dept)) : '') + '</small></span>' +
             '<span class="rs ' + r.k + '">' + esc(r.k === 'off' ? 'Off' : cap(r.v)) + '</span></button>';
         }).join('') : '<div class="bs2">Nobody on</div>') + '</div>';
     });
@@ -356,28 +422,53 @@
 
   function editShift(day, sid) {
     var s = (R.doc.staff || []).filter(function (x) { return x.id === sid; })[0]; if (!s) return;
-    var cur = normShift(shiftOf(day, sid) || 'off');
-    var opts = (SHIFTS[s.dept] || []).concat(LEAVE);
-    HB.openForm('<h3>' + esc(s.name) + '</h3><p class="fsub">' + esc(deptName(s.dept)) + ' · ' + HB.labelDay(day) + ' · now: <b>' + esc(cap(cur)) + '</b></p>' +
-      '<div class="chipset" id="sh-opts">' + opts.map(function (o) { return '<button type="button" data-v="' + esc(o) + '" class="' + (o === cur ? 'on' : '') + '">' + esc(cap(o)) + '</button>'; }).join('') + '</div>' +
-      '<label class="fl">Or type a shift<input id="sh-custom" type="text" placeholder="09:00-17:00" value="' + (opts.indexOf(cur) < 0 ? esc(cur) : '') + '"></label>' +
+    var cur = normShift(shiftOf(day, sid) || 'off'), curDept = deptOn(day, s);
+    var deptOpts = depts().map(function (d) { return '<option value="' + esc(d) + '"' + (d === curDept ? ' selected' : '') + '>' + esc(deptName(d)) + '</option>'; }).join('');
+    function shiftChips(dep) { return (SHIFTS[dep] || []).concat(LEAVE).map(function (o) { return '<button type="button" data-v="' + esc(o) + '" class="' + (o === cur ? 'on' : '') + '">' + esc(cap(o)) + '</button>'; }).join(''); }
+    HB.openForm('<h3>' + esc(s.name) + '</h3><p class="fsub">' + esc(s.role || '') + ' · ' + HB.labelDay(day) + '<br>Now: <b>' + esc(cap(cur)) + '</b> in ' + esc(deptName(curDept)) + '</p>' +
+      '<label class="fl">Department<select id="sh-dept">' + deptOpts + '</select></label>' +
+      '<div class="fl" id="sh-scope-wrap" style="display:none">Move them' + radios('scope', [['day', 'Just this day'], ['perm', 'From now on']], 'day') + '</div>' +
+      '<div class="fl">Shift<div class="chipset" id="sh-opts">' + shiftChips(curDept) + '</div></div>' +
+      '<label class="fl">Or type a shift<input id="sh-custom" type="text" placeholder="09:00-17:00" value="' + ((SHIFTS[curDept] || []).concat(LEAVE).indexOf(cur) < 0 ? esc(cur) : '') + '"></label>' +
       '<div class="ferr" id="sh-err"></div><button type="button" class="action" id="sh-save">Save to live rota</button><button type="button" class="ghost" id="sh-cancel">Cancel</button>', function (root) {
-      var picked = opts.indexOf(cur) >= 0 ? cur : null;
-      Array.prototype.forEach.call(root.querySelectorAll('#sh-opts button'), function (b) {
-        b.addEventListener('click', function () { Array.prototype.forEach.call(root.querySelectorAll('#sh-opts button'), function (o) { o.classList.remove('on'); }); b.classList.add('on'); picked = b.getAttribute('data-v'); $('sh-custom').value = ''; });
+      wireRadios(root);
+      var picked = cur;
+      function wireChips() {
+        Array.prototype.forEach.call(root.querySelectorAll('#sh-opts button'), function (b) {
+          b.addEventListener('click', function () { Array.prototype.forEach.call(root.querySelectorAll('#sh-opts button'), function (o) { o.classList.remove('on'); }); b.classList.add('on'); picked = b.getAttribute('data-v'); $('sh-custom').value = ''; });
+        });
+      }
+      wireChips();
+      $('sh-dept').addEventListener('change', function () {
+        $('sh-scope-wrap').style.display = this.value !== s.dept ? '' : 'none';
+        $('sh-opts').innerHTML = shiftChips(this.value); wireChips();
       });
+      if (curDept !== s.dept) $('sh-scope-wrap').style.display = '';
       $('sh-cancel').addEventListener('click', HB.closeForm);
       $('sh-save').addEventListener('click', function () {
-        var typed = $('sh-custom').value.trim(), v = normShift(typed || picked || ''), err = $('sh-err'), btn = this;
+        var typed = $('sh-custom').value.trim(), v = normShift(typed || picked || 'off'), err = $('sh-err'), btn = this;
+        var dep = $('sh-dept').value, scope = radioVal(root, 'scope') || 'day';
         if (typed && kind(v) === 'work' && !/^\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}/.test(v)) { err.textContent = 'Type a shift like 09:00-17:00'; return; }
-        if (v === cur) { HB.closeForm(); return; }
+        var perm = dep !== s.dept && scope === 'perm';
+        var dayDept = perm ? null : (dep !== s.dept ? dep : null);
+        if (v === cur && dep === curDept && !perm) { HB.closeForm(); return; }
+        var cell = dayDept ? { shift: v, dept: dayDept } : v;
         btn.disabled = true; btn.textContent = 'Saving…';
         var me = HB.me(), now = nowIso();
+        var edit = { by: me.name, at: now, date: day, staff: s.name, from: cur, to: v, via: 'HosBIZ' };
+        if (dep !== curDept) { edit.fromDept = curDept; edit.toDept = dep; edit.deptScope = perm ? 'permanent' : 'day'; }
         firestore().then(function (d) {
-          var upd = {}; upd['updated'] = now; upd['lastEdit'] = { by: me.name, at: now, date: day, staff: s.name, from: cur, to: v, via: 'HosBIZ' };
-          return d.collection('hospro_public').doc('rota').update(new firebase.firestore.FieldPath('rota', day, sid), v, 'updated', now, 'lastEdit', upd.lastEdit);
-        }).then(function () { HB.closeForm(); toast(s.name.split(' ')[0] + ': ' + cap(v) + ' on ' + HB.labelShort(day)); })
-          .catch(function (e) { btn.disabled = false; btn.textContent = 'Save to live rota'; err.textContent = 'Couldn’t save: ' + (e && e.message || 'check your signal'); });
+          var args = [new firebase.firestore.FieldPath('rota', day, sid), cell, 'updated', now, 'lastEdit', edit];
+          if (perm) {
+            var staff = (R.doc.staff || []).map(function (x) { return x.id === sid ? Object.assign({}, x, { dept: dep }) : x; });
+            args.push('staff', staff);
+          }
+          var ref = d.collection('hospro_public').doc('rota');
+          return ref.update.apply(ref, args);
+        }).then(function () {
+          HB.closeForm();
+          toast(s.name.split(' ')[0] + ': ' + cap(v) + ' on ' + HB.labelShort(day) + (dep !== curDept ? ' in ' + deptName(dep) + (perm ? ' from now on' : '') : ''));
+        }).catch(function (e) { btn.disabled = false; btn.textContent = 'Save to live rota'; err.textContent = 'Couldn’t save: ' + (e && e.message || 'check your signal'); });
       });
     });
   }
@@ -448,5 +539,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireAlerts); else wireAlerts();
 
-  HB._ops = { O: O, R: R };
+  HB._ops = { O: O, R: R, D: D };
 })();

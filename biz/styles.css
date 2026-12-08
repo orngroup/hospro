@@ -256,6 +256,12 @@ main { padding: 18px 16px 28px; display: flex; flex-direction: column; gap: 14px
 .lrow2 { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line-2); font-size: 14px; }
 .lrow2:last-child { border-bottom: 0; } .lrow2 .m { color: var(--ink-2); font-size: 13px; }
 
+/* PDF report link */
+.pdf-btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; }
+.pdf-btn::before { content: "PDF"; font-size: 10px; font-weight: 600; letter-spacing: 0.5px; color: #fff; background: var(--claret); border-radius: 4px; padding: 2px 5px; }
+.sub2 { display: block; font-size: 12px; color: var(--ink-3); }
+.irow b.dn { color: var(--bad); }
+
 /* Live */
 .livebox { background: var(--ink); color: #e6e9ef; border-radius: var(--r-lg); padding: 14px 16px; }
 .livebox.stale { background: #3b2f1c; }
@@ -290,6 +296,13 @@ main { padding: 18px 16px 28px; display: flex; flex-direction: column; gap: 14px
 .acard b { font-size: 15px; font-weight: 600; }
 .acard span { font-size: 13.5px; color: var(--ink-2); }
 .acard button { justify-self: start; margin-top: 8px; background: transparent; color: var(--ink); border: 1px solid var(--ink); border-radius: var(--r-sm); padding: 8px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
+
+/* HosDesk */
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+.dot.ok { background: var(--good); } .dot.bad { background: var(--bad); }
+.lrow2 b.mut { color: var(--ink-3); font-weight: 400; }
+.jm.pre { white-space: pre-line; }
+.flag { font-size: 11px; font-weight: 600; color: #8d262c; background: #f7e1e2; border-radius: 4px; padding: 1px 6px; vertical-align: 1px; }
 
 /* Rota */
 .daynav { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; }

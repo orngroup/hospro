@@ -290,13 +290,15 @@
 
     // Month-end forecast
     var mf = monthForecast(ym, mp), m = fcModel();
-    var fcCard = '<div class="fcast"><div class="fc-h"><span>' + mName + ' forecast</span><em>closed + on the books + expected pickup</em></div>' +
+    var fcCard = '<div class="fcast"><div class="fc-h"><span>' + mName + ' forecast</span><em>closed, booked and pick up</em></div>' +
       '<div class="fc-row"><div><b>' + fmtPct(mf.occ) + '</b><span>occupancy</span></div><div><b>' + fmtGBP(mf.total) + '</b><span>total revenue</span></div><div><b>' + fmtInt(mf.rooms) + '</b><span>room nights</span></div></div>' +
       '<div class="fc-bar"><span class="b" style="width:' + Math.min(100, mf.occBooked || 0).toFixed(1) + '%"></span><span class="p" style="width:' + Math.max(0, Math.min(100, (mf.occ || 0)) - Math.min(100, mf.occBooked || 0)).toFixed(1) + '%"></span></div>' +
-      '<div class="fc-key"><span class="kb">Closed and booked ' + fmtPct(mf.occBooked, 0) + '</span><span class="kp">Expected pickup</span>' + (ok(m.mae) ? '<span class="acc">Within ±' + Math.round(m.mae) + ' rooms a night, last ' + m.tested + ' nights</span>' : '') + '</div></div>';
+      '<div class="fc-key"><span class="kb">Closed and booked ' + fmtPct(mf.occBooked, 0) + '</span><span class="kp">Pick up</span>' + (ok(m.mae) ? '<span class="acc">Within ±' + Math.round(m.mae) + ' rooms a night, last ' + m.tested + ' nights</span>' : '') + '</div></div>';
 
     // Live
-    var liveBtn = '<button type="button" class="live-btn" id="see-live">' + (S.live ? 'Refresh live' : 'See live') + '</button>';
+    var pdfDays = Object.keys(S.pdfDates).sort(), pdfDay = S.pdfDates[S.today] ? S.today : pdfDays[pdfDays.length - 1];
+    var pdfBtn = pdfDay ? '<a class="pdf-btn" href="' + PDF_GET + '?date=' + encodeURIComponent(pdfDay) + '&tok=' + encodeURIComponent(getToken() || '') + '" target="_blank" rel="noopener">Open the ' + (pdfDay === S.today ? 'today’s' : labelShort(pdfDay) + '') + ' A&amp;F report (PDF)</a>' : '';
+    var liveBtn = pdfBtn + '<button type="button" class="live-btn" id="see-live">' + (S.live ? 'Refresh live' : 'See live') + '</button>';
     var liveBox = S.live ? liveHtml() : '';
 
     // Last night
@@ -314,7 +316,7 @@
       kpi('Other revenue', fmtGBP(y.oth), 'room hire, conference, misc') +
       kpi('Lost to out of service', fmtGBP(y.oosLoss), fmtInt(y.oos) + ' room nights × ADR') +
       (function () { var f = forecastNight(S.today), n = f.ob; return kpi('Tonight', fmtInt(n.so) + ' <small>booked · ' + fmtPct(n.so / LET * 100, 0) + '</small>',
-        'Forecast ' + fmtInt(f.fc) + ' rooms (' + fmtPct(f.fc / LET * 100, 0) + ')' + (n.so ? ' · ' + fmtGBP2(n.acc / n.so) + ' ADR' : '')); })() +
+        'Booked plus pick up ' + fmtInt(f.fc) + ' (' + fmtPct(f.fc / LET * 100, 0) + ')' + (n.so ? ' · ' + fmtGBP2(n.acc / n.so) + ' ADR' : '')); })() +
       '</div>' + fbNote;
 
     var alertCard = (window.HosAlerts && !window.HosAlerts.on()) ? '<div class="acard"><b>Morning alerts</b><span>Low occupancy, missing A&amp;F, revenue under forecast and more, at 07:15.</span><button type="button" id="alert-cta">Set up alerts</button></div>' : '';
@@ -381,14 +383,14 @@
 
   /* ================= F&B ================= */
   var POS_BLOCKS = [
-    { key: 'rest_brk', outlet: 'Restaurant', meal: 'Breakfast', codes: ['RES1_BRK'], cls: 'c1' },
-    { key: 'rest_lun', outlet: 'Restaurant', meal: 'Lunch', codes: ['RES1_LUN', 'RES1BEV_LUN'], cls: 'c2' },
-    { key: 'rest_din', outlet: 'Restaurant', meal: 'Dinner', codes: ['RES1_DIN', 'RES1BEV_DIN', 'REST_BEV'], cls: 'c2' },
-    { key: 'aft_tea', outlet: 'Restaurant', meal: 'Afternoon tea', codes: ['AFT_TEA'], cls: 'c4' },
-    { key: 'bar_lun', outlet: 'Bar', meal: 'Lunch', codes: ['BAR1_LUN', 'BAR1BEV_LUN'], cls: 'c3' },
-    { key: 'bar_din', outlet: 'Bar', meal: 'Dinner', codes: ['BAR1_DIN', 'BAR1BEV_DIN', 'BAR_BER', 'SOFT_BEV'], cls: 'c3' },
+    { key: 'rest_brk', outlet: 'Restaurant till', meal: 'Breakfast', codes: ['RES1_BRK'], cls: 'c1' },
+    { key: 'rest_lun', outlet: 'Restaurant till', meal: 'Lunch', codes: ['RES1_LUN', 'RES1BEV_LUN'], cls: 'c2' },
+    { key: 'rest_din', outlet: 'Restaurant till', meal: 'Dinner', codes: ['RES1_DIN', 'RES1BEV_DIN', 'REST_BEV'], cls: 'c2' },
+    { key: 'aft_tea', outlet: 'Restaurant till', meal: 'Afternoon tea', codes: ['AFT_TEA'], cls: 'c4' },
+    { key: 'bar_lun', outlet: 'Bar till', meal: 'Lunch', codes: ['BAR1_LUN', 'BAR1BEV_LUN'], cls: 'c3' },
+    { key: 'bar_din', outlet: 'Bar till', meal: 'Dinner', codes: ['BAR1_DIN', 'BAR1BEV_DIN', 'BAR_BER', 'SOFT_BEV'], cls: 'c3' },
     { key: 'rs', outlet: 'Room service', meal: '', codes: ['RS_FOOD', 'RS_BEV'], cls: 'c4' },
-    { key: 'funcs', outlet: 'Functions', meal: '', codes: ['FUN_LUN', 'FUN_DIN', 'FUN_BEV_LUN', 'FUN_BEV_DIN', 'BAR2_PCK', 'CON_LUN', 'CON_DIN'], cls: 'c5' }
+    { key: 'funcs', outlet: 'Functions and conference', meal: '', codes: ['FUN_LUN', 'FUN_DIN', 'FUN_BEV_LUN', 'FUN_BEV_DIN', 'BAR2_PCK', 'CON_LUN', 'CON_DIN'], cls: 'c5' }
   ];
   var ITEM_GROUP = {
     RES1_BRK: 'Breakfast', AFT_TEA: 'Afternoon tea',
@@ -399,6 +401,17 @@
     RS_BEV: 'Room service', FUN_LUN: 'Functions', FUN_DIN: 'Functions', FUN_BEV_LUN: 'Functions', FUN_BEV_DIN: 'Functions',
     CON_LUN: 'Conference', CON_DIN: 'Conference', PKL_FOOD: 'Pack lunches', PKL_BEV: 'Pack lunches'
   };
+  function tillOf(c) {
+    c = String(c || '');
+    if (/^RS_/.test(c)) return 'Room service';
+    if (/^(FUN|CON)_|^BAR2_/.test(c)) return 'Functions and conference';
+    if (/^PKL_/.test(c)) return 'Pack lunches';
+    if (/^(BAR1|BAR_|SOFT_|CORK)/.test(c)) return 'Bar till';
+    if (/^(RES1|REST_|AFT_)/.test(c)) return 'Restaurant till';
+    return 'Other';
+  }
+  var DISC_RE = /discount|disc\b|% ?off|\bcomp\b|complimentary|staff (meal|disc)|promo|voucher|reduction|refund|void|allowance|adjust/i;
+  function itemPerson(it) { return it.user || it.clerk || it.u || it.op || it.operator || it.staff || it.server || null; }
   function shareTxt(v, all) { return all > 0 && v > 0 ? fmtPct(v / all * 100, 0) + ' of till sales' : v < 0 ? 'negative: a correction or refund' : ''; }
   function posFor(days) {
     var by = {}, all = 0; POS_BLOCKS.forEach(function (b) { by[b.key] = 0; });
@@ -425,9 +438,10 @@
     var t = tally(days);
     var h = '<div class="hero"><div class="hl">F&amp;B revenue</div><div class="when">' + rangeLabel() + '</div><div class="rev">' + fmtGBP(t.fb) + '</div>' +
       '<div class="sub">Food ' + fmtGBP(t.food) + ' · Beverage ' + fmtGBP(t.bev) + (t.rooms ? ' · ' + fmtGBP2(t.fb / t.rooms) + ' per occupied room' : '') + '</div></div>';
-    h += seg('fbseg', [['sum', 'Outlets &amp; tills'], ['cov', 'Covers'], ['items', 'What sold']], fbTab);
+    h += seg('fbseg', [['sum', 'Tills'], ['cov', 'Covers'], ['items', 'What sold'], ['disc', 'Discounts']], fbTab);
     if (fbTab === 'cov') return h + fbCovers(sp, t);
     if (fbTab === 'items') return h + fbItems();
+    if (fbTab === 'disc') return h + fbDiscounts();
     // outlets and tills
     var p = posFor(days), max = 0;
     POS_BLOCKS.forEach(function (b) { if (p.by[b.key] > max) max = p.by[b.key]; });
@@ -440,8 +454,8 @@
     var byOut = {}; POS_BLOCKS.forEach(function (b) { byOut[b.outlet] = (byOut[b.outlet] || 0) + p.by[b.key]; });
     var outTiles = Object.keys(byOut).map(function (k) { return kpi(k, fmtGBP(byOut[k]), shareTxt(byOut[k], p.all)); }).join('');
     var tillTot = t.till.room + t.till.paid, tillOk = t.till.room >= 0 && t.till.paid >= 0 && tillTot > 0;
-    h += '<h2 class="bsec">By till and meal</h2>' + negNote + '<div class="card">' + rows + '</div>' +
-      '<h2 class="bsec">By outlet</h2><div class="grid2">' + outTiles + '</div>' +
+    h += '<h2 class="bsec">By till and meal period</h2>' + negNote + '<div class="card">' + rows + '</div>' +
+      '<h2 class="bsec">By till</h2><div class="grid2">' + outTiles + '</div>' +
       '<h2 class="bsec">Charged to room vs paid at till</h2><div class="card">' +
       (tillOk ? '<div class="split2"><span class="a" style="width:' + (t.till.room / tillTot * 100).toFixed(1) + '%"></span><span class="b"></span></div>' : '') +
       '<div class="bt"><span>Room ' + fmtGBP(t.till.room) + '</span><span>Till ' + fmtGBP(t.till.paid) + '</span></div>' +
@@ -493,14 +507,41 @@
   }
 
   var itemsOpen = {};
+  function dayPicker() {
+    var days = S.closedDays.slice(-60).reverse(), d = S.itemsDay || S.latestClosed;
+    return '<label class="pick">Day <select id="items-day">' + days.map(function (x) { return '<option value="' + x + '"' + (x === d ? ' selected' : '') + '>' + labelShort(x) + '</option>'; }).join('') + '</select></label>';
+  }
+  function itemsFor() {
+    var d = S.itemsDay || S.latestClosed, data = S.items[d];
+    if (!data) { loadItems(d); return { wait: '<div class="empty"><span class="spin dark"></span> &nbsp;Loading the till lines…</div>' }; }
+    if (data.error) return { wait: '<div class="note warn">' + esc(data.error) + '</div>' };
+    if (!data.items || !data.items.length) return { wait: '<div class="empty">No till lines for ' + labelShort(d) + '.</div>' };
+    return { d: d, items: data.items };
+  }
+  function fbDiscounts() {
+    var pick = dayPicker(), r = itemsFor(); if (r.wait) return pick + r.wait;
+    var lines = r.items.filter(function (it) { return (+it.n || 0) < 0 || DISC_RE.test(it.d || ''); });
+    var gross = r.items.reduce(function (a, it) { return a + Math.max(0, +it.n || 0); }, 0);
+    var total = lines.reduce(function (a, it) { return a + (+it.n || 0); }, 0);
+    var byTill = {};
+    lines.forEach(function (it) { var k = tillOf(it.c); byTill[k] = byTill[k] || { n: 0, c: 0 }; byTill[k].n += +it.n || 0; byTill[k].c++; });
+    var h = pick + '<div class="grid2">' +
+      kpi('Discounts and corrections', fmtGBP2(total), fmtInt(lines.length) + ' line' + (lines.length === 1 ? '' : 's') + ' on ' + labelShort(r.d)) +
+      kpi('Share of till sales', gross ? fmtPct(Math.abs(total) / gross * 100, 1) : '–', 'of ' + fmtGBP(gross) + ' sold') + '</div>';
+    if (!lines.length) return h + '<div class="empty">No discounts, refunds or voids on ' + labelShort(r.d) + '.</div>';
+    h += '<h2 class="bsec">By till</h2><div class="card">' + Object.keys(byTill).sort(function (a, b) { return byTill[a].n - byTill[b].n; }).map(function (k) {
+      return '<div class="bt brow"><span>' + esc(k) + ' · ' + byTill[k].c + '</span><b>' + fmtGBP2(byTill[k].n) + '</b></div>';
+    }).join('') + '</div>';
+    h += '<h2 class="bsec">Every line</h2><div class="card list">' + lines.sort(function (a, b) { return (+a.n || 0) - (+b.n || 0); }).map(function (it) {
+      var who = itemPerson(it);
+      return '<div class="irow"><span>' + esc(it.d || '(no description)') + '<small class="sub2">' + esc(tillOf(it.c)) + (who ? ' · ' + esc(who) : '') + (it.t || it.time ? ' · ' + esc(it.t || it.time) : '') + '</small></span><em>×' + fmtInt(+it.q || 0) + '</em><b class="' + ((+it.n || 0) < 0 ? 'dn' : '') + '">' + fmtGBP2(+it.n || 0) + '</b></div>';
+    }).join('') + '</div>';
+    return h + '<div class="foot-note">Lines that take money off (negative values) or are named as a discount, comp, voucher, refund or void in Guestline’s till lines, net of VAT.' +
+      (r.items.some(itemPerson) ? '' : ' Guestline’s item feed doesn’t say which staff member rang each line through yet, so lines can’t be traced to a person here.') + '</div>';
+  }
   function fbItems() {
-    var days = S.closedDays.slice(-60).reverse();
-    var d = S.itemsDay || S.latestClosed;
-    var pick = '<label class="pick">Day <select id="items-day">' + days.map(function (x) { return '<option value="' + x + '"' + (x === d ? ' selected' : '') + '>' + labelShort(x) + '</option>'; }).join('') + '</select></label>';
-    var data = S.items[d];
-    if (!data) { loadItems(d); return pick + '<div class="empty"><span class="spin dark"></span> &nbsp;Loading what sold…</div>'; }
-    if (data.error) return pick + '<div class="note warn">' + esc(data.error) + '</div>';
-    if (!data.items || !data.items.length) return pick + '<div class="empty">No item lines for ' + labelShort(d) + '.</div>';
+    var pick = dayPicker(), r = itemsFor(); if (r.wait) return pick + r.wait;
+    var d = r.d, data = { items: r.items };
     var by = {}, totN = 0, totQ = 0;
     data.items.forEach(function (it) {
       var g = ITEM_GROUP[it.c] || it.c || 'Other', k = it.d || '(unnamed)';
@@ -512,6 +553,18 @@
       return { g: g, rows: rows, n: rows.reduce(function (s, x) { return s + x.n; }, 0), q: rows.reduce(function (s, x) { return s + x.q; }, 0) };
     }).sort(function (a, b) { return b.n - a.n; });
     var h = pick + '<div class="bs2" style="margin:2px 4px 8px">' + fmtInt(totQ) + ' items · ' + fmtGBP(totN) + ' net on ' + labelShort(d) + '</div>';
+    var tills = {}, people = {}, hasPerson = false;
+    data.items.forEach(function (it) {
+      var t = tillOf(it.c), who = itemPerson(it), n = +it.n || 0;
+      tills[t] = (tills[t] || 0) + n;
+      if (who) { hasPerson = true; var k = who + '|' + t; people[k] = people[k] || { who: who, till: t, n: 0, q: 0 }; people[k].n += n; people[k].q += +it.q || 0; }
+    });
+    h += '<h2 class="bsec">By till</h2><div class="card">' + Object.keys(tills).sort(function (a, b) { return tills[b] - tills[a]; }).map(function (k) {
+      return '<div class="bt brow"><span>' + esc(k) + '</span><b>' + fmtGBP(tills[k]) + '</b></div>'; }).join('') + '</div>';
+    h += '<h2 class="bsec">By person</h2>' + (hasPerson ? '<div class="card list">' + Object.keys(people).map(function (k) { return people[k]; }).sort(function (a, b) { return b.n - a.n; }).map(function (p) {
+      return '<div class="irow"><span>' + esc(p.who) + '<small class="sub2">' + esc(p.till) + '</small></span><em>' + fmtInt(p.q) + ' items</em><b>' + fmtGBP(p.n) + '</b></div>'; }).join('') + '</div>'
+      : '<div class="note">Sales by person need the staff name on each till line. Guestline’s item feed doesn’t include it yet: ask Guestline (Glen) to add the clerk or operator column to the HOSPRO_ITEMS report. This section fills in by itself once it’s there.</div>');
+    h += '<h2 class="bsec">What sold</h2>';
     groups.forEach(function (g) {
       var open = !!itemsOpen[g.g], show = open ? g.rows : g.rows.slice(0, 6);
       h += '<div class="card"><div class="gh"><b>' + esc(g.g) + '</b><span>' + fmtInt(g.q) + ' · ' + fmtGBP(g.n) + '</span></div>' +
@@ -548,18 +601,18 @@
     }
     var avail = LET * nights;
     h += '<div class="hero fc"><div class="hl">' + labelShort(from) + ' to ' + labelShort(to) + '</div>' +
-      '<div class="two"><div><div class="rev">' + fmtPct(fcRooms / avail * 100, 0) + '</div><div class="sub">forecast occupancy</div></div>' +
-      '<div><div class="rev muted">' + fmtPct(booked / avail * 100, 0) + '</div><div class="sub">on the books now</div></div></div>' +
+      '<div class="two"><div><div class="rev">' + fmtPct(fcRooms / avail * 100, 0) + '</div><div class="sub">booked plus pick up</div></div>' +
+      '<div><div class="rev muted">' + fmtPct(booked / avail * 100, 0) + '</div><div class="sub">booked now</div></div></div>' +
       '<div class="fc-bar"><span class="b" style="width:' + (booked / avail * 100).toFixed(1) + '%"></span><span class="p" style="width:' + ((fcRooms - booked) / avail * 100).toFixed(1) + '%"></span></div>' +
-      '<div class="hstats"><div><b>' + fmtInt(booked) + '</b><span>rooms booked</span></div><div><b>+' + fmtInt(fcRooms - booked) + '</b><span>expected pickup</span></div>' +
-      '<div><b>' + fmtGBP(fcRev) + '</b><span>forecast rooms revenue</span></div><div><b>' + fmtInt(guests) + '</b><span>expected guests</span></div></div></div>';
-    if (low) h += '<div class="note warn">' + low + ' night' + (low > 1 ? 's are' : ' is') + ' forecast under 30% even with expected pickup.</div>';
+      '<div class="hstats"><div><b>' + fmtInt(booked) + '</b><span>rooms booked</span></div><div><b>+' + fmtInt(fcRooms - booked) + '</b><span>pick up</span></div>' +
+      '<div><b>' + fmtGBP(fcRev) + '</b><span>forecast rooms revenue</span></div><div><b>' + fmtInt(guests) + '</b><span>forecast guests</span></div></div></div>';
+    if (low) h += '<div class="note warn">' + low + ' night' + (low > 1 ? 's are' : ' is') + ' under 30% even with pick up.</div>';
     h += '<div class="card list">' + list.map(function (r) {
       var occ = r.fc / LET * 100, cls = occ < 30 ? 'low' : occ >= 90 ? 'high' : '';
       var tag = r.d === S.today ? 'Tonight' : r.actual ? 'Actual' : '';
       return '<div class="orow ' + cls + '"><div class="od"><b>' + labelShort(r.d) + '</b>' + (tag ? '<small>' + tag + '</small>' : '') + '</div>' +
         '<div class="ob"><div class="hbar two"><span class="bk" style="width:' + (r.so / LET * 100).toFixed(1) + '%"></span><span class="pk" style="width:' + ((r.fc - r.so) / LET * 100).toFixed(1) + '%"></span></div>' +
-        '<small>' + fmtInt(r.so) + ' booked' + (r.fc > r.so ? ' · +' + (r.fc - r.so) + ' expected' : '') + (r.so ? ' · ' + fmtGBP(r.acc / r.so) + ' ADR' : '') + '</small></div>' +
+        '<small>' + fmtInt(r.so) + ' booked' + (r.fc > r.so ? ' · +' + (r.fc - r.so) + ' pick up' : '') + (r.so ? ' · ' + fmtGBP(r.acc / r.so) + ' ADR' : '') + '</small></div>' +
         '<div class="ov"><b>' + fmtPct(occ, 0) + '</b><small>' + fmtInt(r.fc) + ' rooms</small></div></div>';
     }).join('') + '</div>' +
       '<div class="foot-note">Forecast = the average final rooms for that weekday over the last six months, never below what is already booked. ' +
