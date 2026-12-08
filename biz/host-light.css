@@ -1,0 +1,48 @@
+/* Host by HosPRO: one look across the app.
+   Injected into the Host AI page (/host/) when it opens inside the app, so Host uses the same
+   light stone, white cards, navy ink and brass accents as every other section.
+   The Host page itself is not changed: open /host/ on its own and it keeps its dark look. */
+:root {
+  color-scheme: light;
+  --bg: #eceef0; --side: #ffffff; --card: #ffffff; --card2: #f4f5f7;
+  --ink: #14233b; --mute: #6b7385; --line: #dde1e7;
+  --acc: #1f3a66; --acc2: #a8844f;
+  --grad: linear-gradient(135deg, #1f3a66, #14233b);
+  --warn: #9a6512; --ok: #245a47;
+}
+html, body { background: var(--bg) !important; color: var(--ink); font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important; }
+
+/* The app has its own header and bottom bar, so Host's are hidden here */
+#tabbar, #top .newchat ~ .roleChip, #installBtn { display: none !important; }
+#top { background: rgba(255,255,255,.94) !important; border-bottom: 1px solid var(--line) !important; }
+.compose-wrap { background: linear-gradient(180deg, rgba(236,238,240,0), var(--bg) 30%) !important; padding-bottom: 12px !important; }
+#composer { border-color: var(--line) !important; box-shadow: 0 4px 18px rgba(20,35,59,.08) !important; }
+#composer #send, #send { background: #14233b !important; color: #fff !important; }
+#recbar { border-color: var(--line) !important; box-shadow: 0 4px 18px rgba(20,35,59,.08) !important; }
+
+/* Cards, chips and panels */
+.chips button.on { background: #e3e8f1 !important; border-color: #14233b !important; color: #14233b !important; }
+.kp > div { border-top-color: #a8844f !important; }
+.rcard:hover, .dl:hover, .newchat:hover { border-color: #b9c1cd !important; }
+.snap { background: #ffffff !important; border: 1px solid var(--line) !important; box-shadow: none !important; }
+.ov { background: rgba(20,35,59,.38) !important; }
+#scrim { background: rgba(20,35,59,.3) !important; }
+#side { box-shadow: 12px 0 40px rgba(20,35,59,.15) !important; }
+
+/* Primary buttons: navy, not the violet gradient */
+.btn, button.primary, .go, .cta { background: #14233b !important; color: #fff !important; border-color: #14233b !important; }
+
+/* Messages */
+.msg .bub, .msg.user .bub, .me .bub { color: var(--ink); }
+.msg.user .bub, .me .bub { background: #e3e8f1 !important; }
+
+/* Anything Host draws as white text on its own dark panels stays readable */
+.snap *, .kp *, .rcard * { color: inherit; }
+.dlg { background: #ffffff !important; box-shadow: 0 20px 60px rgba(20,35,59,.18); }
+.dlg h2, .dlg h3, .dlg b { color: var(--ink); }
+.onb .mas { filter: drop-shadow(0 10px 24px rgba(20,35,59,.25)) !important; }
+.onb .dots i { background: #cfd5de !important; }
+.onb .roles button.on { background: #e3e8f1 !important; }
+.hword { color: #14233b !important; }
+.compose-wrap { background: var(--bg) !important; }
+#q { color: var(--ink) !important; }

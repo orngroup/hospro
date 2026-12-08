@@ -57,7 +57,53 @@
   function ageTxt(h) { if (h == null) return ''; if (h < 1) return Math.max(1, Math.round(h * 60)) + 'm'; if (h < 48) return Math.round(h) + 'h'; return Math.round(h / 24) + 'd'; }
   function pill(txt, cls) { return '<span class="pill ' + (cls || '') + '">' + esc(txt) + '</span>'; }
   function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
-  function stat(v, label, cls) { return '<div class="stat ' + (cls || '') + '"><b>' + v + '</b><span>' + label + '</span></div>'; }
+  function stat(v, label, cls, f, on) { return '<div class="stat ' + (cls || '') + (f ? ' tap' + (on ? ' sel' : '') + '" role="button" tabindex="0" data-f="' + f : '') + '"><b>' + v + '</b><span>' + label + '</span></div>'; }
+  /* Detail sheets: every job, room, request, note, parcel and key opens with all its details */
+  var REG = {}, regN = 0;
+  function reg(kind, obj) { var id = 'r' + (++regN); REG[id] = [kind, obj]; return id; }
+  function tapAttr(kind, obj) { return ' tap" role="button" tabindex="0" data-op="' + reg(kind, obj); }
+  function when(iso) { if (!iso) return ''; var t = new Date(iso); return isNaN(t) ? String(iso) : t.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }); }
+  function kv(rows) { return '<div class="dl">' + rows.filter(function (r) { return r[1] != null && r[1] !== '' && !(Array.isArray(r[1]) && !r[1].length); }).map(function (r) { return '<div class="dr kv"><span>' + r[0] + '</span><b>' + esc(Array.isArray(r[1]) ? r[1].join(', ') : String(r[1])) + '</b></div>'; }).join('') + '</div>'; }
+  function opDetail(id) {
+    var x = REG[id]; if (!x) return; var k = x[0], o = x[1], h = '';
+    if (k === 'job') {
+      var st = STATUS[o.status] || [cap(o.status || 'open')];
+      h = '<h3>' + esc(o.title || 'Job') + '</h3><div class="fsub">' + esc([o.areaLabel, o.location].filter(Boolean).join(' · ')) + '</div>' +
+        kv([['Priority', cap(o.priority || 'medium')], ['Status', st[0]], ['With', (o.assignees || []).map(cap)], ['Raised', when(o.createdAt)], ['Raised by', o.createdBy ? cap(o.createdBy) : ''], ['Age', ageTxt(ageH(o.createdAt))],
+          ['Allocated', when(o.allocatedAt)], ['Completed', when(o.completedAt)], ['Type of work', o.workType], ['Cost', o.cost ? HB.fmtGBP(o.cost) : '']]) +
+        (o.description ? '<div class="card"><div class="pre">' + esc(o.description) + '</div></div>' : '') +
+        ((o.notes || []).length ? '<h2 class="bsec">Notes</h2><div class="card list">' + o.notes.map(function (n) { return '<div class="job"><div class="jm pre">' + esc(n.text || n.note || n) + '</div><div class="jm">' + esc([n.by, when(n.at)].filter(Boolean).join(' · ')) + '</div></div>'; }).join('') + '</div>' : '') +
+        ((o.photos || []).length ? '<div class="pgrid">' + o.photos.slice(0, 9).map(function (p) { var u = p.url || p; return '<a class="ph" href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt=""></a>'; }).join('') + '</div>' : '');
+    } else if (k === 'room') {
+      h = '<h3>Room ' + esc(o.room || o._id) + '</h3><div class="fsub">' + esc(o.type || '') + (o.urgent ? ' · priority' : '') + '</div>' +
+        kv([['Status', cap(String(o.status || 'pending').replace('_', ' '))], ['Housekeeper', o.housekeeperName || o.housekeeper], ['Priority note', o.priorityNote], ['Set by', o.priorityBy], ['Started', when(o.startedAt || o.startAt)],
+          ['Finished', when(o.completedAt || o.finishAt || o.doneAt)], ['Inspected', when(o.inspectedAt)], ['Notes', o.notes]]);
+    } else if (k === 'req') {
+      h = '<h3>Room ' + esc(o.room) + '</h3><div class="fsub">' + esc(o.typeLabel || o.type || 'Guest request') + '</div>' +
+        kv([['Priority', cap(o.priority || 'normal')], ['Status', o.status === 'in_progress' ? 'In progress' : 'Waiting'], ['With', o.assignedName], ['Logged by', o.loggedBy], ['Logged', when(o.createdAt)], ['Age', ageTxt(ageH(o.createdAt))], ['Details', o.detail]]);
+    } else if (k === 'note') {
+      h = '<h3>' + (o.important ? 'Important note' : 'Note') + '</h3>' + '<div class="card"><div class="pre">' + esc(o.text || '') + '</div></div>' + kv([['From', o.from], ['To', o.to || 'Everyone'], ['Written', when(o.createdAt)]]);
+    } else if (k === 'hand') {
+      h = '<h3>Handover · ' + HB.labelShort(o.day) + '</h3><div class="fsub">' + esc(SHIFT_LABEL[o.shift] || cap(o.shift)) + ' shift</div><div class="card"><div class="pre">' + esc(o.text || '') + '</div></div>' + kv([['By', o.by], ['Written', when(o.at)]]);
+    } else if (k === 'parcel') {
+      h = '<h3>Parcel for ' + esc(o.forWho || 'unnamed') + '</h3>' + kv([['Department', o.dept], ['Where it is', o.location], ['Size', o.size], ['Arrived', when(o.createdAt)], ['Waiting', ageTxt(ageH(o.createdAt))], ['Logged by', o.by || o.loggedBy], ['Notes', o.notes]]);
+    } else if (k === 'key') {
+      h = '<h3>Master key ' + esc(o.key) + '</h3>' + kv([['Out with', o.person], ['Issued by', o.by], ['Issued', when(o.at)], ['Out for', ageTxt(ageH(o.at))]]);
+    } else if (k === 'week') {
+      var mx = Math.max.apply(null, o.week.map(function (d) { return d.cost; }).concat([1]));
+      h = '<h3>Staff cost, week of ' + HB.labelShort(o.week[0].date) + '</h3><div class="fsub">' + HB.fmtGBP(o.weekTotal) + ' rostered · excludes employer NI, pension and holiday pay</div><div class="dl">' + o.week.map(function (d) {
+        return '<div class="dr tap" data-day="' + d.date + '"><div class="dt"><span>' + HB.labelShort(d.date) + '</span><b>' + HB.fmtGBP(d.cost) + '</b></div>' + HB.bar(d.cost, mx, 'c3') + (d.people != null ? '<div class="ds">' + d.people + ' people · ' + d.hours + ' hours</div>' : '') + '</div>';
+      }).join('') + '</div>';
+    }
+    HB.openForm(h + '<button type="button" class="dclose">Close</button>', function (root) {
+      root.querySelector('.dclose').addEventListener('click', HB.closeForm);
+      Array.prototype.forEach.call(root.querySelectorAll('[data-day]'), function (b) { b.addEventListener('click', function () { R.day = b.getAttribute('data-day'); HB.closeForm(); HB.paint(); }); });
+    });
+  }
+  function wireTaps(root, onFilter) {
+    Array.prototype.forEach.call(root.querySelectorAll('[data-op]'), function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); opDetail(b.getAttribute('data-op')); }); });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-f]'), function (b) { b.addEventListener('click', function () { onFilter(b.getAttribute('data-f')); }); });
+  }
   function loading(t) { return '<div class="empty"><span class="spin dark"></span> &nbsp;' + (t || 'Loading…') + '</div>'; }
   function failBox(e) { return '<div class="note warn">Couldn’t reach the hotel database' + (e && e.message ? ' (' + esc(e.message) + ')' : '') + '. Check your signal and tap Ops again.</div>'; }
   function radios(name, opts, on) {
@@ -109,9 +155,10 @@
     var over = open.filter(function (j) { var a = ageH(j.createdAt); return a != null && a >= 24; }).length;
     var doneToday = jobs.filter(function (j) { return !isOpenJob(j) && String(j.completedAt || '').slice(0, 10) === t; }).length;
     var done7 = jobs.filter(function (j) { var a = ageH(j.completedAt); return !isOpenJob(j) && a != null && a <= 168; }).length;
+    var mf = O.mf || 'open';
     var h = '<button type="button" class="action" id="raise-job">Raise a maintenance job</button>' +
-      '<div class="stats">' + stat(open.length, 'Open', 'navy') + stat(urgent, 'Urgent', 'red') + stat(prog, 'In progress', 'blue') +
-      stat(over, 'Over 24h', over ? 'red' : '') + stat(doneToday, 'Done today', 'green') + stat(done7, 'Done 7 days', 'green') + '</div>';
+      '<div class="stats">' + stat(open.length, 'Open', 'navy', 'open', mf === 'open') + stat(urgent, 'Urgent', 'red', 'urgent', mf === 'urgent') + stat(prog, 'In progress', 'blue', 'prog', mf === 'prog') +
+      stat(over, 'Over 24h', over ? 'red' : '', 'over', mf === 'over') + stat(doneToday, 'Done today', 'green', 'today', mf === 'today') + stat(done7, 'Done 7 days', 'green', 'done7', mf === 'done7') + '</div>';
     if (over) h += '<div class="note warn"><b>' + over + ' job' + (over > 1 ? 's' : '') + ' open over 24 hours.</b> Chase the operative or escalate.</div>';
     // by operative
     var by = {};
@@ -120,14 +167,20 @@
     if (ops.length) {
       var mx = by[ops[0]];
       h += '<h2 class="bsec">Open jobs by person</h2><div class="card">' + ops.map(function (k) {
-        return '<div class="brow"><div class="bt"><span>' + esc(k === 'unallocated' ? 'Not allocated yet' : cap(k)) + '</span><b>' + by[k] + '</b></div>' + HB.bar(by[k], mx, k === 'unallocated' ? 'c4' : 'c2') + '</div>';
+        return '<div class="brow tap' + (mf === 'p:' + k ? ' sel' : '') + '" role="button" tabindex="0" data-f="p:' + esc(k) + '"><div class="bt"><span>' + esc(k === 'unallocated' ? 'Not allocated yet' : cap(k)) + '</span><b>' + by[k] + ' <i class="chev">›</i></b></div>' + HB.bar(by[k], mx, k === 'unallocated' ? 'c4' : 'c2') + '</div>';
       }).join('') + '</div>';
     }
-    open.sort(function (a, b) { return ((PRANK[a.priority] != null ? PRANK[a.priority] : 2) - (PRANK[b.priority] != null ? PRANK[b.priority] : 2)) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')); });
-    h += '<h2 class="bsec">Open jobs · ' + open.length + '</h2>';
-    h += open.length ? '<div class="card list">' + open.slice(0, 60).map(function (j) {
+    var FL = { open: ['Open jobs', open], urgent: ['Urgent jobs', open.filter(function (j) { return j.priority === 'urgent'; })], prog: ['In progress', open.filter(function (j) { return j.status === 'in-progress'; })],
+      over: ['Open over 24 hours', open.filter(function (j) { var a = ageH(j.createdAt); return a != null && a >= 24; })],
+      today: ['Done today', jobs.filter(function (j) { return !isOpenJob(j) && String(j.completedAt || '').slice(0, 10) === t; })],
+      done7: ['Done in the last 7 days', jobs.filter(function (j) { var a = ageH(j.completedAt); return !isOpenJob(j) && a != null && a <= 168; })] };
+    var cur = FL[mf] || (/^p:/.test(mf) ? [(mf.slice(2) === 'unallocated' ? 'Not allocated yet' : cap(mf.slice(2))) + ' · open jobs', open.filter(function (j) { var a = (j.assignees && j.assignees.length) ? j.assignees : ['unallocated']; return a.indexOf(mf.slice(2)) >= 0; })] : FL.open);
+    var list = cur[1].slice();
+    list.sort(function (a, b) { return ((PRANK[a.priority] != null ? PRANK[a.priority] : 2) - (PRANK[b.priority] != null ? PRANK[b.priority] : 2)) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')); });
+    h += '<h2 class="bsec">' + cur[0] + ' · ' + list.length + (mf !== 'open' ? ' <button type="button" class="clr" data-f="open">Show all open</button>' : '') + '</h2>';
+    h += list.length ? '<div class="card list">' + list.slice(0, 60).map(function (j) {
       var st = STATUS[j.status] || [cap(j.status || 'open'), 'grey'], a = ageH(j.createdAt);
-      return '<div class="job"><div class="jt"><b>' + esc(j.title || 'Job') + '</b><span class="age' + (a >= 24 ? ' over' : '') + '">' + ageTxt(a) + '</span></div>' +
+      return '<div class="job' + tapAttr('job', j) + '"><div class="jt"><b>' + esc(j.title || 'Job') + '</b><span class="age' + (a >= 24 ? ' over' : '') + '">' + ageTxt(a) + '</span></div>' +
         '<div class="jm">' + esc(j.location || j.areaLabel || '') + (j.location && j.areaLabel && j.location !== j.areaLabel ? ' · ' + esc(j.areaLabel) : '') + '</div>' +
         '<div class="jp">' + pill(cap(j.priority || 'medium'), j.priority === 'urgent' ? 'red' : j.priority === 'high' ? 'amber' : 'grey') + pill(st[0], st[1]) +
         (j.assignees && j.assignees.length ? '<span class="who">' + esc(j.assignees.map(cap).join(', ')) + '</span>' : '') + '</div></div>';
@@ -185,21 +238,33 @@
     var prio = rooms.filter(function (r) { return r.urgent && String(r.status || '') !== 'done'; });
     var urgentReq = reqs.filter(function (r) { return r.priority === 'urgent'; }).length;
     var pct = rooms.length ? Math.round(c.done / rooms.length * 100) : 0;
+    var hf = O.hf || '';
     var h = '<div class="btn2"><button type="button" class="action" id="hk-prio">Prioritise a room</button><button type="button" class="action alt" id="hk-req">Log a guest request</button></div>';
-    h += '<div class="hero"><div class="hl">Rooms today</div><div class="rev">' + c.done + ' <span class="unit">of ' + rooms.length + ' done</span></div>' + HB.bar(c.done, rooms.length || 1, 'c1') +
+    h += '<div class="hero tap" role="button" tabindex="0" data-f="all"><div class="hl">Rooms today<i class="chev">›</i></div><div class="rev">' + c.done + ' <span class="unit">of ' + rooms.length + ' done</span></div>' + HB.bar(c.done, rooms.length || 1, 'c1') +
       '<div class="sub">' + pct + '% complete · ' + dep + ' departures · ' + stay + ' stayovers</div></div>';
-    h += '<div class="stats">' + stat(c.pending, 'To do', 'navy') + stat(c.in_progress, 'Cleaning', 'blue') + stat(c.done, 'Done', 'green') +
-      stat(c.blocked, 'Blocked', c.blocked ? 'red' : '') + stat(prio.length, 'Priority', prio.length ? 'red' : '') + stat(reqs.length, 'Requests', urgentReq ? 'red' : 'amber') + '</div>';
+    h += '<div class="stats">' + stat(c.pending, 'To do', 'navy', 'pending', hf === 'pending') + stat(c.in_progress, 'Cleaning', 'blue', 'in_progress', hf === 'in_progress') + stat(c.done, 'Done', 'green', 'done', hf === 'done') +
+      stat(c.blocked, 'Blocked', c.blocked ? 'red' : '', 'blocked', hf === 'blocked') + stat(prio.length, 'Priority', prio.length ? 'red' : '', 'prio', hf === 'prio') + stat(reqs.length, 'Requests', urgentReq ? 'red' : 'amber', 'req', hf === 'req') + '</div>';
+    if (hf && hf !== 'req') {
+      var fr = rooms.filter(function (r) {
+        var st = String(r.status || 'pending').toLowerCase(); st = c[st] != null ? st : 'pending';
+        if (hf === 'all') return true; if (hf === 'prio') return r.urgent && st !== 'done'; if (/^hk:/.test(hf)) return (r.housekeeperName || r.housekeeper || 'Not assigned') === hf.slice(3); return st === hf;
+      }).sort(function (a, b) { return (+a.room || 0) - (+b.room || 0) || String(a.room).localeCompare(String(b.room)); });
+      var lbl = { all: 'All rooms today', pending: 'To do', in_progress: 'Being cleaned', done: 'Done', blocked: 'Blocked', prio: 'Priority rooms' }[hf] || hf.slice(3);
+      h += '<h2 class="bsec">' + esc(lbl) + ' · ' + fr.length + ' <button type="button" class="clr" data-f="">Close</button></h2>' + (fr.length ? '<div class="card list">' + fr.map(function (r) {
+        var st = String(r.status || 'pending').replace('_', ' ');
+        return '<div class="lrow2' + tapAttr('room', r) + '"><span><b>' + esc(r.room || r._id) + '</b></span><span class="m">' + esc([r.type, r.housekeeperName || r.housekeeper].filter(Boolean).join(' · ')) + '</span>' + pill(cap(st), r.status === 'done' ? 'green' : r.status === 'in_progress' ? 'blue' : r.status === 'blocked' ? 'red' : 'grey') + '</div>';
+      }).join('') + '</div>' : '<div class="empty">No rooms here.</div>');
+    }
     if (prio.length) h += '<h2 class="bsec">Priority rooms</h2><div class="card list">' + prio.map(function (r) {
-      return '<div class="lrow2"><span><b>' + esc(r.room || r._id) + '</b></span><span class="m">' + esc(r.priorityNote || r.notes || 'Priority') + '</span>' + pill(cap(String(r.status || 'pending').replace('_', ' ')), r.status === 'in_progress' ? 'blue' : 'grey') + '</div>';
+      return '<div class="lrow2' + tapAttr('room', r) + '"><span><b>' + esc(r.room || r._id) + '</b></span><span class="m">' + esc(r.priorityNote || r.notes || 'Priority') + '</span>' + pill(cap(String(r.status || 'pending').replace('_', ' ')), r.status === 'in_progress' ? 'blue' : 'grey') + '</div>';
     }).join('') + '</div>';
     var hks = Object.keys(byHk).sort();
     if (hks.length) h += '<h2 class="bsec">By housekeeper</h2><div class="card">' + hks.map(function (k) {
-      return '<div class="brow"><div class="bt"><span>' + esc(k) + '</span><b>' + byHk[k].done + ' / ' + byHk[k].total + '</b></div>' + HB.bar(byHk[k].done, byHk[k].total, 'c1') + '</div>';
+      return '<div class="brow tap' + (hf === 'hk:' + k ? ' sel' : '') + '" role="button" tabindex="0" data-f="hk:' + esc(k) + '"><div class="bt"><span>' + esc(k) + '</span><b>' + byHk[k].done + ' / ' + byHk[k].total + ' <i class="chev">›</i></b></div>' + HB.bar(byHk[k].done, byHk[k].total, 'c1') + '</div>';
     }).join('') + '</div>';
     reqs.sort(function (a, b) { return (a.priority === 'urgent' ? 0 : 1) - (b.priority === 'urgent' ? 0 : 1) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')); });
-    h += '<h2 class="bsec">Open guest requests · ' + reqs.length + '</h2>' + (reqs.length ? '<div class="card list">' + reqs.slice(0, 40).map(function (r) {
-      return '<div class="job"><div class="jt"><b>Room ' + esc(r.room) + ' · ' + esc(r.typeLabel || r.type || 'Request') + '</b><span class="age">' + ageTxt(ageH(r.createdAt)) + '</span></div>' +
+    h += '<h2 class="bsec" id="hk-reqs">Open guest requests · ' + reqs.length + '</h2>' + (reqs.length ? '<div class="card list">' + reqs.slice(0, 40).map(function (r) {
+      return '<div class="job' + tapAttr('req', r) + '"><div class="jt"><b>Room ' + esc(r.room) + ' · ' + esc(r.typeLabel || r.type || 'Request') + '</b><span class="age">' + ageTxt(ageH(r.createdAt)) + '</span></div>' +
         (r.detail ? '<div class="jm">' + esc(r.detail) + '</div>' : '') +
         '<div class="jp">' + (r.priority === 'urgent' ? pill('Urgent', 'red') : '') + pill(r.status === 'in_progress' ? 'In progress' : 'Waiting', r.status === 'in_progress' ? 'blue' : 'grey') +
         (r.assignedName ? '<span class="who">' + esc(r.assignedName) + '</span>' : '') + '</div></div>';
@@ -328,22 +393,22 @@
     });
     hand.sort(function (a, b) { return a.day !== b.day ? (a.day < b.day ? 1 : -1) : String(b.at || '').localeCompare(String(a.at || '')); });
     var overdue = SO_TASKS.filter(function (k) { var c = t[k.key]; return !(c && (c.at || c.time)) && mins > k.dl[0] * 60 + k.dl[1]; }).length;
-    var h = '<div class="stats">' + stat(3 - SO_TASKS.filter(function (k) { var c = t[k.key]; return !(c && (c.at || c.time)); }).length + '/3', 'Shift checks', overdue ? 'red' : 'green') +
-      stat(openNotes.length, 'Open notes', openNotes.some(function (n) { return n.important; }) ? 'red' : 'navy') + stat(D.parcels.length, 'Parcels in', D.parcels.length ? 'amber' : '') + '</div>';
-    h += '<h2 class="bsec">Today’s shift checks</h2><div class="card list">' + checks + '</div>';
+    var h = '<div class="stats">' + stat(3 - SO_TASKS.filter(function (k) { var c = t[k.key]; return !(c && (c.at || c.time)); }).length + '/3', 'Shift checks', overdue ? 'red' : 'green', 'go:d-checks') +
+      stat(openNotes.length, 'Open notes', openNotes.some(function (n) { return n.important; }) ? 'red' : 'navy', 'go:d-notes') + stat(D.parcels.length, 'Parcels in', D.parcels.length ? 'amber' : '', 'go:d-parcels') + '</div>';
+    h += '<h2 class="bsec" id="d-checks">Today’s shift checks</h2><div class="card list">' + checks + '</div>';
     h += '<h2 class="bsec">Handover</h2>' + (hand.length ? '<div class="card list">' + hand.slice(0, 12).map(function (n) {
-      return '<div class="job"><div class="jt"><b>' + HB.labelShort(n.day) + ' · ' + (SHIFT_LABEL[n.shift] || cap(n.shift)) + '</b><span class="age">' + esc(n.by || '') + '</span></div><div class="jm pre">' + esc(n.text || '') + '</div></div>';
+      return '<div class="job' + tapAttr('hand', n) + '"><div class="jt"><b>' + HB.labelShort(n.day) + ' · ' + (SHIFT_LABEL[n.shift] || cap(n.shift)) + '</b><span class="age">' + esc(n.by || '') + '</span></div><div class="jm pre">' + esc(n.text || '') + '</div></div>';
     }).join('') + '</div>' : '<div class="empty">No handover notes in the last three days.</div>');
-    h += '<h2 class="bsec">Notes and issues · ' + openNotes.length + '</h2>' + (openNotes.length ? '<div class="card list">' + openNotes.slice(0, 20).map(function (n) {
-      return '<div class="job"><div class="jt"><b>' + (n.important ? '<span class="flag">Important</span> ' : '') + esc(n.text || '') + '</b></div><div class="jm">' + esc(n.from || '') + (n.to && n.to !== 'Everyone' ? ' to ' + esc(n.to) : ' to everyone') + (n.createdAt ? ' · ' + ageTxt(ageH(n.createdAt)) + ' ago' : '') + '</div></div>';
+    h += '<h2 class="bsec" id="d-notes">Notes and issues · ' + openNotes.length + '</h2>' + (openNotes.length ? '<div class="card list">' + openNotes.slice(0, 20).map(function (n) {
+      return '<div class="job' + tapAttr('note', n) + '"><div class="jt"><b>' + (n.important ? '<span class="flag">Important</span> ' : '') + esc(n.text || '') + '</b></div><div class="jm">' + esc(n.from || '') + (n.to && n.to !== 'Everyone' ? ' to ' + esc(n.to) : ' to everyone') + (n.createdAt ? ' · ' + ageTxt(ageH(n.createdAt)) + ' ago' : '') + '</div></div>';
     }).join('') + '</div>' : '<div class="empty">No open notes.</div>');
-    h += '<h2 class="bsec">Parcels waiting · ' + D.parcels.length + '</h2>' + (D.parcels.length ? '<div class="card list">' + D.parcels.sort(function (a, b) { return String(a.createdAt || '').localeCompare(String(b.createdAt || '')); }).slice(0, 20).map(function (p) {
-      return '<div class="lrow2"><span><b>' + esc(p.forWho || 'Unnamed') + '</b></span><span class="m">' + esc([p.dept, p.location, p.size].filter(Boolean).join(' · ')) + '</span><span class="age">' + ageTxt(ageH(p.createdAt)) + '</span></div>';
+    h += '<h2 class="bsec" id="d-parcels">Parcels waiting · ' + D.parcels.length + '</h2>' + (D.parcels.length ? '<div class="card list">' + D.parcels.sort(function (a, b) { return String(a.createdAt || '').localeCompare(String(b.createdAt || '')); }).slice(0, 20).map(function (p) {
+      return '<div class="lrow2' + tapAttr('parcel', p) + '"><span><b>' + esc(p.forWho || 'Unnamed') + '</b></span><span class="m">' + esc([p.dept, p.location, p.size].filter(Boolean).join(' · ')) + '</span><span class="age">' + ageTxt(ageH(p.createdAt)) + '</span></div>';
     }).join('') + '</div>' : '<div class="empty">No parcels waiting to be collected.</div>');
     h += '<h2 class="bsec">Master keys</h2>' + (D.keys === 'blocked' ? '<div class="note warn">The master key log can’t be read: the database rules don’t allow it yet. This is part of the rules clean-up.</div>' :
       keysOut.length ? '<div class="card list">' + keysOut.map(function (r) {
         var a = ageH(r.at);
-        return '<div class="lrow2"><span><b>' + esc(r.key) + '</b></span><span class="m">Out with ' + esc(r.person || '?') + (r.by ? ', issued by ' + esc(r.by) : '') + '</span><span class="age' + (a >= 12 ? ' over' : '') + '">' + ageTxt(a) + '</span></div>';
+        return '<div class="lrow2' + tapAttr('key', r) + '"><span><b>' + esc(r.key) + '</b></span><span class="m">Out with ' + esc(r.person || '?') + (r.by ? ', issued by ' + esc(r.by) : '') + '</span><span class="age' + (a >= 12 ? ' over' : '') + '">' + ageTxt(a) + '</span></div>';
       }).join('') + '</div>' : '<div class="empty">All master keys are in.</div>');
     return h + '<div class="foot-note">Live from the Front Desk (HosDesk) shift checks, notes, and the parcel and key logs.</div>';
   }
@@ -354,9 +419,12 @@
     if ((b = $('hk-prio'))) b.addEventListener('click', prioForm);
     if ((b = $('hk-req'))) b.addEventListener('click', reqForm);
   }
-  HB.register('maint', { render: function (host) { subscribe(); host.innerHTML = O.err && !O.jobs ? failBox(O.err) : renderMaint(); wireOps(); } });
-  HB.register('hk', { render: function (host) { subscribe(); host.innerHTML = O.err && !O.rooms ? failBox(O.err) : renderHK(); wireOps(); } });
-  HB.register('desk', { render: function (host) { deskSub(); host.innerHTML = renderDesk(); } });
+  function scrollTo(id) { var el = $(id); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 150, behavior: 'smooth' }); }
+  HB.register('maint', { render: function (host) { subscribe(); REG = {}; host.innerHTML = O.err && !O.jobs ? failBox(O.err) : renderMaint(); wireOps();
+    wireTaps(host, function (f) { O.mf = O.mf === f ? 'open' : f; HB.paint(); }); } });
+  HB.register('hk', { render: function (host) { subscribe(); REG = {}; host.innerHTML = O.err && !O.rooms ? failBox(O.err) : renderHK(); wireOps();
+    wireTaps(host, function (f) { if (f === 'req') { O.hf = ''; HB.paint(); setTimeout(function () { scrollTo('hk-reqs'); }, 60); return; } O.hf = O.hf === f ? '' : f; HB.paint(); }); } });
+  HB.register('desk', { render: function (host) { deskSub(); REG = {}; host.innerHTML = renderDesk(); wireTaps(host, function (f) { if (/^go:/.test(f)) scrollTo(f.slice(3)); }); } });
   HB._opsStart = function () { subscribe(); deskSub(); rotaSub(); };
 
   /* ================= ROTA ================= */
@@ -398,7 +466,8 @@
       var rows = people.map(function (s) { var v = shiftOf(day, s.id) || 'off'; return { s: s, v: v, k: kind(v) }; });
       var on = rows.filter(function (r) { return r.k === 'work'; }).length, lv = rows.filter(function (r) { return r.k === 'leave'; }).length;
       totalOn += on; totalLeave += lv;
-      var shown = R.filter === 'on' ? rows.filter(function (r) { return r.k !== 'off'; }) : rows;
+      var shown = R.filter === 'on' ? rows.filter(function (r) { return r.k !== 'off'; }) : R.filter === 'all' ? rows : rows.filter(function (r) { return r.k === R.filter; });
+      if (R.dept && dep !== R.dept && deptName(dep) !== R.dept) return;
       sections += '<div class="card"><div class="gh"><b>' + esc(deptName(dep)) + '</b><span>' + on + ' on' + (lv ? ' · ' + lv + ' leave' : '') + '</span></div>' +
         (shown.length ? shown.map(function (r) {
           var moved = deptOn(day, r.s) !== r.s.dept;
@@ -410,21 +479,29 @@
     var costHtml = '';
     if (cost && !cost.error) {
       var mx = cost.depts.length ? cost.depts[0].cost : 1;
-      costHtml = '<div class="card costc"><div class="gh"><b>Staff cost · ' + HB.labelShort(day) + '</b><span>' + HB.fmtGBP(cost.total.cost) + '</span></div>' +
-        cost.depts.map(function (d) { return '<div class="brow"><div class="bt"><span>' + esc(d.name) + ' · ' + d.people + ' on · ' + d.hours + 'h</span><b>' + HB.fmtGBP(d.cost) + '</b></div>' + HB.bar(d.cost, mx, 'c3') + '</div>'; }).join('') +
+      costHtml = '<div class="card costc"><div class="gh tap" role="button" tabindex="0" data-op="' + reg('week', cost) + '"><b>Staff cost · ' + HB.labelShort(day) + '</b><span>' + HB.fmtGBP(cost.total.cost) + ' <i class="chev">›</i></span></div>' +
+        cost.depts.map(function (d) { return '<div class="brow tap' + (R.dept === d.dept ? ' sel' : '') + '" role="button" tabindex="0" data-f="dept:' + esc(d.dept) + '"><div class="bt"><span>' + esc(d.name) + ' · ' + d.people + ' on · ' + d.hours + 'h</span><b>' + HB.fmtGBP(d.cost) + '</b></div>' + HB.bar(d.cost, mx, 'c3') + '</div>'; }).join('') +
         '<div class="bs2" style="padding-top:8px">' + cost.total.people + ' people · ' + cost.total.hours + ' hours. Week of ' + HB.labelShort(cost.week[0].date) + ': ' + HB.fmtGBP(cost.weekTotal) + '.' +
         (cost.total.noRate ? ' ' + cost.total.noRate + ' rostered without a pay rate, so not costed.' : '') + ' Rostered shifts × pay rate; excludes employer NI, pension and holiday pay.</div></div>';
     } else if (cost && cost.error) costHtml = '<div class="note">' + esc(cost.error) + '</div>';
-    host.innerHTML = '<div class="daynav"><button type="button" id="rd-prev" aria-label="Previous day">‹</button><div><b>' + HB.labelDay(day) + '</b><small>' + (day === today() ? 'Today' : '<a href="#" id="rd-today">Back to today</a>') + '</small></div><button type="button" id="rd-next" aria-label="Next day">›</button></div>' +
+    host.innerHTML = '<button type="button" class="tool slim" id="rd-time"><b>Live attendance</b><span>Clock-ins against the rota, from HosTIME</span><i class="chev">›</i></button><div class="daynav"><button type="button" id="rd-prev" aria-label="Previous day">‹</button><div><b>' + HB.labelDay(day) + '</b><small>' + (day === today() ? 'Today' : '<a href="#" id="rd-today">Back to today</a>') + '</small></div><button type="button" id="rd-next" aria-label="Next day">›</button></div>' +
       '<div class="week">' + week + '</div>' +
-      costHtml + '<div class="stats three">' + stat(totalOn, 'Working', 'navy') + stat(totalLeave, 'On leave', totalLeave ? 'amber' : '') + stat(staff.length - totalOn - totalLeave, 'Off', '') + '</div>' +
-      HB.seg('rfilter', [['on', 'Working and leave'], ['all', 'Everyone']], R.filter) + sections +
+      costHtml + '<div class="stats three">' + stat(totalOn, 'Working', 'navy', 'k:work', R.filter === 'work') + stat(totalLeave, 'On leave', totalLeave ? 'amber' : '', 'k:leave', R.filter === 'leave') + stat(staff.length - totalOn - totalLeave, 'Off', '', 'k:off', R.filter === 'off') + '</div>' +
+      (R.dept ? '<div class="bs2" style="margin:0 4px 8px">Showing ' + esc(deptName(R.dept)) + ' only · <a href="#" id="rd-alld">show every department</a></div>' : '') +
+      HB.seg('rfilter', [['on', 'Working and leave'], ['all', 'Everyone']], R.filter === 'all' ? 'all' : 'on') + sections +
       '<div class="foot-note">' + (canEdit ? 'Tap a name to change their shift. Changes go straight to the live rota and staff see them on My Rota.' : 'View only.') + (R.doc.updated ? ' Rota last updated ' + new Date(R.doc.updated).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : '') + '</div>';
     $('rd-prev').addEventListener('click', function () { R.day = HB.shift(day, -1); HB.paint(); });
     $('rd-next').addEventListener('click', function () { R.day = HB.shift(day, 1); HB.paint(); });
     var tb = $('rd-today'); if (tb) tb.addEventListener('click', function (e) { e.preventDefault(); R.day = null; HB.paint(); });
     Array.prototype.forEach.call(host.querySelectorAll('.wd'), function (b) { b.addEventListener('click', function () { R.day = b.getAttribute('data-d'); HB.paint(); }); });
     HB.segWire('rfilter', function (k) { R.filter = k; HB.paint(); });
+    var tm = $('rd-time'); if (tm) tm.addEventListener('click', function () { HB.openPortal('rotaTime'); });
+    var ad = $('rd-alld'); if (ad) ad.addEventListener('click', function (e) { e.preventDefault(); R.dept = null; HB.paint(); });
+    wireTaps(host, function (f) {
+      if (/^k:/.test(f)) { var k = f.slice(2); R.filter = R.filter === k ? 'on' : k; }
+      else if (/^dept:/.test(f)) { var d = f.slice(5); R.dept = R.dept === d ? null : d; }
+      HB.paint();
+    });
     if (canEdit) Array.prototype.forEach.call(host.querySelectorAll('.rrow.edit'), function (b) { b.addEventListener('click', function () { editShift(day, b.getAttribute('data-sid')); }); });
   }
 

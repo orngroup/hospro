@@ -1,19 +1,20 @@
-/* Host by HosPRO (was HosBIZ) service worker — v8.
+/* Host by HosPRO (was HosBIZ) service worker — v9.
    Network first for the app shell, so a new deploy reaches phones on the next open;
    the cached copy is only used when there is no signal. API calls are never cached.
    Also receives the 07:15 morning alerts (Firebase Cloud Messaging, same set-up as HosFIX). */
-const CACHE = 'host-v8';
+const CACHE = 'host-v9';
 const SHELL = [
   '/biz/',
   '/biz/index.html',
-  '/biz/app.js?v=8',
-  '/biz/ops.js?v=8',
-  '/biz/styles.css?v=8',
+  '/biz/app.js?v=9',
+  '/biz/ops.js?v=9',
+  '/biz/styles.css?v=9',
   '/biz/manifest.webmanifest',
   '/biz/icon-192.png',
   '/biz/icon-512.png',
   '/biz/apple-touch-icon.png',
-  '/biz/host-icon.svg'
+  '/biz/host-icon.svg',
+  '/biz/host-light.css'
 ];
 const ICON = '/biz/icon-192.png';
 
