@@ -662,7 +662,7 @@
         // token via ?tok=. Token is short-lived and signed, not the raw key.
         if (snapMeta.asOfDate && window.AF_PDF_AVAILABLE && window.AF_PDF_AVAILABLE[snapMeta.asOfDate] && window.AF_PDF_TOKEN) {
           var pdfUrl = 'https://europe-west2-brandonhall-7bdef.cloudfunctions.net/glAFPdfGet?date=' + encodeURIComponent(snapMeta.asOfDate) + '&tok=' + encodeURIComponent(window.AF_PDF_TOKEN);
-          /* v39.49 — plain anchor. Server (glAFPdfGet v8.5.45+) now sets
+          /* v39.50 — plain anchor. Server (glAFPdfGet v8.5.45+) now sets
              Content-Type: application/pdf so Chrome opens it in a new tab. */
           base += ' · <a href="' + pdfUrl + '" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;font-weight:600">📄 Source PDF</a>';
         }
@@ -1980,4 +1980,20 @@
     }, 100); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+/* v39.50 — Global click handler for Source PDF links. Chrome silently kills
+   plain clicks on cross-origin streamed PDFs. This forces window.open with
+   noopener/noreferrer which behaves exactly like right-click → "Open in new tab". */
+(function () {
+  if (window.__hosbiz_pdf_click_handler) return;
+  window.__hosbiz_pdf_click_handler = true;
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href*="glAFPdfGet"]');
+    if (!a) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var w = window.open(a.href, '_blank', 'noopener,noreferrer');
+    if (w && w.focus) w.focus();
+  }, true);
 })();
