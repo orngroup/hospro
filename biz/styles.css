@@ -311,6 +311,67 @@ main { padding: 16px 14px 24px; display: flex; flex-direction: column; gap: 14px
 
 .update-note { font-size: 12px; color: var(--ink3); text-align: center; padding: 6px 12px; }
 
+/* ============ v2 · Morning brief ============ */
+body.no-chips .chips { display: none; }
+.tile .v small { font-size: 12px; font-weight: 600; color: var(--ink3); }
+
+.bhead { padding: 4px 4px 2px; }
+.bhead h1 { font-size: 24px; font-weight: 800; color: var(--navy); letter-spacing: -0.3px; }
+.bdate { font-size: 13.5px; color: var(--ink2); margin-top: 2px; }
+.stamp {
+  display: inline-block; margin-top: 10px; padding: 5px 10px; border-radius: 8px;
+  font-size: 11.5px; font-weight: 600; line-height: 1.35;
+}
+.stamp.good { background: rgba(26,143,99,0.1); color: #136b4a; }
+.stamp.warn { background: rgba(185,121,26,0.13); color: #7d5210; }
+.stamp a.pdf { color: inherit; text-decoration: underline; }
+
+.bsec { font-size: 17px; font-weight: 800; color: var(--ink); margin: 10px 4px -2px; letter-spacing: -0.2px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bsec .tag { font-size: 10.5px; font-weight: 700; letter-spacing: 0.4px; text-transform: uppercase; color: var(--ink3); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
+
+.btile { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 14px 13px; min-width: 0; }
+.btile .bl { font-size: 12.5px; color: var(--ink2); line-height: 1.3; min-height: 32px; }
+.btile .bv { font-size: 21px; font-weight: 800; color: var(--ink); margin: 6px 0 4px; letter-spacing: -0.4px; line-height: 1.1; overflow-wrap: anywhere; }
+.btile .bs { font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+.btile .bs.up { color: var(--good); }
+.btile .bs.dn { color: var(--bad); }
+.btile .bs.mute { color: var(--ink3); font-weight: 500; }
+
+.mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mbox { border-radius: 14px; padding: 13px 14px; color: #fff; min-width: 0; }
+.mbox .ml { font-size: 11.5px; opacity: 0.85; font-weight: 600; }
+.mbox .mv { font-size: 20px; font-weight: 800; margin: 4px 0 3px; letter-spacing: -0.3px; }
+.mbox .ms { font-size: 11px; opacity: 0.9; line-height: 1.35; }
+.mbox .ms.split { margin-top: 4px; opacity: 0.8; }
+.mbox.red { background: #b3261e; }
+.mbox.amber { background: #f5a623; color: #1a2238; }
+.mbox.green { background: #1a6442; }
+.mbox.navy { background: #1a2b3a; }
+
+.note { font-size: 12.5px; line-height: 1.4; border-radius: 12px; padding: 10px 12px; }
+.note.warn { background: rgba(185,121,26,0.1); color: #6b460c; border: 1px solid rgba(185,121,26,0.25); }
+
+.share {
+  width: 100%; margin-top: 6px; padding: 14px; border-radius: 14px; border: 0;
+  background: var(--navy); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.share:active { transform: scale(0.99); }
+.foot-note { font-size: 11.5px; color: var(--ink3); text-align: center; padding: 2px 10px 6px; }
+.toast {
+  position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 30;
+  background: var(--navy-dk); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13.5px; font-weight: 600;
+}
+@media (max-width: 360px) { .btile .bv { font-size: 18px; } .mbox .mv { font-size: 17px; } }
+
+.s-alerts { border: 1px solid var(--line); border-radius: 14px; padding: 12px 12px 4px; margin-bottom: 12px; }
+.s-alerts .s-h { font-size: 13px; font-weight: 800; color: var(--navy); }
+.s-alerts .s-st { font-size: 12.5px; color: var(--ink2); margin: 3px 0 10px; line-height: 1.4; }
+.sheet-card button.primary { background: var(--navy); color: #fff; }
+.acard { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; display: grid; gap: 4px; }
+.acard b { font-size: 14px; color: var(--navy); }
+.acard span { font-size: 12.5px; color: var(--ink2); line-height: 1.4; }
+.acard button { justify-self: start; margin-top: 6px; background: var(--gold); color: var(--navy-dk); border: 0; border-radius: 10px; padding: 9px 14px; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+
 /* Slightly larger tablets */
 @media (min-width: 520px) {
   main { max-width: 500px; margin: 0 auto; }
