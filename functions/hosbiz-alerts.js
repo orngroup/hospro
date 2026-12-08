@@ -21,7 +21,7 @@ const admin = require("firebase-admin");
 const LET = 114;
 const DEFAULTS = {
   lowOcc: 0.30, highOcc: 0.90, belowFc: 0.20, washRooms: 5,
-  users: ["hosbiz_alia", "hosbiz_raj", "hosbiz_ajay", "hosbiz_patrik"],
+  users: ["hosbiz_alia", "hosbiz_raj", "hosbiz_ajay"],
   off: []
 };
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

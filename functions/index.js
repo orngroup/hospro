@@ -122,7 +122,12 @@ exports.register = onRequest({ cors: true, region: "europe-west1" }, async (req,
 });
 
 // ── HosBIZ morning alerts (07:15 London) + test/preview endpoint ─────────────
-// Deploy only these two: firebase deploy --only functions:hosbizAlertsDaily,functions:hosbizAlertTest
+// ── HosBIZ name + PIN sign-in ────────────────────────────────────────────────
+// Deploy only the HosBIZ functions, by name, so nothing else on the project changes:
+// firebase deploy --only functions:hosbizAlertsDaily,functions:hosbizAlertTest,functions:hosbizLogin,functions:hosbizPinSet
 const hosbiz = require("./hosbiz-alerts");
 exports.hosbizAlertsDaily = hosbiz.hosbizAlertsDaily;
 exports.hosbizAlertTest = hosbiz.hosbizAlertTest;
+const hosbizAuth = require("./hosbiz-auth");
+exports.hosbizLogin = hosbizAuth.hosbizLogin;
+exports.hosbizPinSet = hosbizAuth.hosbizPinSet;
