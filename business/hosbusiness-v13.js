@@ -662,11 +662,9 @@
         // token via ?tok=. Token is short-lived and signed, not the raw key.
         if (snapMeta.asOfDate && window.AF_PDF_AVAILABLE && window.AF_PDF_AVAILABLE[snapMeta.asOfDate] && window.AF_PDF_TOKEN) {
           var pdfUrl = 'https://europe-west2-brandonhall-7bdef.cloudfunctions.net/glAFPdfGet?date=' + encodeURIComponent(snapMeta.asOfDate) + '&tok=' + encodeURIComponent(window.AF_PDF_TOKEN);
-          /* v39.48 — force window.open with noopener so Chrome actually opens a new tab
-             instead of silently killing the click on streamed PDF content. The
-             href stays as a fallback for middle-click / cmd-click behaviour. */
-          var _pdfClick = 'event.preventDefault(); event.stopPropagation(); var w = window.open(' + JSON.stringify(pdfUrl) + ', \'_blank\', \'noopener,noreferrer\'); if (w) { w.opener = null; } return false;';
-          base += ' · <a href="' + pdfUrl + '" target="_blank" rel="noopener noreferrer" onclick="' + _pdfClick + '" style="color:inherit;text-decoration:underline;font-weight:600;cursor:pointer">📄 Source PDF</a>';
+          /* v39.49 — plain anchor. Server (glAFPdfGet v8.5.45+) now sets
+             Content-Type: application/pdf so Chrome opens it in a new tab. */
+          base += ' · <a href="' + pdfUrl + '" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;font-weight:600">📄 Source PDF</a>';
         }
         return base + '</div>';
       }
