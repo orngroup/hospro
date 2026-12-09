@@ -26,13 +26,19 @@ It reads four encrypted files in the GitHub repo orngroup/hospro (branch main), 
 2. Make the ClubRight calls your recipe lists and build the JSON it describes. Write it with the Write tool to /tmp/cr/<name>.json (name = live, people, pay or risk). Build it in pieces if it is long, but the final file must be one JSON object.
 3. Seal it:  cd /tmp/cr && node seal.mjs keys.json <name>.json <name> out
    It prints one line per file: "<file> <chars> <gitBlobSha>". It refuses bad JSON: fix and re-run.
-4. Commit ALL the printed files in ONE commit with the GitHub tool push_files:
-   owner orngroup, repo hospro, branch main, message "Spa dashboard <name> refresh <updatedAt>",
-   files: one entry per printed file, path "clubright/<file>", content = the file's text exactly (read it with cat out/<file>; copy every character, keep the line breaks).
-   If push_files is not available, use create_or_update_file once per file (get each file's current sha with get_file_contents first), committing the "-2", "-3" parts before the main <name>.txt.
-5. Check each committed file against the local one, using the commit sha that the commit returned:
-   node seal.mjs --verify out/<file> https://raw.githubusercontent.com/orngroup/hospro/<commitSha>/clubright/<file>
-   It prints MATCH or MISMATCH. On MISMATCH commit that file again (with its new sha) and check again, once.
+4. Commit with git (this keeps the sealed text byte-exact):
+   - Call the tool add_repo (load it with ToolSearch: mcp__claude-code-remote__add_repo) with owner "orngroup", repo "hospro", access "push".
+   - Then in the shell:
+     cd /tmp/cr && rm -rf repo && git clone --depth 1 --filter=blob:none --sparse https://github.com/orngroup/hospro repo
+     cd repo && git sparse-checkout set clubright
+     rm -f clubright/<name>.txt clubright/<name>-*.txt && cp ../out/* clubright/
+     git add -A clubright && git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit -qm "Spa dashboard <name> refresh <updatedAt>"
+     git -c push.negotiate=true push origin HEAD:main
+   - If the push is rejected because main moved on: git pull --rebase --depth 1 origin main, then push again (up to 3 tries).
+   - Only if git cannot push at all: use the GitHub connector instead, create_or_update_file once per file (get each file's current sha with get_file_contents first), committing the "-2", "-3" parts before the main <name>.txt, content = the file's text exactly.
+5. Check the pushed file against the local one, using the commit sha (git rev-parse HEAD):
+   node seal.mjs --verify out/<name>.txt https://raw.githubusercontent.com/orngroup/hospro/<commitSha>/clubright/<name>.txt
+   It prints MATCH or MISMATCH. On MISMATCH, push again once.
 6. Finish without a message if everything matched. If the connector, the seal or the commit failed, send one short line saying which.
 
 Never commit the plain JSON. Never put member data anywhere except inside the sealed files.
