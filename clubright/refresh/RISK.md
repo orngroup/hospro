@@ -1,19 +1,10 @@
-# Recipe: risk (ClubRight's Red, Amber and Sleeping lists) — once a day
+# risk.json: the Red, Amber and Sleeping lists (hourly)
 
-Follow COMMON.md. Build `/tmp/cr/risk.json`:
+Follow refresh/COMMON.md. Name: risk.
 
-```
-{"part":"risk","at":"<UTC ISO>",
- "counts":{"red":0,"amber":0,"sleeping":0},
- "red":["<memberId>", ...], "amber":[...], "sleeping":[...]}
-```
+For each segment red, amber and sleeping: call members_read action "retention" fields {segment, take: 100}, then again with skip = the nextSkip it returns, until you have count members (Red is about 6 calls, Sleeping about 5, Amber 1).
 
-Only member ids are kept here: the page looks up each member's name, plan, last visit and contact details in the
-people file. Write each page to its own file as you go and join them at the end.
+Shape (member ids only; the page takes names and plans from the member list):
+{"updatedAt": "...", "red": [id, ...], "amber": [id, ...], "sleeping": [id, ...]}
 
-## Calls
-For each segment `red`, `amber` and `sleeping`:
-`members_read` action `retention` fields {segment: <segment>, take: 100}, then again with `skip` = nextSkip until
-you have `count` members → `counts.<segment>` = count, `<segment>` = every member's id, in the order given.
-
-Then seal and commit as COMMON.md steps 4–6.
+Copy each member's id exactly. Check each list's length equals that segment's count before sealing.
