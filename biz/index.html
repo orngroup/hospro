@@ -15,7 +15,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=11">
+<script>
+/* Light or dark before the first paint, so the app never flashes the wrong colour. */
+(function () { try { var t = localStorage.getItem('host_theme') || 'light';
+  if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
+</script>
 </head>
 <body>
 
@@ -94,6 +100,8 @@
       <button type="button" id="s-alert-test" style="display:none">Send a test alert</button>
       <button type="button" id="s-alert-preview" style="display:none">Preview today’s alerts</button>
     </div>
+    <div class="s-h">Appearance</div>
+    <div class="theme-row" id="s-theme"><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button><button type="button" data-t="auto">Match phone</button></div>
     <button type="button" id="s-refresh">Refresh data</button>
     <button type="button" id="s-close">Close</button>
     <button type="button" id="s-out" class="signout">Sign out</button>
@@ -110,7 +118,7 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 }
 </script>
-<script src="app.js?v=9"></script>
-<script src="ops.js?v=9"></script>
+<script src="app.js?v=11"></script>
+<script src="ops.js?v=11"></script>
 </body>
 </html>

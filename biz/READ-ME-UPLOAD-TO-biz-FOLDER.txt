@@ -1,0 +1,20 @@
+HOST v11 — UPLOAD INTO THE biz FOLDER ONLY
+==========================================
+
+Upload every file in this pack into the  biz/  folder of the hospro repository
+(the folder that serves https://brandon.hospro.co.uk/biz/).
+
+  - Do NOT upload these files to the top of the repository.
+    The top level holds the main HosPRO menu (index.html); putting this
+    pack's index.html there would replace the main menu again.
+  - Replace the files that are already in biz/ when GitHub asks.
+  - host-dark.css is new; everything else replaces an existing file.
+
+Files in this pack
+  index.html, app.js, ops.js, styles.css, sw.js            (the app)
+  host-light.css, host-dark.css                             (Host's look inside the app)
+  manifest.webmanifest, icons, host-icon.svg, favicon-32.png
+
+After uploading, open https://brandon.hospro.co.uk/biz/ and pull down to refresh
+(or close and reopen the app on the phone). The account sheet should show
+"Appearance: Light / Dark / Match phone".
