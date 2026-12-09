@@ -34,14 +34,19 @@ Shape (arrays are rows, in the column order shown):
  "subscription": {plan, price, every, nextTotal, nextDate, lastStatus}
 }
 
+## Working method (keeps the run small)
+- These answers are long. Do not hold them all: after each call, write that section straight away with a short python snippet that loads /tmp/cr/live.json (or {} at first), sets the one key, and saves it. Keep only the fields listed here.
+- hourwk and cells: only the hours 05:00 to 21:00. cells: only cells above 0.
+- When every section is written, set updatedAt and seal.
+
 ## Calls
 1. kpis: dashboard_read action "tiles". From tiles: activeMembers, activeMemberships, overdueValue, tillToday = tillTakingsToday, birthdaysToday = names of birthdaysToday joined with ", ". From kpis (each has values [{label, value}]): newToday / newYesterday = newMembers "Today" / "Yesterday"; cancelledToday = cancelledMembers "Today"; recurringCurrent / recurringPrevious = recurringIncome "Current Month" / "Previous Month".
 2. health: report_run report "member_health". allMembers, prospects, staff; status.overdue, frozen, expired, cancelled; quickFilters.redAlert, amberAlert, sleeping, cancelRequests; retentionRate.percent as retentionPercent.
 3. plans: memberships_read action "plans" fields {summary: true}: name, activeMembers, activeMemberships; leave out plans with 0 activeMembers; largest first.
-4. visits: dashboard_read action "visits" fields {range: 30, top: 100} (page with skip if fewer members came back than min(membersWhoVisited, 100)).
+4. visits: dashboard_read action "visits" fields {range: 30, top: 25} (one call only; do not page).
    summary: totalVisits, clubVisits, classVisits, doorVisits = visitsBySource.door, staffVisits = visitsBySource.staff, uniqueMembers, returningPercent, peakHour, peakHourVisits, busiestDay, firstCheckIn = clubFirstCheckIn, avgFirstIn = averageFirstCheckIn, avgLastIn = averageLastCheckIn, avgMinutes = averageVisitMinutes, endedOnTheirOwn = visitsEndedOnTheirOwn.
    days: daily, oldest first: [date, club, class, firstCheckIn, lastCheckIn]. hourwk: every hour key of visitsByHourWeekdays: [hour, weekdays value, visitsByHourWeekends value]. dow: daysRanked put in Monday..Sunday order: [day, perDay]. cells: visitsByDayOfWeekAndHour, one row per day and hour with visits above 0: [day (full name, e.g. "Monday"), hour ("17:00"), visits]. members: [memberId, name, visits, daysVisited, classVisits, doorVisits, averageMinutes, firstVisit, lastVisit].
-5. bands: dashboard_read action "visits" three times with fields {sinceDate: D(-29), untilDate: D(0), fromTime, toTime, top: 100} for ["Early morning","05:00","08:59"], ["Daytime","09:00","15:59"], ["Evening","16:00","22:59"]. Row: [band, "05:00–08:59", totalVisits, uniqueMembers, [[memberId, visits] for each member, paging with skip up to 100]].
+5. bands: dashboard_read action "visits" three times with fields {sinceDate: D(-29), untilDate: D(0), fromTime, toTime, top: 1} for ["Early morning","05:00","08:59"], ["Daytime","09:00","15:59"], ["Evening","16:00","22:59"]. Row: [band, "05:00–08:59", totalVisits, uniqueMembers, []] (leave the member list empty).
 6. trends: dashboard_read action "trends" fields {graphs: "memberTrend,tillSales,visitFrequency,netGain", days: 30}. joins from memberTrend [date, new, cancelled]; till from tillSales [date, total]; freq from visitFrequency [bucket, members]; month from netGain [label, joined, left].
 7. sessions: diary_read action "session_list" fields {dateFrom: D(-14), dateTo: D(13)}: [id, startDate, className, instructorName, roomName, attendeeCount (or bookingCount), capacity, spacesLeft, waitingListCount, url]. Page if it says there are more.
 8. classes: report_run report "class_attendance", sinceDate D(-89), untilDate D(0): byClass [className, sessionsRun, booked, attended, noShowsOnMarkedSessions, utilisationPct, capacity]. (If that report has no utilisationPct, also run "class_utilisation" for the same dates and take utilisationPct and capacity from its byClass.)
