@@ -2,7 +2,7 @@
    Network first for the app shell, so a new deploy reaches phones on the next open;
    the cached copy is only used when there is no signal. API calls are never cached.
    Also receives the 07:15 morning alerts (Firebase Cloud Messaging, same set-up as HosFIX). */
-const CACHE = 'host-v11';
+const CACHE = 'host-v11-1';
 const SHELL = [
   '/biz/',
   '/biz/index.html',
@@ -75,7 +75,8 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (url.hostname !== location.hostname || e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(e.request).then(res => {
+    // Pages and app files always ask the server first (no 10-minute browser cache), so an upload shows at once.
+    fetch(e.request, (e.request.mode === 'navigate' || /\.(js|css|html|webmanifest)$/.test(url.pathname) || url.pathname.endsWith('/')) ? { cache: 'no-cache' } : undefined).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
       return res;
     }).catch(() => caches.match(e.request).then(hit => hit || caches.match('/biz/')))
