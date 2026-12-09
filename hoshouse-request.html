@@ -1403,7 +1403,7 @@ function showSection(x){
   if(x==='notes'){ try{ notesInit(); }catch(e){} }
   if(x==='firelog'){ try{ flInit(); }catch(e){} }
   if(x==='procedures'){ try{ prcInit(); }catch(e){} }
-  if(x==='spa'){ try{ var sf=$('spa-frame'); if(sf && !sf.getAttribute('src')) sf.setAttribute('src','hosdesk-spa.html'); }catch(e){} }
+  if(x==='spa'){ try{ var sf=$('spa-frame'); if(sf) sf.setAttribute('src','hosdesk-spa.html?t='+Date.now()); }catch(e){} }
   SECTIONS.forEach(s=>{ const p=$('pane-'+s); if(p) p.classList.toggle('on', s===x); });
   const home=$('hd-home'); if(home) home.classList.add('hide');
   const t=$('hd-sec-title'); if(t) t.textContent=SEC_TITLES[x]||'';
