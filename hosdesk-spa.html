@@ -115,7 +115,6 @@ ol.steps{margin:0;padding-left:20px}ol.steps li{margin:6px 0}
       <p>Staff reference for reception · pool, gym, classes and memberships · <span id="upd"></span></p>
     </div>
     <div class="pill"><span class="dot" id="dot"></span><span id="status">…</span></div>
-    <nav class="links" id="links" aria-label="Quick links"></nav>
   </header>
 
   <section class="tiles" id="tiles"></section>
@@ -297,9 +296,6 @@ var now=new Date(), today=DAYS[now.getDay()], mins=now.getHours()*60+now.getMinu
 function classUrl(id){return CR+'/MemberArea/Activity/'+id;}
 $('upd').textContent='updated '+UPDATED; $('upd2').textContent='updated '+UPDATED;
 
-/* quick links */
-var QL=[['clubright','👤','ClubRight'],['diary','🗓️','Diary'],['notifications','🔔','Notifications'],['join','✍️','Join online'],['guestSpa','🌐','Guest spa page'],['dashboard','📊','Owner dashboard'],['email','✉️','Email spa team']];
-$('links').innerHTML=QL.map(function(q){var ext=q[0]!=='email';return '<a class="lk'+(q[0]==='diary'?' gold':'')+'" href="'+LINKS[q[0]]+'"'+(ext?' target="_blank" rel="noopener"':'')+'><span>'+q[1]+'</span>'+q[2]+'</a>';}).join('');
 document.querySelectorAll('[data-link]').forEach(function(a){a.href=LINKS[a.getAttribute('data-link')];});
 
 /* status */
