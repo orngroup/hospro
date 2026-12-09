@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1a2b47">
+<meta name="theme-color" content="#14232f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Host">
 <meta name="format-detection" content="telephone=no">
 <title>Host by HosPRO &middot; Brandon Hall</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=12">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=12">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=12">
 <script>
 /* Light or dark before the first paint, so the app never flashes the wrong colour. */
 (function () { try { var t = localStorage.getItem('host_theme') || 'light';
@@ -28,7 +28,7 @@
 <!-- ============ Sign-in ============ -->
 <section class="lg-screen" id="signin">
   <div class="lg-brand">
-    <img class="lg-mark hostmark" src="host-icon.svg" alt="">
+    <img class="lg-mark hostmark" src="host-icon.svg?v=12" alt="">
     <div>
       <b>Host <i>by HosPRO</i></b>
       <small>Brandon Hall Hotel &amp; Spa</small>
@@ -62,14 +62,13 @@
 <section class="app" id="app">
   <header class="top">
     <div class="top-row">
-      <img class="mark hostmark" src="host-icon.svg" alt="Host">
+      <img class="mark hostmark" src="host-icon.svg?v=12" alt="Host">
       <div class="title">
-        <b>Host <i>by HosPRO</i></b>
-        <small id="who">&nbsp;</small>
+        <b>Host</b>
+        <div class="feed-strip" id="feed">Checking feed&hellip;</div>
       </div>
       <div class="avatar" id="avatar" role="button" aria-label="Account">&nbsp;</div>
     </div>
-    <div class="feed-strip" id="feed">Checking feed&hellip;</div>
   </header>
 
   <nav class="chips" id="chips" aria-label="Range">
@@ -128,7 +127,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script src="app.js?v=11"></script>
-<script src="ops.js?v=11"></script>
+<script src="app.js?v=12"></script>
+<script src="ops.js?v=12"></script>
 </body>
 </html>

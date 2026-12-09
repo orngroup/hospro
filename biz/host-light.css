@@ -46,3 +46,6 @@ html, body { background: var(--bg) !important; color: var(--ink); font-family: '
 .hword { color: #14233b !important; }
 .compose-wrap { background: var(--bg) !important; }
 #q { color: var(--ink) !important; }
+
+/* The app header already says Host, so Host’s own logo button is hidden inside the app */
+#top .logobtn { display: none !important; }

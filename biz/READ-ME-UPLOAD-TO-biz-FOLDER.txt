@@ -1,5 +1,16 @@
-HOST v11.1 — UPLOAD INTO THE biz FOLDER ONLY
-Two files: index.html and sw.js. Upload them into the biz/ folder of the hospro repository
-and replace the existing ones. Do NOT upload to the top of the repository — the top-level
-index.html is the main HosPRO menu.
-This makes every future update reach phones by itself, without closing the app.
+HOST v12 — UPLOAD INTO THE biz FOLDER ONLY
+==========================================
+Upload every file in this pack into the  biz/  folder of the hospro repository
+(the folder behind https://brandon.hospro.co.uk/biz/) and replace the existing files.
+
+  - Do NOT upload to the top of the repository: the top-level index.html is the
+    main HosPRO menu.
+  - New files: host-logo.svg. Everything else replaces a file already in biz/.
+
+What changes: the new Host icon (navy and teal H with "Host"), a one-line header,
+tidier text sizes, and the app now updates itself when you open it.
+
+The phone keeps its old Home Screen icon until you remove it and add it again:
+hold the icon, tap Remove App > Delete from Home Screen, open
+https://brandon.hospro.co.uk/biz/ in Safari, tap Share > Add to Home Screen.
+Then sign in and turn the morning alerts on again (tap AK).

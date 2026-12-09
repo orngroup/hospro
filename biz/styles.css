@@ -644,3 +644,42 @@ html[data-theme="dark"] .pill.red, html[data-theme="dark"] .flag { background: #
 html[data-theme="dark"] .pill.blue, html[data-theme="dark"] .rs.work { background: #1c2f4a; color: #a9c9f0; }
 html[data-theme="dark"] .pill.green { background: #173528; color: #9ad9bb; }
 html[data-theme="dark"] .note { color: var(--ink-2); }
+
+/* ============ v12 · one compact header, one type scale ============
+   Scale: page title 24 · section title 20 · group heading 16 · body 15 · labels 13 · notes 12.5.
+   Header is one row: the Host mark, "Host" with the live feed under it, and your initials. */
+.top { padding: calc(env(safe-area-inset-top) + 9px) 16px 10px; }
+.top-row { gap: 11px; }
+.top .mark { width: 34px; height: 34px; border-radius: 9px; }
+.top .title b { font-size: 17px; font-weight: 600; letter-spacing: .1px; display: block; line-height: 1.2; }
+.top .feed-strip { margin: 2px 0 0; font-size: 12px; max-width: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.top .feed-strip::before { display: inline-block; margin-right: 6px; vertical-align: 1px; }
+.top .avatar { width: 36px; height: 36px; font-size: 13px; }
+.lg-mark.hostmark { border-radius: 12px; }
+
+.bhead { margin-bottom: 2px; }
+.bhead h1 { font-size: 24px; letter-spacing: -0.3px; }
+.bdate { font-size: 14px; }
+.secbar h1 { font-size: 20px; }
+.bsec { font-size: 16px; margin-top: 16px; }
+.lead-card b, .lc-h b { font-size: 16px; }
+.lead-card span { font-size: 14px; }
+.tile .l { font-size: 13px; }
+.tile .d, .ds { font-size: 12.5px; }
+.foot-note { font-size: 12.5px; }
+.dt { font-size: 15px; }
+.drill h2 { font-size: 20px; font-weight: 600; }
+.drill h3 { font-size: 16px; font-weight: 600; margin-top: 14px; }
+
+.tgrid { gap: 10px; }
+.tl { min-height: 120px; padding: 14px 14px 13px; }
+.tl .tl-ic { width: 44px; height: 44px; border-radius: 12px; }
+.tl .tl-ic svg { width: 26px; height: 26px; }
+.tl b { font-size: 16px; margin-top: 10px; }
+.tl .tl-d { font-size: 12.5px; }
+.hero .rev { font-size: 32px; }
+/* Dark mode keeps the month cards in their deep colours so white figures stay readable */
+html[data-theme="dark"] .mbox.red { background: #8e2a30; }
+html[data-theme="dark"] .mbox.amber { background: #c98a1e; color: #2a1c05; }
+html[data-theme="dark"] .mbox.green { background: #245a47; }
+html[data-theme="dark"] .mbox.navy { background: #22406b; }

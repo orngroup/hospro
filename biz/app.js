@@ -1411,7 +1411,7 @@
   function applyTheme(t) {
     if (t) { try { localStorage.setItem(THEME_KEY, t); } catch (e) {} }
     var now = themeNow(); document.documentElement.setAttribute('data-theme', now);
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', now === 'dark' ? '#0a101c' : '#1a2b47');
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', now === 'dark' ? '#0a101c' : '#14232f');
     Array.prototype.forEach.call(document.querySelectorAll('#s-theme button'), function (b) { b.classList.toggle('on', b.getAttribute('data-t') === themeChoice()); });
     var fr = $('af-host'); if (fr && fr.getAttribute('src')) themeHost(fr.contentWindow);
   }
@@ -1425,7 +1425,7 @@
       if (!d.getElementById('host-font')) { var f = d.createElement('link'); f.id = 'host-font'; f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap'; d.head.appendChild(f); }
       if (d.getElementById(want)) { finish(); return; }
       ['host-light', 'host-dark'].forEach(function (id) { var o = d.getElementById(id); if (o) o.parentNode.removeChild(o); });
-      var l = d.createElement('link'); l.id = want; l.rel = 'stylesheet'; l.href = '/biz/' + want + '.css?v=11';
+      var l = d.createElement('link'); l.id = want; l.rel = 'stylesheet'; l.href = '/biz/' + want + '.css?v=12';
       l.onload = finish; l.onerror = finish; d.head.appendChild(l);
       setTimeout(finish, 2500);
     } catch (e) { finish(); }
@@ -1759,7 +1759,7 @@
 
   function showApp() {
     var u = me(); if (!u) { showSignIn(); return; }
-    $('who').textContent = u.name + ' · ' + u.role;
+    if ($('who')) $('who').textContent = u.name + ' · ' + u.role;
     $('avatar').textContent = u.init;
     $('s-name').textContent = u.name; $('s-role').textContent = u.role;
     $('nav').innerHTML = Object.keys(MODULES).filter(function (k) { return canSee(k) && MODULES[k].nav; }).map(function (k) {
