@@ -5,162 +5,374 @@
 <title>Spa &amp; Leisure · HosDesk</title>
 <meta name="robots" content="noindex">
 <!--
-  HosDesk · Spa & Leisure tab (staff reference). Brandon Hall Hotel & Spa.
-  Updated 9 Dec 2026 from ClubRight. Self-contained: no other files needed.
-  To change a time, price or class, edit the DATA block in the script at the bottom of this file.
+  HosDesk · Spa Information (staff reference) · Brandon Hall Hotel & Spa.
+  Opened from the "Spa Information" menu item in hoshouse-request.html, or on its own.
+  Self-contained: no other files needed.
+  TO UPDATE: edit the DATA block in the <script> at the bottom (times, classes, plans, links).
 -->
 <style>
-:root{--navy:#16273f;--navy2:#2c3e50;--gold:#c6902f;--ink:#1d2733;--soft:#5d6b7a;--line:#e6eaef;--bg:#eef1f5;--card:#fff;--teal:#2f8f80;--red:#c0392b;--amber:#d79a2b}
+:root{--navy:#16273f;--navy2:#22344d;--gold:#c6902f;--gold-soft:#f8efdf;--ink:#1d2733;--soft:#5d6b7a;--faint:#8a96a3;--line:#e3e8ee;--bg:#eef1f5;--card:#fff;
+ --teal:#2f8f80;--teal-soft:#e3f3f0;--red:#c0392b;--red-soft:#fbe9e7;--amber:#c98a12;--amber-soft:#fdf3dc;--blue:#3f7cc0;--blue-soft:#e8f0fa}
 *{box-sizing:border-box}html,body{margin:0}
-body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.45}
-a{color:var(--navy2)}
-.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
-.h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;margin:0 0 16px}
-.h h1{font-family:"Cormorant Garamond",Georgia,serif;font-size:32px;margin:0;color:var(--navy)}
-.h p{margin:2px 0 0;color:var(--soft);font-size:13px}
-.status{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px}
-.dot{width:10px;height:10px;border-radius:50%;background:var(--soft)} .dot.open{background:var(--teal)} .dot.closed{background:var(--red)} .dot.soon{background:var(--amber)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;border-top:3px solid var(--gold)}
-.card h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px;color:var(--navy2)}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:7px 6px;border-top:1px solid var(--line);vertical-align:top}
-th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--soft);border-top:0}
-td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-tr.today td{background:#fbf5e8;font-weight:600}
-.muted{color:var(--soft);font-size:13px}
-.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:#e8eef5;color:var(--navy2)}
-.tag.off{background:#f3e3e1;color:var(--red)}
-ul{margin:0;padding-left:18px} li{margin:4px 0}
-.btns{display:flex;flex-wrap:wrap;gap:8px}
-.btn{display:inline-block;background:var(--navy2);color:#fff;text-decoration:none;font-weight:600;font-size:13px;padding:9px 14px;border-radius:8px}
-.btn.line{background:transparent;color:var(--navy2);box-shadow:inset 0 0 0 1.5px var(--navy2)}
-.say{background:#f5f7fa;border-left:3px solid var(--gold);padding:8px 12px;border-radius:4px;font-size:14px;margin:8px 0 0}
+body{font-family:Lato,Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 18px 48px}
+
+/* header */
+.top{background:linear-gradient(135deg,#16273f,#22344d 60%,#2c4462);color:#fff;border-radius:14px;padding:20px 22px;display:grid;grid-template-columns:1fr auto;gap:14px 20px;align-items:center;position:relative;overflow:hidden}
+.top:after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(198,144,47,.28),transparent 70%)}
+.top h1{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:30px;letter-spacing:.3px}
+.top p{margin:2px 0 0;color:#b9c5d3;font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:9px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:9px 16px;font-weight:700;font-size:14px;white-space:nowrap;position:relative;z-index:1}
+.dot{width:10px;height:10px;border-radius:50%;background:#aab}.dot.open{background:#3fd0b4;box-shadow:0 0 0 4px rgba(63,208,180,.2)}.dot.closed{background:#ff7a6b}.dot.soon{background:#f4b740}
+.links{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:1}
+.lk{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:#fff;border-radius:9px;padding:8px 12px;font-size:13px;font-weight:700}
+.lk:hover{background:rgba(255,255,255,.16);text-decoration:none}
+.lk.gold{background:var(--gold);border-color:var(--gold);color:#1b2433}
+
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;border-top:3px solid var(--gold)}
+.tile .l{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.tile .v{font-size:22px;font-weight:800;color:var(--navy);margin:4px 0 2px;line-height:1.15}
+.tile .s{font-size:13px;color:var(--soft)}
+.tile.teal{border-top-color:var(--teal)}.tile.blue{border-top-color:var(--blue)}.tile.amber{border-top-color:var(--amber)}
+
+/* tabs */
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px;margin:0 0 14px;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:5}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:1;border:0;background:transparent;border-radius:8px;padding:10px 12px;font-weight:800;font-size:13px;color:var(--soft);white-space:nowrap}
+.tab[aria-selected="true"]{background:var(--navy);color:#fff}
+.panel[hidden]{display:none}
+
+/* cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}
+.card h2{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--navy2);margin:0 0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card h2 small{font-weight:700;letter-spacing:0;text-transform:none;color:var(--faint);font-size:12px}
 .wide{grid-column:1/-1}
-.card{min-width:0;overflow-x:auto}
-@media (max-width:520px){.grid{grid-template-columns:1fr}.h h1{font-size:26px}#tt th:nth-child(4),#tt td:nth-child(4),#tt th:nth-child(7),#tt td:nth-child(7){display:none}#tt td,#tt th{padding:7px 4px}}
-@media print{body{background:#fff}.btns{display:none}.card{break-inside:avoid}}
+.muted{color:var(--soft);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:middle}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);border-top:0;font-weight:800}
+td.r,th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.now td{background:var(--gold-soft);font-weight:700}
+.badge{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--blue-soft);color:var(--blue);white-space:nowrap}
+.badge.done{background:#eef0f3;color:var(--faint)}.badge.live{background:var(--teal-soft);color:var(--teal)}.badge.off{background:var(--red-soft);color:var(--red)}
+.btn{display:inline-flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;border:0;background:var(--navy);color:#fff;border-radius:8px;padding:8px 12px;font-size:13px;font-weight:800;white-space:nowrap}
+.btn:hover{text-decoration:none;filter:brightness(1.12)}
+.btn.line{background:transparent;color:var(--navy);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.line:hover{box-shadow:inset 0 0 0 1.5px var(--navy)}
+.btn.sm{padding:5px 9px;font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.say{background:var(--gold-soft);border-left:3px solid var(--gold);padding:10px 12px;border-radius:6px;font-size:14px;margin:10px 0 0}
+.say b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#8a6420;margin-bottom:2px}
+ul.clean{list-style:none;margin:0;padding:0}ul.clean li{padding:8px 0;border-top:1px solid var(--line);display:flex;gap:10px}ul.clean li:first-child{border-top:0}
+ul.clean .i{flex:0 0 22px;text-align:center}
+ol.steps{margin:0;padding-left:20px}ol.steps li{margin:6px 0}
+
+/* today list */
+.cls{display:grid;grid-template-columns:70px 1fr;gap:4px 12px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.cls .act{grid-column:2}
+.cls:first-child{border-top:0}
+.cls .t{font-weight:800;font-size:17px;color:var(--navy);font-variant-numeric:tabular-nums}
+.cls .n{font-weight:800}.cls .m{font-size:13px;color:var(--soft)}
+.empty{padding:18px;text-align:center;color:var(--soft);background:#f7f9fb;border-radius:10px}
+
+/* week */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}
+.day h3{margin:0 0 8px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);display:flex;justify-content:space-between}
+.day.today{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-soft)}.day.today h3{color:#8a6420}
+.chip{display:block;border-radius:9px;padding:8px 9px;margin:0 0 8px;background:#f5f7fa;border-left:4px solid var(--blue);color:var(--ink)}
+.chip:hover{text-decoration:none;background:#edf2f8}
+.chip .t{font-size:12px;font-weight:800;color:var(--soft)}.chip .n{font-weight:800;font-size:14px}.chip .m{font-size:12px;color:var(--soft)}
+.chip.pool{border-left-color:var(--teal)}
+.none{font-size:12px;color:var(--faint);padding:6px 2px}
+
+/* plans */
+.plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+.plan{border:1px solid var(--line);border-radius:12px;padding:14px;background:linear-gradient(180deg,#fff,#fafbfc)}
+.plan .n{font-weight:800}.plan .p{font-size:26px;font-weight:800;color:var(--navy);line-height:1.1;margin:6px 0 0}.plan .p span{font-size:13px;color:var(--soft);font-weight:700}
+.plan .w{font-size:13px;color:var(--soft)}
+
+.copy-ok{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:999px;font-weight:700;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+.copy-ok.on{opacity:1}
+.foot{margin-top:18px;text-align:center;font-size:12px;color:var(--faint)}
+
+@media (max-width:980px){.tiles{grid-template-columns:repeat(2,1fr)}.week{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.wrap{padding:12px 12px 40px}.top{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}.tile .v{font-size:18px}.week{grid-template-columns:1fr}.cls{grid-template-columns:64px 1fr}}
+@media print{body{background:#fff}.links,.tabs,.btn,.act{display:none!important}.panel[hidden]{display:block!important}.top{background:#16273f;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="h">
-    <div><h1>Spa &amp; Leisure</h1><p>Staff reference · updated 9 December 2026 from ClubRight</p></div>
-    <div class="status"><span class="dot" id="dot"></span><span id="status">…</span></div>
+
+  <header class="top">
+    <div>
+      <h1>Spa &amp; Leisure</h1>
+      <p>Staff reference for reception · pool, gym, classes and memberships · <span id="upd"></span></p>
+    </div>
+    <div class="pill"><span class="dot" id="dot"></span><span id="status">…</span></div>
+    <nav class="links" id="links" aria-label="Quick links"></nav>
+  </header>
+
+  <section class="tiles" id="tiles"></section>
+
+  <div class="tabs" role="tablist" aria-label="Spa sections">
+    <button class="tab" role="tab" data-t="today">Today</button>
+    <button class="tab" role="tab" data-t="week">Timetable</button>
+    <button class="tab" role="tab" data-t="plans">Memberships</button>
+    <button class="tab" role="tab" data-t="guests">Hotel guests</button>
+    <button class="tab" role="tab" data-t="help">How to</button>
   </div>
 
-  <div class="grid">
-    <section class="card">
-      <h2>Opening times</h2>
-      <table id="hours"><tr><th>Day</th><th>Open</th><th>Close</th><th>Last entry</th></tr></table>
-      <p class="muted">These are the check-in times set in ClubRight (Settings › Club Access). Bank holiday and festive closures are added there as dated rows.</p>
-    </section>
-
-    <section class="card">
-      <h2>Today's classes</h2>
-      <div id="today"></div>
-      <h2 style="margin-top:16px">Busy and quiet</h2>
-      <ul>
-        <li><b>Busiest:</b> weekdays 5pm – 7pm, then 6am and 9am.</li>
-        <li><b>Quietest:</b> 10am – 3pm and weekends.</li>
-      </ul>
-      <p class="say">Guest asks when it's quiet? “Mid-morning to early afternoon is the most peaceful time for a swim.”</p>
-    </section>
-
-    <section class="card wide">
-      <h2>Weekly class timetable</h2>
-      <table id="tt"><tr><th>Day</th><th>Time</th><th>Class</th><th class="r">Length</th><th>Room</th><th>Instructor</th><th class="r">Places</th></tr></table>
-      <p class="muted">Members book in the ClubRight app up to 14 days ahead (new days open at 6.00am) and can cancel up to 1 hour before. Hotel guests: book them on in ClubRight or ask the spa team. The live diary is in ClubRight › Diary.</p>
-    </section>
-
-    <section class="card">
-      <h2>Guest use of the leisure club</h2>
-      <ul>
-        <li>Complimentary for hotel guests during opening times.</li>
-        <li>Guests bring towels from their room.</li>
-        <li>Under-16s must be supervised by an adult in the pool. No children in the pool after 7.00pm.</li>
-        <li>Facilities: indoor pool, sauna, steam room, gym, studio.</li>
-        <li>Spa treatments: <span class="tag off">Not available</span> – no therapist at present.</li>
-      </ul>
-    </section>
-
-    <section class="card">
-      <h2>Membership plans on sale</h2>
-      <table id="plans"><tr><th>Plan</th><th class="r">Price</th><th>Who</th></tr></table>
-      <p class="muted">Monthly plans: direct debit on the 1st, with a part-month payment when they join. Annual plans: paid by card up front.</p>
-      <div class="btns" style="margin-top:10px">
-        <a class="btn" href="https://brandonhallhotelandspa.clubright.co.uk/MemberArea/SelectMembership" target="_blank" rel="noopener">Join online link</a>
+  <!-- TODAY -->
+  <section class="panel" id="p-today">
+    <div class="grid">
+      <div class="card">
+        <h2>Today's classes <small id="today-name"></small></h2>
+        <div id="today-list"></div>
       </div>
-      <p class="say">Interested guest? Send them the Join online link, or take their name and email for the spa team.</p>
-    </section>
-
-    <section class="card">
-      <h2>Existing members' plans (not on sale)</h2>
-      <table id="legacy"><tr><th>Plan</th><th class="r">Price</th><th>Notes</th></tr></table>
-      <p class="muted">Brought across from the old system; list prices shown – many members pay their own price, so check their membership in ClubRight. Discounted Monthly (£50 a month) is only shown on the join page with promo code <b>BLUE15</b>.</p>
-    </section>
-
-    <section class="card">
-      <h2>Checking people in</h2>
-      <ul>
-        <li>Members scan the rotating QR code in their ClubRight app at the Welcome Screen.</li>
-        <li>No phone? Find them in ClubRight and press <b>Check in</b> on their profile, or they type their number on the keypad.</li>
-        <li>A visit ends on its own after 2 hours.</li>
-        <li>“Entry refused – Club Access Limit”: the member has reached the visit limit on their membership. Check their record in ClubRight.</li>
-      </ul>
-    </section>
-
-    <section class="card">
-      <h2>Contacts and links</h2>
-      <table>
-        <tr><td>Spa manager</td><td>John-Henry Love</td></tr>
-        <tr><td>Spa email</td><td><a href="mailto:spa@brandonhallhotelandspa.com">spa@brandonhallhotelandspa.com</a></td></tr>
-        <tr><td>Phone</td><td><a href="tel:+442477102555">024 7710 2555</a></td></tr>
-        <tr><td>Instructors</td><td>Jack McDermott, Tony Johnson, Zoe Tsim, Jackie Clarke, Romanie Boon</td></tr>
-      </table>
-      <div class="btns" style="margin-top:12px">
-        <a class="btn" href="https://brandonhallhotelandspa.clubright.co.uk" target="_blank" rel="noopener">ClubRight</a>
-        <a class="btn line" href="https://www.brandonhallhotelandspa.com/information/#spa" target="_blank" rel="noopener">Guest spa page</a>
-        <a class="btn line" href="https://brandon.hospro.co.uk/clubright/" target="_blank" rel="noopener">Owner dashboard</a>
+      <div class="card">
+        <h2>Opening times</h2>
+        <table id="hours"><tr><th>Day</th><th>Open</th><th>Close</th><th class="r">Last entry</th></tr></table>
+        <p class="muted" style="margin:10px 0 0">Bank holiday and festive changes are set in ClubRight › Settings › Club Access. <a href="" data-link="access" target="_blank" rel="noopener">Open Club Access</a></p>
       </div>
-    </section>
-  </div>
+      <div class="card">
+        <h2>Busy and quiet</h2>
+        <ul class="clean">
+          <li><span class="i">🔴</span><span><b>Busiest:</b> weekdays 5pm – 7pm, then around 6am and 9am</span></li>
+          <li><span class="i">🟢</span><span><b>Quietest:</b> 10am – 3pm, and weekends</span></li>
+        </ul>
+        <div class="say"><b>If a guest asks</b>“Mid-morning to early afternoon is the most peaceful time for a swim.”</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WEEK -->
+  <section class="panel" id="p-week" hidden>
+    <div class="week" id="week"></div>
+    <div class="card" style="margin-top:14px">
+      <h2>Booking rules</h2>
+      <ul class="clean">
+        <li><span class="i">📅</span><span>Members book in the ClubRight app up to <b>14 days ahead</b>. A new day opens at <b>6.00am</b>.</span></li>
+        <li><span class="i">⏱️</span><span>Members can cancel up to <b>1 hour before</b>. After that only staff can remove a booking.</span></li>
+        <li><span class="i">👆</span><span>Click any class to open its booking page, which you can send to a member or guest.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- PLANS -->
+  <section class="panel" id="p-plans" hidden>
+    <div class="card">
+      <h2>Memberships on sale <span class="row"><a class="btn sm" href="" data-link="join" target="_blank" rel="noopener">Open join page</a><button class="btn sm line" data-copy="join">Copy join link</button></span></h2>
+      <div class="plans" id="plans"></div>
+      <p class="muted" style="margin:12px 0 0">Monthly plans: direct debit on the 1st of the month, with a part-month payment when they join. Annual plans: paid by card up front.</p>
+      <div class="say"><b>Guest interested in joining?</b>Copy the join link and email it to them, or take their name and email for the spa team.</div>
+    </div>
+    <div class="grid" style="margin-top:14px">
+      <div class="card">
+        <h2>Existing members' plans <small>not on sale</small></h2>
+        <table id="legacy"><tr><th>Plan</th><th>Who</th><th class="r">List price</th></tr></table>
+        <p class="muted" style="margin:10px 0 0">Brought across from the old system. Many members pay their own price, so check the member's record in ClubRight.</p>
+      </div>
+      <div class="card">
+        <h2>Promotions</h2>
+        <ul class="clean">
+          <li><span class="i">🏷️</span><span><b>Discounted Monthly</b>: £50 a month. It only appears on the join page with promo code <b>BLUE15</b>.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- GUESTS -->
+  <section class="panel" id="p-guests" hidden>
+    <div class="grid">
+      <div class="card">
+        <h2>Hotel guests</h2>
+        <ul class="clean">
+          <li><span class="i">✅</span><span>The leisure club is <b>complimentary</b> for hotel guests during opening times.</span></li>
+          <li><span class="i">🏊</span><span>Facilities: indoor pool, sauna, steam room, gym and studio.</span></li>
+          <li><span class="i">🧺</span><span>Guests bring <b>towels from their room</b>.</span></li>
+          <li><span class="i">👨‍👧</span><span>Under-16s must be supervised by an adult in the pool. <b>No children in the pool after 7.00pm.</b></span></li>
+          <li><span class="i">💆</span><span>Spa treatments: <span class="badge off">Not available</span> – no therapist at present.</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Guest information page</h2>
+        <p style="margin:0 0 10px">The same spa details guests see when they scan the QR code in their room: opening times, classes and membership prices.</p>
+        <div class="row"><a class="btn" href="" data-link="guestSpa" target="_blank" rel="noopener">Open guest spa page</a><button class="btn line" data-copy="guestSpa">Copy link</button></div>
+        <div class="say"><b>Want a class?</b>“Places are limited – I'll check the class for you.” Then book them on in the ClubRight diary (see How to).</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HELP -->
+  <section class="panel" id="p-help" hidden>
+    <div class="grid">
+      <div class="card">
+        <h2>Checking people in</h2>
+        <ol class="steps">
+          <li>Members scan the <b>rotating QR code</b> in their ClubRight app at the Welcome Screen.</li>
+          <li>No phone? Search the member in ClubRight and press <b>Check in</b> on their profile, or they type their number on the keypad.</li>
+          <li>Visits end on their own after <b>2 hours</b>.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h2>Booking someone on a class</h2>
+        <ol class="steps">
+          <li>Open the <a href="" data-link="diary" target="_blank" rel="noopener">ClubRight diary</a> and click the session.</li>
+          <li>Add the member to the booking list (check places left first).</li>
+          <li>Members can also book themselves from the class link on the Timetable tab.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h2>Problems at the door</h2>
+        <ul class="clean">
+          <li><span class="i">⛔</span><span><b>“Entry refused – Club Access Limit”</b>: the member has reached the visit limit on their membership. Check their record in ClubRight.</span></li>
+          <li><span class="i">🆕</span><span><b>“Please chat to a member of staff about setting up a new membership”</b>: they have no active membership. Check their record, or pass to the spa team.</span></li>
+          <li><span class="i">🖥️</span><span>Welcome Screen not responding? Check its status on the <a href="" data-link="terminals" target="_blank" rel="noopener">Welcome Screen page</a>.</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Contacts</h2>
+        <table>
+          <tr><td>Spa manager</td><td>John-Henry Love</td></tr>
+          <tr><td>Spa email</td><td><a href="mailto:spa@brandonhallhotelandspa.com">spa@brandonhallhotelandspa.com</a></td></tr>
+          <tr><td>Phone</td><td><a href="tel:+442477102555">024 7710 2555</a></td></tr>
+          <tr><td>Instructors</td><td id="instructors"></td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <p class="foot">Details from ClubRight · <span id="upd2"></span> · To change anything, edit the DATA block in hosdesk-spa.html</p>
 </div>
+<div class="copy-ok" id="copied">Link copied</div>
 
 <script>
-/* ===== DATA: edit here when anything changes ===== */
+/* ===================== DATA: edit here when anything changes ===================== */
+var UPDATED='9 December 2026';
+var CR='https://brandonhallhotelandspa.clubright.co.uk';
+var LINKS={
+  clubright: CR,
+  diary:     CR+'/Diary',
+  access:    CR+'/Club/AccessSettings',
+  terminals: CR+'/Club/Terminals',
+  notifications: CR+'/Communication?tab=notifications',
+  join:      CR+'/MemberArea/SelectMembership',
+  guestSpa:  'https://www.brandonhallhotelandspa.com/information/#spa',
+  dashboard: 'https://brandon.hospro.co.uk/clubright/',
+  email:     'mailto:spa@brandonhallhotelandspa.com'
+};
 var HOURS=[ // [day, open, close, last entry]
  ['Monday','06:00','21:30','20:30'],['Tuesday','06:00','21:30','20:30'],['Wednesday','06:00','21:30','20:30'],
  ['Thursday','06:00','21:30','20:30'],['Friday','06:00','21:30','20:30'],['Saturday','07:00','20:00','19:00'],['Sunday','07:00','20:00','19:00']];
-var CLASSES=[ // [day, time, class, minutes, room, instructor, places]
- ['Monday','17:45','Spin',45,'Studio','Tony Johnson',10],['Monday','18:45','Dance Fit',45,'Studio','Romanie Boon',15],
- ['Tuesday','18:30','Yoga',60,'Studio','Zoe Tsim',18],
- ['Wednesday','17:45','Pump & Tone',45,'Studio','Jack McDermott',15],['Wednesday','18:45','Core',45,'Studio','Jack McDermott',15],
- ['Thursday','06:15','Circuits',45,'Studio','Jack McDermott',15],['Thursday','10:30','Aqua',45,'Pool','Tony Johnson',18],
- ['Friday','10:00','Yoga',60,'Studio','Zoe Tsim',18],['Friday','17:30','Pilates',45,'Studio','Jackie Clarke',18]];
-var PLANS=[['Adult Monthly','£59 / month','1 adult, 16+'],['Joint Monthly','£105 / month','2 adults'],['Family Monthly','£130 / month','Up to 5 people'],
- ['Adult Annual','£500 / year','1 adult, 16+'],['Joint Adult Annual','£1,050 / year','2 adults'],['Family Annual','£1,300 / year','Up to 5 people']];
-var LEGACY=[['Legacy Annual','£500 / year','1 person'],['Legacy Monthly','£50 / month','1 person'],
- ['Legacy Joint Monthly','£100 / month','2 people'],['Legacy Family Monthly','£150 / month','Up to 5 people']];
-/* ===== end of DATA ===== */
+var CLASSES=[ // [day, start, class, minutes, room, instructor, places, class page id]
+ ['Monday','17:45','Spin',45,'Studio','Tony Johnson',10,'6b110dd2fd03773e677678b4'],
+ ['Monday','18:45','Dance Fit',45,'Studio','Romanie Boon',15,'6b111515fd03773e67859c2d'],
+ ['Tuesday','18:30','Yoga',60,'Studio','Zoe Tsim',18,'6b11181d8623b9dc2272337f'],
+ ['Wednesday','17:45','Pump & Tone',45,'Studio','Jack McDermott',15,'6b1116a4432e038af6c9a2d2'],
+ ['Wednesday','18:45','Core',45,'Studio','Jack McDermott',15,'6b111787432e038af6e84f1b'],
+ ['Thursday','06:15','Circuits',45,'Studio','Jack McDermott',15,'6b1117b1432e038af6ec910f'],
+ ['Thursday','10:30','Aqua',45,'Pool','Tony Johnson',18,'6b1117c8432e038af6ef0d1c'],
+ ['Friday','10:00','Yoga',60,'Studio','Zoe Tsim',18,'6b11181d8623b9dc2272337f'],
+ ['Friday','17:30','Pilates',45,'Studio','Jackie Clarke',18,'6b111846432e038af6fc6dfa']];
+var PLANS=[ // [plan, price, per, who]
+ ['Adult Monthly','£59','month','1 adult, 16+'],['Joint Monthly','£105','month','2 adults'],['Family Monthly','£130','month','Up to 5 people'],
+ ['Adult Annual','£500','year','1 adult, 16+'],['Joint Adult Annual','£1,050','year','2 adults'],['Family Annual','£1,300','year','Up to 5 people']];
+var LEGACY=[['Legacy Annual','1 person','£500 / year'],['Legacy Monthly','1 person','£50 / month'],['Legacy Joint Monthly','2 people','£100 / month'],['Legacy Family Monthly','Up to 5 people','£150 / month']];
+/* ===================== end of DATA ===================== */
+
+function $(id){return document.getElementById(id);}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function t12(t){var h=+t.slice(0,2),m=t.slice(3);return (h%12||12)+'.'+m+(h<12?'am':'pm');}
-var DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-var now=new Date(), today=DAYS[now.getDay()], mins=now.getHours()*60+now.getMinutes();
 function toM(t){return +t.slice(0,2)*60+ +t.slice(3);}
-function rows(id,html){document.getElementById(id).insertAdjacentHTML('beforeend',html);}
-rows('hours',HOURS.map(function(h){return '<tr'+(h[0]===today?' class="today"':'')+'><td>'+h[0]+'</td><td>'+t12(h[1])+'</td><td>'+t12(h[2])+'</td><td>'+t12(h[3])+'</td></tr>';}).join(''));
-rows('tt',CLASSES.map(function(c){return '<tr'+(c[0]===today?' class="today"':'')+'><td>'+c[0]+'</td><td>'+t12(c[1])+'</td><td>'+esc(c[2])+'</td><td class="r">'+c[3]+' min</td><td>'+c[4]+'</td><td>'+c[5]+'</td><td class="r">'+c[6]+'</td></tr>';}).join('')+'<tr><td>Sat &amp; Sun</td><td colspan="6" class="muted">No classes</td></tr>');
-rows('plans',PLANS.map(function(p){return '<tr><td>'+p[0]+'</td><td class="r">'+p[1]+'</td><td>'+p[2]+'</td></tr>';}).join(''));
-rows('legacy',LEGACY.map(function(p){return '<tr><td>'+p[0]+'</td><td class="r">'+p[1]+'</td><td>'+p[2]+'</td></tr>';}).join(''));
-var tc=CLASSES.filter(function(c){return c[0]===today;});
-document.getElementById('today').innerHTML=tc.length?'<table>'+tc.map(function(c){var done=toM(c[1])+c[3]<mins;return '<tr><td>'+t12(c[1])+'</td><td>'+esc(c[2])+(done?' <span class="tag">Finished</span>':'')+'</td><td class="muted">'+c[4]+' · '+c[5]+'</td></tr>';}).join('')+'</table>':'<p class="muted">No classes today.</p>';
-var h=HOURS.filter(function(x){return x[0]===today;})[0], o=toM(h[1]), c=toM(h[2]), le=toM(h[3]), st, cl;
-if(mins<o){st='Closed · opens '+t12(h[1]);cl='closed';}
-else if(mins>=c){st='Closed · reopens tomorrow';cl='closed';}
-else if(mins>=le){st='Open · last entry passed, closes '+t12(h[2]);cl='soon';}
-else {st='Open now · closes '+t12(h[2]);cl='open';}
-document.getElementById('status').textContent=st; document.getElementById('dot').className='dot '+cl;
+function dur(m){var h=Math.floor(m/60),r=m%60;return (h?h+'h ':'')+r+'m';}
+var DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+var WEEK=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+var now=new Date(), today=DAYS[now.getDay()], mins=now.getHours()*60+now.getMinutes();
+function classUrl(id){return CR+'/MemberArea/Activity/'+id;}
+$('upd').textContent='updated '+UPDATED; $('upd2').textContent='updated '+UPDATED;
+
+/* quick links */
+var QL=[['clubright','👤','ClubRight'],['diary','🗓️','Diary'],['notifications','🔔','Notifications'],['join','✍️','Join online'],['guestSpa','🌐','Guest spa page'],['dashboard','📊','Owner dashboard'],['email','✉️','Email spa team']];
+$('links').innerHTML=QL.map(function(q){var ext=q[0]!=='email';return '<a class="lk'+(q[0]==='diary'?' gold':'')+'" href="'+LINKS[q[0]]+'"'+(ext?' target="_blank" rel="noopener"':'')+'><span>'+q[1]+'</span>'+q[2]+'</a>';}).join('');
+document.querySelectorAll('[data-link]').forEach(function(a){a.href=LINKS[a.getAttribute('data-link')];});
+
+/* status */
+var H=HOURS.filter(function(x){return x[0]===today;})[0], o=toM(H[1]), c=toM(H[2]), le=toM(H[3]), st, cl;
+if(mins<o){st='Closed · opens '+t12(H[1]);cl='closed';}
+else if(mins>=c){st='Closed · opens '+t12(HOURS[(WEEK.indexOf(today)+1)%7][1])+' tomorrow';cl='closed';}
+else if(mins>=le){st='Last entry passed · closes '+t12(H[2]);cl='soon';}
+else if(c-mins<=90){st='Open · closes '+t12(H[2])+' (last entry '+t12(H[3])+')';cl='soon';}
+else {st='Open now · until '+t12(H[2]);cl='open';}
+$('status').textContent=st; $('dot').className='dot '+cl;
+
+/* next class (today or later in the week) */
+function nextClass(){
+  var d0=WEEK.indexOf(today);
+  for(var k=0;k<7;k++){var d=WEEK[(d0+k)%7];
+    var list=CLASSES.filter(function(x){return x[0]===d && (k>0 || toM(x[1])+x[3]>mins);}).sort(function(a,b){return toM(a[1])-toM(b[1]);});
+    if(list.length) return {c:list[0],k:k};}
+  return null;
+}
+var nx=nextClass(), nxt;
+if(!nx) nxt=['No classes','set up in the timetable'];
+else if(nx.k===0){var st0=toM(nx.c[1]);nxt=[nx.c[2]+' · '+t12(nx.c[1]),(st0<=mins?'On now':'Starts in '+dur(st0-mins))+' · '+nx.c[4]];}
+else nxt=[nx.c[2],(nx.k===1?'Tomorrow':nx.c[0])+' '+t12(nx.c[1])+' · '+nx.c[4]];
+var todays=CLASSES.filter(function(x){return x[0]===today;});
+var instr=CLASSES.map(function(x){return x[5];}).filter(function(v,i,a){return a.indexOf(v)===i;});
+$('tiles').innerHTML=
+ tile('Open today',t12(H[1])+' – '+t12(H[2]),'Last entry '+t12(H[3]),'teal')+
+ tile('Next class',nxt[0],nxt[1],'blue')+
+ tile('Classes today',String(todays.length),CLASSES.length+' each week · '+instr.length+' instructors','')+
+ tile('Hotel guests','Free','Towels from their room · no under-16s in pool after 7pm','amber');
+function tile(l,v,s,k){return '<div class="tile '+k+'"><div class="l">'+l+'</div><div class="v">'+esc(v)+'</div><div class="s">'+esc(s)+'</div></div>';}
+
+/* today */
+$('today-name').textContent=today;
+$('today-list').innerHTML=todays.length?todays.map(function(x){
+  var s=toM(x[1]),e=s+x[3],b=mins>=e?'<span class="badge done">Finished</span>':mins>=s?'<span class="badge live">On now</span>':'<span class="badge">In '+dur(s-mins)+'</span>';
+  return '<div class="cls"><div class="t">'+t12(x[1])+'</div><div><div class="n">'+esc(x[2])+' '+b+'</div><div class="m">'+x[3]+' min · '+x[4]+' · '+x[5]+' · '+x[6]+' places</div></div>'
+   +'<div class="act row"><a class="btn sm line" href="'+LINKS.diary+'" target="_blank" rel="noopener">Diary</a><button class="btn sm line" data-copyurl="'+classUrl(x[7])+'">Copy booking link</button></div></div>';
+}).join(''):'<div class="empty">No classes today. The pool, gym, sauna and steam room are open as usual.</div>';
+
+/* hours */
+$('hours').insertAdjacentHTML('beforeend',HOURS.map(function(h){return '<tr'+(h[0]===today?' class="now"':'')+'><td>'+h[0]+'</td><td>'+t12(h[1])+'</td><td>'+t12(h[2])+'</td><td class="r">'+t12(h[3])+'</td></tr>';}).join(''));
+
+/* week */
+$('week').innerHTML=WEEK.map(function(d){
+  var list=CLASSES.filter(function(x){return x[0]===d;}).sort(function(a,b){return toM(a[1])-toM(b[1]);});
+  return '<div class="day'+(d===today?' today':'')+'"><h3><span>'+d.slice(0,3)+'</span><span>'+(d===today?'Today':'')+'</span></h3>'+
+   (list.length?list.map(function(x){return '<a class="chip'+(x[4]==='Pool'?' pool':'')+'" href="'+classUrl(x[7])+'" target="_blank" rel="noopener" title="Open the class booking page"><div class="t">'+t12(x[1])+' · '+x[3]+' min</div><div class="n">'+esc(x[2])+'</div><div class="m">'+x[4]+' · '+x[5]+'</div><div class="m">'+x[6]+' places</div></a>';}).join(''):'<div class="none">No classes</div>')+'</div>';
+}).join('');
+
+/* plans */
+$('plans').innerHTML=PLANS.map(function(p){return '<div class="plan"><div class="n">'+p[0]+'</div><div class="p">'+p[1]+' <span>/ '+p[2]+'</span></div><div class="w">'+p[3]+'</div></div>';}).join('');
+$('legacy').insertAdjacentHTML('beforeend',LEGACY.map(function(p){return '<tr><td>'+p[0]+'</td><td>'+p[1]+'</td><td class="r">'+p[2]+'</td></tr>';}).join(''));
+$('instructors').textContent=instr.join(', ');
+
+/* tabs (remember last tab on this device) */
+var tabs=document.querySelectorAll('.tab');
+function showTab(t){tabs.forEach(function(b){var on=b.getAttribute('data-t')===t;b.setAttribute('aria-selected',on);$('p-'+b.getAttribute('data-t')).hidden=!on;});try{localStorage.setItem('hdspa-tab',t);}catch(e){}}
+tabs.forEach(function(b){b.addEventListener('click',function(){showTab(b.getAttribute('data-t'));});});
+var saved='today';try{saved=localStorage.getItem('hdspa-tab')||'today';}catch(e){}
+showTab(document.getElementById('p-'+saved)?saved:'today');
+
+/* copy buttons */
+function copy(txt){
+  function done(){var c=$('copied');c.classList.add('on');setTimeout(function(){c.classList.remove('on');},1600);}
+  try{navigator.clipboard.writeText(txt).then(done,fallback);}catch(e){fallback();}
+  function fallback(){var t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();try{document.execCommand('copy');done();}catch(e){prompt('Copy this link:',txt);}document.body.removeChild(t);}
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-copy],[data-copyurl]'); if(!b) return;
+  copy(b.getAttribute('data-copyurl')||LINKS[b.getAttribute('data-copy')]);
+});
+
 </script>
 </body>
 </html>
