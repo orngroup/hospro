@@ -45,6 +45,12 @@ Follow COMMON.md. Build `/tmp/cr/live.json`:
     `["Daytime (09:00–15:59)", …]`, `["Evening (16:00–22:59)", …]`.
 11. `memberships_read` action `plans` fields {summary: true} → `plans`: `[name, activeMembers, activeMemberships, priceSummary]`
     for plans with activeMembers above 0, largest first.
+    Then `memberships_read` action `plans` (no fields; page with `skip` if the note says rows are cut) → `planDetails`, a table
+    with cols `["name","price","billing","contract","sharedBy","payBy","online","members","memberships","collectionDay"]`,
+    one row for EVERY plan that is not archived (including plans with nobody on them), largest take-up first:
+    name, priceSummary, billingFrequency in short form ("Monthly", "Yearly, 1 payment"), contractType,
+    memberLimitPerMembership (1 if absent), paymentMethods as words joined with ", " (cash→"Cash", directDebit→"Direct debit",
+    standingOrder→"Standing order", card→"Card"), isCurrentlyVisibleOnline (true/false), activeMembers, activeMemberships, collectionDay.
 12. `report_run` report `class_utilisation`, sinceDate today−89, untilDate today → `classes`: each byClass row as
     `[className, sessionsRun, booked, attended, noShowsOnMarkedSessions, utilisationPct, capacity]`.
 13. `diary_read` action `session_list` fields {dateFrom: today−14, dateTo: today+13} → `sessions`: each result as

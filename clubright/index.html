@@ -3,30 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brandon Hall Spa Dashboard</title>
+<title>Brandon Spa Dashboard</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Lato:wght@400;700&display=swap" rel="stylesheet">
 <style>
-/* Brandon Hall spa owner dashboard. Data arrives sealed (RSA-OAEP + AES-GCM) and is opened in the
-   browser with the dashboard password, which is never stored in this page or the repo. */
-:root{color-scheme:light;--bg:#fff;--ink:#22303d;--muted:#5f6b77;--navy:#2c3e50;--gold:#bb9979;--cream:#f8f5ef;--line:#e6e0d4;--grid:#efeae0;--bad:#b3412f;--warn:#b7791f;--ok:#2f7d5b}
+/* Brandon Spa owner dashboard. Data arrives sealed (RSA-OAEP + AES-GCM) and is opened in the browser
+   with the dashboard password, which is never stored in this page or the repo.
+   Look: Brandon Hall navy and gold, Cormorant Garamond headings, Lato text, photo banner from the hotel site. */
+:root{color-scheme:light;--bg:#f6f3ed;--panel:#fff;--ink:#22303d;--muted:#5f6b77;--navy:#2c3e50;--navy2:#1d2a36;--gold:#bb9979;--gold2:#a8845f;--cream:#faf7f1;--line:#e6e0d4;--grid:#efeae0;--bad:#b3412f;--warn:#b7791f;--ok:#2f7d5b;--r:6px}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lato,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Lato,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.num{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;color:var(--navy)}
-h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:28px 0 10px;text-wrap:balance}
-h3{margin:0 0 12px;font-size:17px;color:var(--navy)}
-.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+h2{font-size:clamp(22px,2.6vw,28px);line-height:1.15;margin:32px 0 12px;text-wrap:balance}
+h2 small{font:400 13px Lato,sans-serif;color:var(--muted);margin-left:8px}
+h3{margin:0 0 12px;font-size:15px;font-weight:700;color:var(--navy)}
+a{color:var(--navy)}
+.wrap{max-width:1280px;margin:0 auto;padding:0 max(3vw,16px)}
 .note{color:var(--muted);font-size:13px;margin:8px 0 0}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+/* sign in */
 #gate{position:fixed;inset:0;z-index:20;background:#1d2a36 url('login-bg.jpg') center/cover no-repeat;display:grid;place-items:center;padding:16px}
-#gate::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(29,42,54,.35),rgba(29,42,54,.6))}
-#gate form{position:relative;background:#fff;border:1px solid var(--line);border-top:3px solid var(--gold);padding:36px 32px;width:min(380px,100%);text-align:center;box-shadow:0 10px 40px rgba(44,62,80,.08)}
+#gate::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(29,42,54,.35),rgba(29,42,54,.65))}
+#gate form{position:relative;background:#fff;border-top:3px solid var(--gold);padding:36px 32px;width:min(380px,100%);text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.25);border-radius:var(--r)}
 #gate img{display:block;width:150px;height:auto;margin:0 auto 10px}
 #gate h1{font-size:30px;letter-spacing:.08em;text-transform:uppercase;margin:0;line-height:1.1}
-#gate p{color:var(--gold);font-size:13px;letter-spacing:.16em;text-transform:uppercase;margin:8px 0 24px}
+#gate p{color:var(--gold2);font-size:12px;letter-spacing:.18em;text-transform:uppercase;margin:8px 0 24px}
 #gate label{display:block;text-align:left;font-size:14px;color:var(--muted);margin:12px 0 4px}
 #gate input{width:100%;font:16px Lato,sans-serif;padding:12px;border:1px solid var(--line);border-radius:4px;min-height:44px}
 #gate input:focus,#gate button:focus{outline:2px solid var(--gold);outline-offset:2px}
@@ -34,63 +38,118 @@ h3{margin:0 0 12px;font-size:17px;color:var(--navy)}
 #gate button[disabled]{opacity:.6;cursor:wait}
 #err{color:var(--bad);font-size:14px;min-height:20px;margin-top:10px}
 
-header{text-align:center;padding:36px 0 20px;position:relative}
-.logo{width:170px;height:auto;margin:0 auto 6px;display:block}
-header h1{font-size:clamp(30px,5vw,48px);letter-spacing:.1em;text-transform:uppercase;margin:0;line-height:1.05}
-.sub{color:var(--gold);letter-spacing:.22em;text-transform:uppercase;font-size:13px;margin-top:8px}
-.rule{width:64px;height:1px;background:var(--gold);margin:16px auto}
-.lede{max-width:66ch;margin:0 auto;color:var(--muted)}
-.lede b{color:var(--navy)}
-.upd{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font-size:13px;color:var(--muted);margin-top:12px}
-.upd b{color:var(--navy);font-weight:700}
-.upd .stale b{color:var(--bad)}
-.signout{position:absolute;top:14px;right:0;background:none;border:1px solid var(--line);border-radius:4px;color:var(--muted);font:13px Lato,sans-serif;padding:6px 12px;cursor:pointer}
-@media(max-width:600px){.signout{position:static;margin-bottom:10px}}
+/* banner */
+.hero{position:relative;color:#fff;background:var(--navy2) url('https://www.brandonhallhotelandspa.com/assets/img/pool.jpg') center 40%/cover no-repeat}
+.hero::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(29,42,54,.94) 0%,rgba(29,42,54,.82) 45%,rgba(29,42,54,.45) 100%)}
+.hero .wrap{position:relative;padding-top:28px;padding-bottom:28px;display:grid;grid-template-columns:1fr auto;gap:20px 32px;align-items:end}
+.hero .logo{width:150px;height:auto;display:block;margin-bottom:14px}
+.hero h1{color:#fff;font-size:clamp(34px,5vw,52px);margin:0;line-height:1;letter-spacing:.02em}
+.hero .sub{color:var(--gold);letter-spacing:.2em;text-transform:uppercase;font-size:12px;margin:8px 0 14px}
+.hero .lede{max-width:60ch;margin:0;color:rgba(255,255,255,.88);font-size:16px}
+.hero .lede b{color:#fff}
+.upd{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.upd span{font-size:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:3px 10px;color:rgba(255,255,255,.85)}
+.upd b{color:#fff}
+.upd .stale{background:rgba(179,65,47,.35);border-color:rgba(255,180,170,.5)}
+.links{display:flex;flex-direction:column;gap:8px;min-width:220px}
+.btn{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;font:700 14px Lato,sans-serif;border-radius:4px;padding:10px 14px;min-height:42px;cursor:pointer;border:1px solid rgba(255,255,255,.35);color:#fff;background:rgba(255,255,255,.08)}
+.btn:hover{background:rgba(255,255,255,.16)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--navy2)}
+.btn.gold:hover{background:#c9ab8f}
+.btn span{font-weight:400;opacity:.8}
+@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.links{flex-direction:row;flex-wrap:wrap}.links .btn{flex:1 1 160px}}
 
-.tabs{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:10px 0 20px}
+/* tabs */
+.tabbar{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 2px 10px rgba(44,62,80,.05)}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tab{flex:none;background:none;border:0;border-bottom:3px solid transparent;padding:12px 14px;font:700 14px Lato,sans-serif;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tab{flex:none;background:none;border:0;border-bottom:3px solid transparent;padding:14px 14px 11px;font:700 14px Lato,sans-serif;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tab:hover{color:var(--navy)}
 .tab[aria-selected="true"]{color:var(--navy);border-bottom-color:var(--gold)}
 .tab:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+main section{padding:24px 0 8px}
 
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-.k{border:1px solid var(--line);border-top:3px solid var(--gold);padding:16px 18px;background:#fff}
+/* cards */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px}
+.k{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--navy);border-radius:var(--r);padding:16px 18px}
 .k .l{font-size:13px;color:var(--muted)}
-.num{font-size:clamp(30px,3.4vw,40px);line-height:1.1;margin:4px 0;font-variant-numeric:tabular-nums}
+.num{font-size:clamp(30px,3.2vw,38px);line-height:1.1;margin:4px 0;font-variant-numeric:tabular-nums}
 .k .s{font-size:13px;color:var(--muted)}
-.k.bad{border-top-color:var(--bad)}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;margin-top:20px}
-.card{border:1px solid var(--line);padding:20px;background:#fff;margin-top:20px}
-.two>.card{margin-top:0}
+.k.gold{border-top-color:var(--gold)}
+.k.bad{border-top-color:var(--bad)}.k.bad .num{color:var(--bad)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px;margin-top:16px}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-top:16px}
+.two>.card,.three>.card{margin-top:0}
+.card-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}
+.card-h h3{margin:0}
+.card-h a{font-size:13px;white-space:nowrap}
 .fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);box-shadow:0 4px 16px rgba(44,62,80,.12);padding:6px 10px;font-size:13px;white-space:nowrap;z-index:3}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);box-shadow:0 4px 16px rgba(44,62,80,.12);padding:6px 10px;font-size:13px;white-space:nowrap;z-index:3;border-radius:4px}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:8px}
-.legend i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px}
-.row{display:grid;grid-template-columns:minmax(6em,12em) 1fr auto;gap:10px;align-items:center;margin:8px 0;font-size:14px}
-.row .t{height:10px;background:var(--grid);border-radius:2px;overflow:hidden}.row .b{height:100%;background:var(--navy)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px;border-radius:2px}
+.row{display:grid;grid-template-columns:minmax(6em,12em) 1fr auto;gap:10px;align-items:center;margin:9px 0;font-size:14px}
+.row .t{height:10px;background:var(--grid);border-radius:3px;overflow:hidden}.row .b{height:100%;background:var(--navy);border-radius:3px}
 .row .v{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .heat{display:grid;gap:2px;font-size:12px;color:var(--muted)}
-.heat div.c{height:24px;background:var(--grid);border-radius:2px;position:relative}
-.heat div.c span{position:absolute;inset:0;background:var(--navy);border-radius:2px}
+.heat div.c{height:24px;background:var(--grid);border-radius:3px;position:relative;overflow:hidden}
+.heat div.c span{position:absolute;inset:0;background:var(--navy)}
+
+/* attention list */
+.att{list-style:none;margin:0;padding:0}
+.att li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.att li:last-child{border-bottom:0}
+.att .dot{width:10px;height:10px;border-radius:50%;background:var(--ok)}
+.att .dot.warn{background:var(--warn)}.att .dot.bad{background:var(--bad)}
+.att button{background:none;border:0;color:var(--navy);font:700 13px Lato,sans-serif;cursor:pointer;text-decoration:underline;padding:0}
+
+/* plans */
+.plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.plan{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.plan.none{background:var(--cream)}
+.plan h4{margin:0;font:600 22px 'Cormorant Garamond',Georgia,serif;color:var(--navy)}
+.plan .price{font-weight:700;color:var(--gold2)}
+.plan .meta{font-size:13px;color:var(--muted)}
+.plan .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.tag{font-size:11px;font-weight:700;letter-spacing:.02em;padding:2px 8px;border-radius:10px;background:var(--grid);color:var(--navy)}
+.tag.gold{background:#f1e7dc;color:var(--gold2)}.tag.off{background:#eef0f2;color:var(--muted)}
+.plan .take{margin-top:auto;padding-top:8px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;font-size:13px;color:var(--muted)}
+.plan .take b{margin-right:4px}
+.plan .take b{font:600 26px 'Cormorant Garamond',Georgia,serif;color:var(--navy)}
+.plan .bar{height:6px;background:var(--grid);border-radius:3px;overflow:hidden}.plan .bar i{display:block;height:100%;background:var(--gold)}
+
+/* photos */
+.photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:16px}
+.photo{position:relative;display:block;aspect-ratio:4/3;border-radius:var(--r);overflow:hidden;background:var(--navy2);text-decoration:none}
+.photo img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.photo:hover img{transform:scale(1.04)}
+.photo span{position:absolute;left:0;right:0;bottom:0;padding:24px 12px 10px;color:#fff;font:600 20px 'Cormorant Garamond',Georgia,serif;background:linear-gradient(0deg,rgba(29,42,54,.85),transparent)}
+
+/* tables */
 .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .controls input,.controls select{font:14px Lato,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink);min-height:40px}
 .controls input{flex:1 1 220px}
 .count{font-size:13px;color:var(--muted)}
-.tw{overflow:auto;max-height:560px;border:1px solid var(--line)}
+.tw{overflow:auto;max-height:600px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th{position:sticky;top:0;text-align:left;background:var(--cream);color:var(--navy);font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+th{position:sticky;top:0;text-align:left;background:var(--cream);color:var(--navy);font-weight:700;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
 th[aria-sort="ascending"]::after{content:' ▲';font-size:10px}th[aria-sort="descending"]::after{content:' ▼';font-size:10px}
 td{padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:nth-child(even) td{background:#fcfbf8}
+tbody tr:hover td{background:#f4efe6}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-td a{color:var(--navy)}
+td a{color:var(--navy);text-decoration-color:var(--line)}
+td a:hover{text-decoration-color:var(--navy)}
 .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:700}
 .p-red{background:#f6dcd7;color:var(--bad)}.p-amber{background:#f8ead2;color:var(--warn)}.p-sleep{background:#e4e8ec;color:var(--navy)}.p-over{background:#f6dcd7;color:var(--bad)}
-.empty{color:var(--muted);font-size:14px;padding:10px 0}
-.missing{border-left:3px solid var(--warn);background:var(--cream);padding:12px 16px;font-size:14px;margin-top:16px}
-.callout{border-left:3px solid var(--gold);background:var(--cream);padding:14px 18px;margin-top:20px}
-footer{padding:32px 0 48px;text-align:center;font-size:13px;color:var(--muted)}
+.empty{color:var(--muted);font-size:14px;padding:12px 14px;background:var(--panel);border:1px dashed var(--line);border-radius:var(--r)}
+.card .empty{border:0;padding:6px 0;background:none}
+.missing{border-left:3px solid var(--warn);background:var(--cream);padding:12px 16px;font-size:14px;margin-bottom:16px;border-radius:4px}
+.callout{border-left:3px solid var(--gold);background:var(--panel);padding:14px 18px;margin-top:16px;border-radius:4px;font-size:14px}
+footer{padding:28px 0 40px;text-align:center;font-size:13px;color:var(--muted)}
+footer a{color:var(--muted)}
 @media(max-width:600px){.row{grid-template-columns:minmax(5em,8em) 1fr auto}}
-@media print{.tabs,.controls,.signout{display:none}.tw{max-height:none;overflow:visible}section[hidden]{display:block!important}}
+@media print{.tabbar,.controls,.links{display:none}.tw{max-height:none;overflow:visible}section[hidden]{display:block!important}.hero{background:var(--navy2)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -106,19 +165,28 @@ footer{padding:32px 0 48px;text-align:center;font-size:13px;color:var(--muted)}
   </form>
 </div>
 
-<main id="app" hidden>
-<div class="wrap">
-  <header>
-    <button class="signout" id="signout" type="button">Sign out</button>
-    <img class="logo" src="../bh-logo.svg" alt="Brandon Hall Hotel &amp; Spa">
-    <div class="sub">Spa &amp; leisure club · Owner dashboard</div>
-    <div class="rule"></div>
-    <p class="lede" id="lede"></p>
-    <div class="upd" id="upd"></div>
-  </header>
+<div id="app" hidden>
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <img class="logo" src="https://www.brandonhallhotelandspa.com/assets/brand/logo-white.svg" alt="Brandon Hall Hotel &amp; Spa" onerror="this.src='../bh-logo.svg'">
+      <h1>Brandon Spa</h1>
+      <div class="sub">Health club &amp; spa · Owner dashboard</div>
+      <p class="lede" id="lede"></p>
+      <div class="upd" id="upd"></div>
+    </div>
+    <nav class="links" aria-label="Quick links">
+      <a class="btn gold" href="https://brandonhall.clubright.co.uk/ClubOverview" target="_blank" rel="noopener">Open ClubRight <span>↗</span></a>
+      <a class="btn" href="https://www.brandonhallhotelandspa.com/spa-leisure/" target="_blank" rel="noopener">Brandon Spa website <span>↗</span></a>
+      <button class="btn" id="signout" type="button">Sign out <span>⏻</span></button>
+    </nav>
+  </div>
+</header>
 
+<div class="tabbar"><div class="wrap">
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button class="tab" role="tab" data-tab="overview">Overview</button>
+    <button class="tab" role="tab" data-tab="plans">Plans</button>
     <button class="tab" role="tab" data-tab="members">Members</button>
     <button class="tab" role="tab" data-tab="atrisk">At risk</button>
     <button class="tab" role="tab" data-tab="money">Payments</button>
@@ -128,23 +196,47 @@ footer{padding:32px 0 48px;text-align:center;font-size:13px;color:var(--muted)}
     <button class="tab" role="tab" data-tab="growth">Growth</button>
     <button class="tab" role="tab" data-tab="club">Club</button>
   </nav>
+</div></div>
 
+<main class="wrap">
   <section id="overview" role="tabpanel">
     <div class="kpis" id="ov-kpis"></div>
     <div class="two">
-      <div class="card"><h3>Check-ins per day</h3>
+      <div class="card"><div class="card-h"><h3>Needs attention</h3></div><ul class="att" id="att"></ul></div>
+      <div class="card"><div class="card-h"><h3>Check-ins per day</h3></div>
         <div class="legend"><span><i style="background:var(--navy)"></i>Club (gym, pool, spa)</span><span><i style="background:var(--gold)"></i>Classes</span></div>
         <div class="fig" id="f-daily"></div><p class="note" id="n-daily"></p></div>
-      <div class="card"><h3>New and cancelled memberships per day</h3>
+    </div>
+    <div class="two">
+      <div class="card"><div class="card-h"><h3>Members by plan</h3><button class="att-link" data-go="plans" style="all:unset;cursor:pointer;font-size:13px;color:var(--navy);text-decoration:underline">All plans</button></div><div id="l-plans-ov"></div></div>
+      <div class="card"><div class="card-h"><h3>New and cancelled memberships per day</h3></div>
         <div class="legend"><span><i style="background:var(--navy)"></i>New</span><span><i style="background:var(--bad)"></i>Cancelled</span></div>
         <div class="fig" id="f-joins"></div><p class="note">Counts memberships, renewals included.</p></div>
     </div>
+    <h2>Brandon Spa <small>Open daily · weekdays 6am to 9.30pm · weekends 7am to 8pm</small></h2>
+    <div class="photos">
+      <a class="photo" href="https://www.brandonhallhotelandspa.com/spa-leisure/" target="_blank" rel="noopener"><img src="https://www.brandonhallhotelandspa.com/assets/img/spa/swim.jpg" alt="The indoor pool" loading="lazy"><span>Swim</span></a>
+      <a class="photo" href="https://www.brandonhallhotelandspa.com/spa-leisure/" target="_blank" rel="noopener"><img src="https://www.brandonhallhotelandspa.com/assets/img/spa/gym.jpg" alt="Resistance machines in the gym" loading="lazy"><span>Gym</span></a>
+      <a class="photo" href="https://www.brandonhallhotelandspa.com/spa-leisure/" target="_blank" rel="noopener"><img src="https://www.brandonhallhotelandspa.com/assets/img/spa/classes.jpg" alt="The studio with spin bikes" loading="lazy"><span>Classes</span></a>
+      <a class="photo" href="https://www.brandonhallhotelandspa.com/spa-leisure/" target="_blank" rel="noopener"><img src="https://www.brandonhallhotelandspa.com/assets/img/spa/relax.jpg" alt="The pool hall" loading="lazy"><span>Sauna &amp; steam</span></a>
+      <a class="photo" href="https://www.brandonhallhotelandspa.com/spa-leisure/" target="_blank" rel="noopener"><img src="https://www.brandonhallhotelandspa.com/assets/img/spa/membership.jpg" alt="Brandon Spa" loading="lazy"><span>Membership</span></a>
+    </div>
+  </section>
+
+  <section id="plans" role="tabpanel" hidden>
+    <div class="kpis" id="plan-kpis"></div>
+    <h2>Every membership plan <small>price, terms and how many are on each</small></h2>
+    <div class="plans" id="plan-cards"></div>
+    <div class="two">
+      <div class="card"><div class="card-h"><h3>Take-up by plan</h3></div><div id="l-plans"></div><p class="note">Members are people; a joint or family membership covers more than one person.</p></div>
+      <div class="card"><div class="card-h"><h3>Membership payments by plan, this month</h3></div><div id="t-planpay2"></div><p class="note">What ClubRight has recorded as collected so far this month.</p></div>
+    </div>
+    <div class="callout" id="plan-note"></div>
   </section>
 
   <section id="members" role="tabpanel" hidden>
     <div class="kpis" id="mem-kpis"></div>
-    <div class="card"><h3>Members by plan</h3><div id="l-plans"></div></div>
-    <h2>Every member</h2>
+    <h2>Every member <small>click a name to open them in ClubRight</small></h2>
     <div class="controls">
       <input type="search" id="m-q" placeholder="Search by name, phone or email" aria-label="Search members">
       <select id="m-plan" aria-label="Plan"><option value="">All plans</option></select>
@@ -161,30 +253,30 @@ footer{padding:32px 0 48px;text-align:center;font-size:13px;color:var(--muted)}
 
   <section id="atrisk" role="tabpanel" hidden>
     <div class="kpis" id="risk-kpis"></div>
-    <h2>Members to call</h2>
-    <p class="note" style="margin-top:0">ClubRight's own Red, Amber and Sleeping lists. Red Alert is fewer visits than the club's monthly threshold; Sleeping is not seen for the club's sleeping window.</p>
-    <div class="controls" style="margin-top:12px">
+    <h2>Members to call <small>ClubRight's own Red, Amber and Sleeping lists</small></h2>
+    <div class="controls">
       <select id="r-seg" aria-label="List"><option value="Red">Red Alert</option><option value="Amber">Amber</option><option value="Sleeping">Sleeping</option><option value="">All three</option></select>
       <input type="search" id="r-q" placeholder="Search by name" aria-label="Search at-risk members">
       <span class="count" id="r-count"></span>
     </div>
     <div id="t-risk"></div>
+    <p class="note">Red Alert is fewer visits than the club's monthly threshold; Sleeping is not seen for the club's sleeping window. Check-ins only began reaching ClubRight on 3 December 2026, so these lists are long for now.</p>
   </section>
 
   <section id="money" role="tabpanel" hidden>
     <div class="kpis" id="pay-kpis"></div>
-    <div class="two" style="margin-top:20px">
-      <div class="card"><h3>How memberships are set to pay</h3><div id="l-methods"></div><p class="note">Standing orders are marked paid on the due date without ClubRight seeing the money.</p></div>
-      <div class="card"><h3>Payment day of the month</h3><div id="l-days"></div></div>
+    <div class="two">
+      <div class="card"><div class="card-h"><h3>How memberships are set to pay</h3></div><div id="l-methods"></div><p class="note">Standing orders are marked paid on the due date without ClubRight seeing the money.</p></div>
+      <div class="card"><div class="card-h"><h3>Payment day of the month</h3></div><div id="l-days"></div></div>
     </div>
-    <div class="two" style="margin-top:20px">
-      <div class="card"><h3>Membership income, this month and next five</h3>
+    <div class="two">
+      <div class="card"><div class="card-h"><h3>Membership income, this month and next five</h3><a href="https://brandonhallhotelandspa.clubright.co.uk/Finance#forecast" target="_blank" rel="noopener">Forecast in ClubRight ↗</a></div>
         <div class="legend"><span><i style="background:var(--navy)"></i>Marked paid</span><span><i style="background:var(--gold)"></i>Still to collect</span></div>
         <div class="fig" id="f-forecast"></div></div>
-      <div class="card"><h3>Till sales per day</h3><div class="fig" id="f-till"></div></div>
+      <div class="card"><div class="card-h"><h3>Till sales per day</h3></div><div class="fig" id="f-till"></div></div>
     </div>
-    <h2>Overdue members, largest amount first</h2><div id="t-debtors"></div>
-    <h2>Failed and declined payments, last 92 days</h2><div id="t-failed"></div>
+    <h2>Overdue members <small>largest amount first</small></h2><div id="t-debtors"></div>
+    <h2>Failed and declined payments <small>last 92 days</small></h2><div id="t-failed"></div>
     <h2>Direct debits cancelled or stopped</h2><div id="t-dd"></div>
     <h2>Every membership and how it pays</h2>
     <div class="controls">
@@ -193,76 +285,82 @@ footer{padding:32px 0 48px;text-align:center;font-size:13px;color:var(--muted)}
       <span class="count" id="p-count"></span>
     </div>
     <div id="t-paylist"></div>
-    <div class="two" style="margin-top:20px">
-      <div class="card"><h3>Till takings by payment method, this month</h3><div id="l-tenders"></div></div>
-      <div class="card"><h3>Membership payments by plan, this month</h3><div id="t-planpay"></div></div>
+    <div class="two" style="margin-top:16px">
+      <div class="card"><div class="card-h"><h3>Till takings by payment method, this month</h3></div><div id="l-tenders"></div></div>
+      <div class="card"><div class="card-h"><h3>Membership payments by plan, this month</h3></div><div id="t-planpay"></div></div>
     </div>
     <h2>Members who have paid the most</h2><div id="t-value"></div>
   </section>
 
   <section id="visits" role="tabpanel" hidden>
     <div class="kpis" id="vis-kpis"></div>
-    <div class="two" style="margin-top:20px">
-      <div class="card"><h3>When members come in, last 30 days</h3><div id="l-bands"></div>
+    <div class="two">
+      <div class="card"><div class="card-h"><h3>When members come in, last 30 days</h3></div><div id="l-bands"></div>
         <h3 style="margin-top:20px">Average check-ins on each weekday</h3><div id="l-dow"></div></div>
-      <div class="card"><h3>Check-ins by hour, weekdays and weekends</h3>
+      <div class="card"><div class="card-h"><h3>Check-ins by hour, weekdays and weekends</h3></div>
         <div class="legend"><span><i style="background:var(--navy)"></i>Weekdays</span><span><i style="background:var(--gold)"></i>Weekends</span></div>
         <div class="fig" id="f-hours"></div></div>
     </div>
-    <div class="two" style="margin-top:20px">
-      <div class="card"><h3>Check-ins by weekday and hour</h3><div id="heat"></div><p class="note">Darker is busier.</p></div>
-      <div class="card"><h3>How often active members came in, last 30 days</h3><div id="l-freq"></div></div>
+    <div class="two">
+      <div class="card"><div class="card-h"><h3>Check-ins by weekday and hour</h3></div><div id="heat"></div><p class="note">Darker is busier.</p></div>
+      <div class="card"><div class="card-h"><h3>How often active members came in, last 30 days</h3></div><div id="l-freq"></div></div>
     </div>
-    <h2>Each day: check-ins, first in and last in</h2><div id="t-daily"></div>
-    <h2>Most frequent visitors, last 30 days</h2><div id="t-top"></div>
+    <h2>Each day <small>check-ins, first in and last in</small></h2><div id="t-daily"></div>
+    <h2>Most frequent visitors <small>last 30 days</small></h2><div id="t-top"></div>
   </section>
 
   <section id="classes" role="tabpanel" hidden>
-    <div class="two">
-      <div class="card"><h3>How full classes are, last 90 days</h3><div id="l-util"></div></div>
-      <div class="card"><h3>Bookings and attendance by class</h3><div id="t-classes"></div></div>
+    <div class="two" style="margin-top:0">
+      <div class="card"><div class="card-h"><h3>How full classes are, last 90 days</h3></div><div id="l-util"></div></div>
+      <div class="card"><div class="card-h"><h3>Bookings and attendance by class</h3></div><div id="t-classes"></div></div>
     </div>
-    <h2>Coming up, next two weeks</h2><div id="t-upcoming"></div>
+    <h2>Coming up <small>next two weeks</small></h2><div id="t-upcoming"></div>
     <h2>Last two weeks</h2><div id="t-recent"></div>
-    <h2>PT and 1-to-1 appointments, next two weeks</h2><div id="t-appts"></div>
+    <h2>PT and 1-to-1 appointments <small>next two weeks</small></h2><div id="t-appts"></div>
   </section>
 
   <section id="staff" role="tabpanel" hidden>
-    <div class="card" style="margin-top:0"><h3>Classes each instructor takes, next two weeks</h3><div id="l-load"></div></div>
+    <div class="card" style="margin-top:0"><div class="card-h"><h3>Classes each instructor takes, next two weeks</h3></div><div id="l-load"></div></div>
     <h2>Staff, working hours and rota</h2><div id="t-rota"></div>
-    <h2>Time blocked out, next two weeks</h2><div id="t-blocks"></div>
+    <h2>Time blocked out <small>next two weeks</small></h2><div id="t-blocks"></div>
   </section>
 
   <section id="growth" role="tabpanel" hidden>
-    <div class="two">
-      <div class="card"><h3>Memberships joined and left by month</h3>
+    <div class="two" style="margin-top:0">
+      <div class="card"><div class="card-h"><h3>Memberships joined and left by month</h3></div>
         <div class="legend"><span><i style="background:var(--navy)"></i>Joined</span><span><i style="background:var(--bad)"></i>Left</span></div>
         <div class="fig" id="f-growth"></div><p class="note">September to November are mostly memberships brought across from the previous system.</p></div>
-      <div class="card"><h3>New contacts by marketing source, last 12 months</h3><div id="l-sources"></div></div>
+      <div class="card"><div class="card-h"><h3>New contacts by marketing source, last 12 months</h3></div><div id="l-sources"></div></div>
     </div>
     <h2>Latest joiners</h2><div id="t-joiners"></div>
     <h2>Latest cancellations</h2><div id="t-leavers"></div>
-    <h2>How you compare with similar clubs</h2><div id="t-bench"></div>
-    <p class="note">From ClubRight Grow, clubs of the same type and size. For churn, lower is better.</p>
+    <h2>How you compare with similar clubs <small>ClubRight Grow, clubs of the same type and size</small></h2><div id="t-bench"></div>
+    <p class="note">For churn, lower is better.</p>
   </section>
 
   <section id="club" role="tabpanel" hidden>
     <div class="kpis" id="club-kpis"></div>
-    <div class="two" style="margin-top:20px">
-      <div class="card"><h3>Who is in now</h3><div id="t-inclub"></div></div>
-      <div class="card"><h3>Notifications by type, last 7 days</h3><div id="l-ntypes"></div></div>
+    <div class="two">
+      <div class="card"><div class="card-h"><h3>Who is in now</h3></div><div id="t-inclub"></div></div>
+      <div class="card"><div class="card-h"><h3>Notifications by type, last 7 days</h3></div><div id="l-ntypes"></div></div>
     </div>
-    <h2>Notifications, last 7 days</h2><div id="t-notes"></div>
+    <h2>Notifications <small>last 7 days</small></h2><div id="t-notes"></div>
+    <div class="three">
+      <div class="card"><div class="card-h"><h3>ClubRight</h3></div><p class="note" style="margin-top:0">Members, payments, diary and settings.</p><p><a href="https://brandonhall.clubright.co.uk/ClubOverview" target="_blank" rel="noopener">Club overview ↗</a></p></div>
+      <div class="card"><div class="card-h"><h3>Brandon Spa website</h3></div><p class="note" style="margin-top:0">Facilities, opening times and membership enquiries.</p><p><a href="https://www.brandonhallhotelandspa.com/spa-leisure/" target="_blank" rel="noopener">Spa &amp; leisure page ↗</a></p></div>
+      <div class="card"><div class="card-h"><h3>Contact</h3></div><p class="note" style="margin-top:0">Membership questions from the public go to</p><p><a href="tel:02477102555">024 7710 2555</a><br><a href="mailto:reservations@brandonhallhotelandspa.com">reservations@brandonhallhotelandspa.com</a></p></div>
+    </div>
   </section>
 
-  <footer>Brandon Hall Hotel &amp; Spa · Spa dashboard · Figures from ClubRight. Member details are confidential: do not share this password.</footer>
-</div>
+  <footer>Brandon Hall Hotel &amp; Spa · Brandon Spa owner dashboard · Figures from ClubRight · <a href="https://www.brandonhallhotelandspa.com/spa-leisure/" target="_blank" rel="noopener">brandonhallhotelandspa.com</a><br>Member details are confidential: do not share this password.</footer>
 </main>
+</div>
 
 <script>
 (() => {
 'use strict';
 const PARTS = ['live', 'people', 'pay', 'risk'];
+const CR = 'https://brandonhallhotelandspa.clubright.co.uk';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = (v) => (v == null || v === '' || isNaN(+v)) ? null : +v;
@@ -271,10 +369,12 @@ const gbp = (n) => n == null ? '—' : '£' + (+n).toLocaleString('en-GB', {mini
 const gbp0 = (n) => n == null ? '—' : '£' + Math.round(+n).toLocaleString('en-GB');
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const dShort = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}))?/.exec(s || ''); return m ? `${+m[3]} ${MON[m[2] - 1]}${m[4] ? ' ' + m[4] : ''}` : (s || ''); };
-const dLong = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); if (!m) return s || ''; const d = new Date(+m[1], m[2] - 1, +m[3]); return d.toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'}) + (/[ T](\d{2}:\d{2})/.exec(s) ? ' ' + /[ T](\d{2}:\d{2})/.exec(s)[1] : ''); };
-const today = () => { const x = new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
-const daysAgo = (n) => { const x = new Date(); x.setDate(x.getDate() - n); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+const dLong = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); if (!m) return s || ''; const d = new Date(+m[1], m[2] - 1, +m[3]); const t = /[ T](\d{2}:\d{2})/.exec(s); return d.toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'}) + (t ? ' ' + t[1] : ''); };
+const ymd = (x) => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+const today = () => ymd(new Date());
+const daysAgo = (n) => { const x = new Date(); x.setDate(x.getDate() - n); return ymd(x); };
 const tbl = (t) => t && t.cols ? t.rows.map((r) => Object.fromEntries(t.cols.map((c, i) => [c, r[i]]))) : [];
+const memberLink = (id, name) => /^[0-9a-f]{24}$/.test(id || '') ? `<a href="${CR}/Member/Dashboard/${id}" target="_blank" rel="noopener">${esc(name)}</a>` : esc(name);
 
 /* ---------- unlocking ---------- */
 const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -299,7 +399,6 @@ const rows = (id, data, valOf, txt, color) => {
   const max = Math.max(...data.map(valOf), 1);
   el.innerHTML = data.map((d) => `<div class="row"><div>${esc(d[0])}</div><div class="t"><div class="b" style="width:${Math.max(0.5, 100 * valOf(d) / max)}%;background:${color || 'var(--navy)'}"></div></div><div class="v">${esc(txt(d))}</div></div>`).join('');
 };
-const observers = [];
 const bars = (id, data, series, opt = {}) => {
   const box = $(id); if (!box) return;
   if (!data || !data.length) { box.innerHTML = '<div class="empty">Nothing to show.</div>'; box.style.minHeight = '0'; return; }
@@ -308,14 +407,14 @@ const bars = (id, data, series, opt = {}) => {
     const m = {t: 10, r: 6, b: 26, l: opt.left || 40};
     const vals = data.map((d) => opt.grouped ? Math.max(...series.map((s) => +d[s.i] || 0)) : series.reduce((a, s) => a + (+d[s.i] || 0), 0));
     const raw = Math.max(...vals, 1), step = Math.pow(10, Math.floor(Math.log10(raw))), top = Math.ceil(raw / step) * step;
-    const iw = W - m.l - m.r, ih = H - m.t - m.b, bw = iw / data.length, pad = bw * 0.2;
+    const iw = W - m.l - m.r, ih = H - m.t - m.b, bw = iw / data.length, pad = bw * 0.22;
     const y = (v) => m.t + ih - (v / top) * ih;
     let s = '';
     for (let k = 0; k <= 4; k++) { const v = top * k / 4, yy = y(v); s += `<line x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}" stroke="#efeae0"/><text x="${m.l - 6}" y="${yy + 4}" text-anchor="end" font-size="12" fill="#5f6b77">${esc(opt.yf ? opt.yf(v) : fmt(Math.round(v)))}</text>`; }
     const every = Math.max(1, Math.ceil(data.length / Math.max(1, Math.floor(iw / 48))));
     data.forEach((d, i) => {
       const x0 = m.l + i * bw + pad / 2, w = bw - pad;
-      if (opt.grouped) { const gw = w / series.length; series.forEach((sr, j) => { const v = +d[sr.i] || 0; s += `<rect x="${x0 + j * gw}" y="${y(v)}" width="${Math.max(1, gw - 1)}" height="${m.t + ih - y(v)}" fill="${sr.c}"/>`; }); }
+      if (opt.grouped) { const gw = w / series.length; series.forEach((sr, j) => { const v = +d[sr.i] || 0; s += `<rect rx="2" x="${x0 + j * gw}" y="${y(v)}" width="${Math.max(1, gw - 1)}" height="${m.t + ih - y(v)}" fill="${sr.c}"/>`; }); }
       else { let acc = 0; series.forEach((sr) => { const v = +d[sr.i] || 0; s += `<rect x="${x0}" y="${y(acc + v)}" width="${w}" height="${y(acc) - y(acc + v)}" fill="${sr.c}"/>`; acc += v; }); }
       if (i % every === 0) s += `<text x="${x0 + w / 2}" y="${H - 8}" text-anchor="middle" font-size="12" fill="#5f6b77">${esc(opt.xf ? opt.xf(d[0]) : d[0])}</text>`;
       s += `<rect class="hit" data-i="${i}" x="${m.l + i * bw}" y="${m.t}" width="${bw}" height="${ih}" fill="transparent"/>`;
@@ -327,7 +426,7 @@ const bars = (id, data, series, opt = {}) => {
       r.addEventListener('pointerleave', () => { tip.hidden = true; });
     });
   };
-  const ro = new ResizeObserver(draw); ro.observe(box); observers.push(ro); draw();
+  new ResizeObserver(draw).observe(box); draw();
 };
 /* A sortable table. cols: [{k, h, n (numeric), f (format), html (cell html fn)}] */
 const table = (id, data, cols, opt = {}) => {
@@ -342,24 +441,25 @@ const table = (id, data, cols, opt = {}) => {
   };
   paint();
 };
-const kpis = (id, list) => { $(id).innerHTML = list.map((k) => `<div class="k${k.bad ? ' bad' : ''}"><div class="l">${esc(k.l)}</div><div class="num">${esc(k.v)}</div><div class="s">${esc(k.s || '')}</div></div>`).join(''); };
+const kpis = (id, list) => { $(id).innerHTML = list.map((k) => `<div class="k${k.bad ? ' bad' : k.gold ? ' gold' : ''}"><div class="l">${esc(k.l)}</div><div class="num">${esc(k.v)}</div><div class="s">${esc(k.s || '')}</div></div>`).join(''); };
 const missing = (id, part) => { const el = $(id); if (el) el.insertAdjacentHTML('afterbegin', `<div class="missing">The ${part} figures have not been loaded yet. They fill in after the next update from ClubRight.</div>`); };
 const pill = (seg) => seg ? `<span class="pill ${{Red: 'p-red', Amber: 'p-amber', Sleeping: 'p-sleep'}[seg] || 'p-sleep'}">${esc(seg)}</span>` : '';
+const tel = (p) => p ? `<a href="tel:${esc(String(p).replace(/\s/g, ''))}">${esc(p)}</a>` : '';
+const mail = (e) => e ? `<a href="mailto:${esc(e)}">${esc(e)}</a>` : '';
 
 /* ---------- render ---------- */
 function render(D) {
   const L = D.live || {}, P = D.people || {}, Y = D.pay || {}, R = D.risk || {};
   const K = L.kpi || {}, V = L.visits || {};
 
-  // update times
   $('upd').innerHTML = [['live', 'Live figures'], ['people', 'Members'], ['pay', 'Payments'], ['risk', 'At risk']].map(([p, lab]) => {
     const at = (D[p] || {}).at; if (!at) return `<span class="stale">${lab}: <b>not loaded</b></span>`;
     const t = new Date(at), hrs = (Date.now() - t) / 36e5, limit = p === 'live' ? 3 : 30;
-    return `<span class="${hrs > limit ? 'stale' : ''}">${lab}: <b>${t.toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</b></span>`;
+    return `<span class="${hrs > limit ? 'stale' : ''}">${lab} <b>${t.toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</b></span>`;
   }).join('');
-  $('lede').innerHTML = L.kpi ? `<b>${fmt(K.activeMembers)}</b> active members today. In the last 30 days <b>${fmt(V.unique)}</b> different members checked in <b>${fmt(V.total)}</b> times, busiest at <b>${esc(V.peakHour || '—')}</b> on <b>${esc(V.busiestDay || '—')}s</b>.` : 'Live figures have not been loaded yet.';
+  $('lede').innerHTML = L.kpi ? `<b>${fmt(K.activeMembers)}</b> active members. In the last 30 days <b>${fmt(V.unique)}</b> different members checked in <b>${fmt(V.total)}</b> times, busiest at <b>${esc(V.peakHour || '—')}</b> on <b>${esc(V.busiestDay || '—')}s</b>.` : 'Live figures have not been loaded yet.';
 
-  // build the member view (people + visits + pay + risk)
+  // member view: people + visits + pay + risk
   const members = tbl(P.members);
   const usual = new Map(tbl(P.usual).map((r) => [r.id, r.band]));
   const visits30 = new Map((L.topVisitors || []).filter((r) => r[0]).map((r) => [r[0], r[2]]));
@@ -367,49 +467,87 @@ function render(D) {
   for (const m of tbl(Y.memberships)) for (const id of [m.memberId, ...String(m.linkedIds || '').split(',')]) if (id && !payBy.has(id)) payBy.set(id, m);
   const alert = new Map(), rank = {Red: 3, Amber: 2, Sleeping: 1};
   for (const seg of ['Sleeping', 'Amber', 'Red']) for (const id of (R[seg.toLowerCase()] || [])) if (!alert.has(id) || rank[seg] > rank[alert.get(id)]) alert.set(id, seg);
-  const cut = daysAgo(30);
-  const byId = new Map();
+  const cut = daysAgo(30), byId = new Map();
   const view = members.map((m) => {
     const p = payBy.get(m.id) || {};
     const v = { ...m, monthly: num(m.monthly), age: num(m.age), visits30: visits30.has(m.id) ? visits30.get(m.id) : (m.lastSeen && m.lastSeen >= cut ? 1 : 0),
       paysBy: p.method || '', liveDD: p.method ? (p.liveDD ? 'Yes' : 'No') : '', lastPaid: p.lastPaid || '', alert: alert.get(m.id) || '', usual: usual.get(m.id) || '' };
     byId.set(m.id, v); return v;
   });
+  const plans = tbl(L.planDetails);
+  const planRows = plans.length ? plans.filter((p) => p.members > 0).map((p) => [p.name, p.members, p.memberships]) : (L.plans || []);
 
   /* Overview */
   if (L.kpi) {
     kpis('ov-kpis', [
       {l: 'Active members', v: fmt(K.activeMembers), s: `${fmt(K.activeMemberships)} memberships · not overdue`},
-      {l: 'In the club now', v: fmt(K.inClub), s: `${fmt(K.doorToday)} door check-ins today` + (K.lastDoorScan ? ` · last scan ${K.lastDoorScan}` : '')},
-      {l: 'New memberships today', v: fmt(K.newToday), s: `${fmt(K.newYesterday)} yesterday · ${fmt(K.cancelledToday)} cancelled today`},
-      {l: 'Till takings today', v: gbp(K.tillToday), s: 'Discounts left out'},
-      {l: 'Recurring income, this month', v: gbp0(K.recurringCurrent), s: `vs ${gbp0(K.recurringPrevious)} last month`},
-      {l: 'Red Alert', v: fmt(K.redAlert), s: `memberships · ${fmt(K.amberAlert)} on Amber`, bad: K.redAlert > 0},
-      {l: 'Overdue', v: gbp(K.overdueAmount), s: `${fmt(K.overdueCount)} memberships owing`, bad: K.overdueCount > 0},
-      {l: 'Failed payments, 92 days', v: fmt(K.failed92), s: 'direct debits and card declines', bad: K.failed92 > 0}
+      {l: 'In the club now', v: fmt(K.inClub), s: `${fmt(K.doorToday)} door check-ins today`, gold: 1},
+      {l: 'New this month', v: fmt(K.newMonth), s: `${fmt(K.newToday)} today · ${fmt(K.leftMonth)} left this month`},
+      {l: 'Recurring income, this month', v: gbp0(K.recurringCurrent), s: `vs ${gbp0(K.recurringPrevious)} last month`, gold: 1},
+      {l: 'Scheduled next month', v: gbp0(K.nextMonthExpected), s: `from ${fmt(K.nextMonthMemberships)} memberships`},
+      {l: 'Till takings today', v: gbp(K.tillToday), s: 'discounts left out'}
     ]);
+    const att = [];
+    const item = (lvl, text, tab) => att.push(`<li><span class="dot ${lvl}"></span><span>${text}</span>${tab ? `<button data-go="${tab}">View</button>` : '<span></span>'}</li>`);
+    item(K.redAlert > 0 ? 'bad' : '', `<b>${fmt(K.redAlert)}</b> memberships on Red Alert and <b>${fmt(K.amberAlert)}</b> on Amber`, 'atrisk');
+    item(K.liveDD ? '' : 'warn', `<b>${fmt(K.membershipsTotal - (K.liveDD || 0))}</b> of ${fmt(K.membershipsTotal)} memberships have no live direct debit`, 'money');
+    item(K.overdueCount > 0 ? 'bad' : '', K.overdueCount > 0 ? `<b>${gbp(K.overdueAmount)}</b> overdue on <b>${fmt(K.overdueCount)}</b> memberships` : 'Nobody is overdue', 'money');
+    item(K.failed92 > 0 ? 'bad' : '', K.failed92 > 0 ? `<b>${fmt(K.failed92)}</b> failed payments in the last 92 days` : 'No failed payments in the last 92 days', K.failed92 > 0 ? 'money' : '');
+    const N = L.notifications || {};
+    if (N.open) item('warn', `<b>${fmt(N.open)}</b> open notifications in ClubRight`, 'club');
+    if (K.tasksOverdue) item('warn', `<b>${fmt(K.tasksOverdue)}</b> overdue tasks`, 'club');
+    if (K.birthdays) item('', `Birthdays today: ${esc(K.birthdays)}`, '');
+    $('att').innerHTML = att.join('');
     const daily = (L.daily || []).map((d) => [d[0], d[1], d[2]]);
     bars('f-daily', daily, [{i: 1, c: 'var(--navy)', n: 'Club'}, {i: 2, c: 'var(--gold)', n: 'Classes'}], {xf: dShort, aria: 'Check-ins per day'});
     $('n-daily').textContent = V.firstCheckIn ? `Check-ins started reaching ClubRight on ${dLong(V.firstCheckIn)}.` : '';
     bars('f-joins', L.joinsDaily || [], [{i: 1, c: 'var(--navy)', n: 'New'}, {i: 2, c: 'var(--bad)', n: 'Cancelled'}], {grouped: true, xf: dShort, aria: 'New and cancelled memberships per day'});
+    rows('l-plans-ov', planRows, (d) => d[1], (d) => `${fmt(d[1])} members`, 'var(--gold)');
   } else missing('overview', 'live');
+
+  /* Plans */
+  if (plans.length) {
+    const totalM = plans.reduce((a, p) => a + (p.members || 0), 0), live = plans.filter((p) => p.members > 0);
+    const online = plans.filter((p) => p.online).length;
+    kpis('plan-kpis', [
+      {l: 'Plans on offer', v: fmt(plans.length), s: `${fmt(live.length)} with members · ${fmt(plans.length - live.length)} with none yet`},
+      {l: 'Members on a plan', v: fmt(totalM), s: `${fmt(plans.reduce((a, p) => a + (p.memberships || 0), 0))} memberships`, gold: 1},
+      {l: 'Most popular', v: live[0] ? live[0].name : '—', s: live[0] ? `${fmt(live[0].members)} members · ${Math.round(100 * live[0].members / totalM)}% of the club` : ''},
+      {l: 'On sale online', v: fmt(online), s: online ? 'plans people can join online' : 'every plan is in-club only for now', bad: !online}
+    ]);
+    $('plan-cards').innerHTML = plans.map((p) => {
+      const share = totalM ? Math.round(100 * (p.members || 0) / totalM) : 0;
+      const [amt, per] = String(p.price || '').split('/');
+      return `<article class="plan${p.members ? '' : ' none'}"><h4>${esc(p.name)}</h4>
+        <div class="price">£${esc(amt)}${per ? ' / ' + esc(per.replace(/^yr.*/, 'year').replace(/^mo.*/, 'month')) : ''}</div>
+        <div class="meta">${esc(p.billing)} · ${esc(p.contract)}${p.sharedBy > 1 ? ` · up to ${p.sharedBy} people` : ''}</div>
+        <div class="tags">${String(p.payBy || '').split(',').map((x) => x.trim()).filter(Boolean).map((x) => `<span class="tag">${esc(x)}</span>`).join('')}<span class="tag ${p.online ? 'gold' : 'off'}">${p.online ? 'Online' : 'In-club only'}</span>${p.collectionDay && p.collectionDay !== 'Immediate' ? `<span class="tag off">Collected ${esc(p.collectionDay)}</span>` : ''}</div>
+        <div class="take"><span><b>${fmt(p.members)}</b> members</span><span>${fmt(p.memberships)} memberships · ${share}%</span></div>
+        <div class="bar"><i style="width:${Math.max(p.members ? 1 : 0, share)}%"></i></div></article>`;
+    }).join('');
+    const legacy = live.filter((p) => /legacy/i.test(p.name)).reduce((a, p) => a + p.members, 0);
+    $('plan-note').innerHTML = `<b>${fmt(legacy)}</b> of ${fmt(totalM)} members (${Math.round(100 * legacy / totalM)}%) are on Legacy plans brought across from the previous operator. The new plans (Adult, Joint and Family, monthly and annual) have <b>${fmt(totalM - legacy)}</b> members so far, and none is on sale online yet.`;
+  } else missing('plans', 'plan');
+  rows('l-plans', planRows, (d) => d[1], (d) => `${fmt(d[1])} members · ${fmt(d[2])} memberships`);
+  const planPay = ((L.payments || {}).byPlan || []).map((r) => ({plan: r[0], count: num(r[1]), amount: num(r[2])}));
+  const ppCols = [{k: 'plan', h: 'Plan'}, {k: 'count', h: 'Payments', n: 1}, {k: 'amount', h: 'Collected', n: 1, f: gbp}];
+  table('t-planpay2', planPay, ppCols, {sort: 'count', dir: -1, empty: 'No membership payments yet this month.'});
 
   /* Members */
   kpis('mem-kpis', [
     {l: 'Members (excl. prospects)', v: fmt(K.allMembers), s: `${fmt(K.prospects)} prospects`},
-    {l: 'Active', v: fmt(K.activeMembers), s: `${fmt(K.frozen)} frozen`},
+    {l: 'Active', v: fmt(K.activeMembers), s: `${fmt(K.frozen)} frozen`, gold: 1},
     {l: 'Sleeping', v: fmt(K.sleeping), s: 'memberships not seen for a while'},
-    {l: 'Retention rate, this month', v: K.retentionPct == null ? '—' : K.retentionPct + '%', s: 'ended memberships that renewed'}
+    {l: 'With a phone / email', v: view.length ? `${fmt(view.filter((m) => m.phone).length)} / ${fmt(view.filter((m) => m.email).length)}` : '—', s: 'members you can contact'}
   ]);
-  rows('l-plans', L.plans || [], (d) => d[1], (d) => `${fmt(d[1])} members · ${fmt(d[2])} memberships`);
   if (view.length) {
-    const plans = [...new Set(view.map((m) => m.plan).filter(Boolean))].sort();
-    $('m-plan').innerHTML = '<option value="">All plans</option>' + plans.map((p) => `<option>${esc(p)}</option>`).join('');
+    const pl = [...new Set(view.map((m) => m.plan).filter(Boolean))].sort();
+    $('m-plan').innerHTML = '<option value="">All plans</option>' + pl.map((p) => `<option>${esc(p)}</option>`).join('');
     const go = () => {
-      const q = $('m-q').value.trim().toLowerCase(), pl = $('m-plan').value, f = $('m-f').value;
+      const q = $('m-q').value.trim().toLowerCase(), pf = $('m-plan').value, f = $('m-f').value;
       const list = view.filter((m) => {
         if (q && !(`${m.name} ${m.phone} ${m.email}`.toLowerCase().includes(q))) return false;
-        if (pl && m.plan !== pl) return false;
+        if (pf && m.plan !== pf) return false;
         switch (f) {
           case '': return true;
           case 'overdue': return /overdue/i.test(m.status);
@@ -425,35 +563,33 @@ function render(D) {
       });
       $('m-count').textContent = `${fmt(list.length)} of ${fmt(view.length)} members`;
       table('t-members', list, [
-        {k: 'name', h: 'Member'}, {k: 'plan', h: 'Plan'}, {k: 'status', h: 'Status', html: (r) => /overdue/i.test(r.status) ? '<span class="pill p-over">Overdue</span>' : esc(r.status)},
+        {k: 'name', h: 'Member', html: (r) => memberLink(r.id, r.name)}, {k: 'plan', h: 'Plan'}, {k: 'status', h: 'Status', html: (r) => /overdue/i.test(r.status) ? '<span class="pill p-over">Overdue</span>' : esc(r.status)},
         {k: 'alert', h: 'Alert', html: (r) => pill(r.alert)}, {k: 'monthly', h: 'Charge', n: 1, f: (v) => v == null ? '' : gbp(v)},
         {k: 'paysBy', h: 'Pays by'}, {k: 'liveDD', h: 'Live DD'}, {k: 'lastPaid', h: 'Last paid', f: dShort},
         {k: 'started', h: 'Member since', f: dShort}, {k: 'lastSeen', h: 'Last seen', f: dShort}, {k: 'visits30', h: 'Visits, 30 days', n: 1},
-        {k: 'usual', h: 'Usually comes'}, {k: 'age', h: 'Age', n: 1},
-        {k: 'phone', h: 'Phone', html: (r) => r.phone ? `<a href="tel:${esc(String(r.phone).replace(/\s/g, ''))}">${esc(r.phone)}</a>` : ''},
-        {k: 'email', h: 'Email', html: (r) => r.email ? `<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ''}
+        {k: 'usual', h: 'Usually comes'}, {k: 'age', h: 'Age', n: 1}, {k: 'phone', h: 'Phone', html: (r) => tel(r.phone)}, {k: 'email', h: 'Email', html: (r) => mail(r.email)}
       ], {sort: 'name', limit: 1000});
     };
     ['m-q', 'm-plan', 'm-f'].forEach((i) => $(i).addEventListener('input', go)); go();
   } else missing('members', 'member list');
 
   /* At risk */
+  const rc = R.counts || {};
   kpis('risk-kpis', [
-    {l: 'Red Alert', v: fmt((R.counts || {}).red ?? K.redAlert), s: 'below the monthly visit threshold', bad: 1},
-    {l: 'Amber', v: fmt((R.counts || {}).amber ?? K.amberAlert), s: 'visits dropping off'},
-    {l: 'Sleeping', v: fmt((R.counts || {}).sleeping ?? K.sleeping), s: 'not seen for the sleeping window'}
+    {l: 'Red Alert', v: fmt(rc.red ?? K.redAlert), s: 'members below the monthly visit threshold', bad: 1},
+    {l: 'Amber', v: fmt(rc.amber ?? K.amberAlert), s: 'members whose visits are dropping off'},
+    {l: 'Sleeping', v: fmt(rc.sleeping ?? K.sleeping), s: 'members not seen for the sleeping window'}
   ]);
   if (R.at) {
     const riskRows = [];
-    for (const seg of ['Red', 'Amber', 'Sleeping']) for (const id of (R[seg.toLowerCase()] || [])) { const m = byId.get(id) || {}; riskRows.push({segment: seg, name: m.name || '(not in member list yet)', plan: m.plan || '', monthly: m.monthly ?? null, started: m.started || '', lastSeen: m.lastSeen || '', phone: m.phone || '', email: m.email || ''}); }
+    for (const seg of ['Red', 'Amber', 'Sleeping']) for (const id of (R[seg.toLowerCase()] || [])) { const m = byId.get(id) || {}; riskRows.push({id, segment: seg, name: m.name || '(not in member list yet)', plan: m.plan || '', monthly: m.monthly ?? null, started: m.started || '', lastSeen: m.lastSeen || '', phone: m.phone || '', email: m.email || ''}); }
     const go = () => {
       const s = $('r-seg').value, q = $('r-q').value.trim().toLowerCase();
       const list = riskRows.filter((r) => (!s || r.segment === s) && (!q || r.name.toLowerCase().includes(q)));
       $('r-count').textContent = `${fmt(list.length)} shown`;
-      table('t-risk', list, [{k: 'segment', h: 'List', html: (r) => pill(r.segment)}, {k: 'name', h: 'Member'}, {k: 'plan', h: 'Plan'}, {k: 'monthly', h: 'Charge', n: 1, f: (v) => v == null ? '' : gbp(v)},
+      table('t-risk', list, [{k: 'segment', h: 'List', html: (r) => pill(r.segment)}, {k: 'name', h: 'Member', html: (r) => memberLink(r.id, r.name)}, {k: 'plan', h: 'Plan'}, {k: 'monthly', h: 'Charge', n: 1, f: (v) => v == null ? '' : gbp(v)},
         {k: 'started', h: 'Member since', f: dShort}, {k: 'lastSeen', h: 'Last visit', f: (v) => v ? dShort(v) : 'None on record'},
-        {k: 'phone', h: 'Phone', html: (r) => r.phone ? `<a href="tel:${esc(String(r.phone).replace(/\s/g, ''))}">${esc(r.phone)}</a>` : ''}, {k: 'email', h: 'Email', html: (r) => r.email ? `<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>` : ''}],
-        {sort: 'lastSeen', dir: 1, limit: 1500});
+        {k: 'phone', h: 'Phone', html: (r) => tel(r.phone)}, {k: 'email', h: 'Email', html: (r) => mail(r.email)}], {sort: 'lastSeen', dir: 1, limit: 1500});
     };
     ['r-seg', 'r-q'].forEach((i) => $(i).addEventListener('input', go)); go();
   } else missing('atrisk', 'at-risk');
@@ -463,14 +599,14 @@ function render(D) {
   kpis('pay-kpis', [
     {l: 'Overdue', v: gbp(ov.total ?? K.overdueAmount), s: `${fmt(ov.count ?? K.overdueCount)} memberships`, bad: (ov.count ?? K.overdueCount) > 0},
     {l: 'Failed payments, 92 days', v: fmt(fl.count ?? K.failed92), s: fl.total != null ? gbp(fl.total) + ' in value' : '', bad: (fl.count ?? K.failed92) > 0},
-    {l: 'Live direct debits', v: fmt(K.liveDD), s: `of ${fmt(K.membershipsTotal)} memberships`},
-    {l: 'Scheduled next month', v: gbp0(K.nextMonthExpected), s: `from ${fmt(K.nextMonthMemberships)} memberships`},
+    {l: 'Live direct debits', v: fmt(K.liveDD), s: `of ${fmt(K.membershipsTotal)} memberships`, bad: !K.liveDD},
+    {l: 'Scheduled next month', v: gbp0(K.nextMonthExpected), s: `from ${fmt(K.nextMonthMemberships)} memberships`, gold: 1},
     {l: 'Collected this month', v: gbp((L.payments || {}).total), s: `${gbp((L.payments || {}).recurring)} from memberships`}
   ]);
   rows('l-methods', L.methods || [], (d) => d[1], (d) => `${fmt(d[1])} memberships · ${fmt(d[3])} live DD`);
   rows('l-days', Y.days || [], (d) => d[1], (d) => fmt(d[1]) + ' memberships', 'var(--gold)');
   bars('f-forecast', L.forecast || [], [{i: 1, c: 'var(--navy)', n: 'Marked paid'}, {i: 2, c: 'var(--gold)', n: 'Still to collect'}], {left: 62, yf: gbp0, aria: 'Membership income by month'});
-  bars('f-till', L.till || [], [{i: 1, c: 'var(--navy)', n: 'Till sales'}], {left: 52, yf: gbp0, xf: dShort, aria: 'Till sales per day'});
+  bars('f-till', (L.till || []).slice(-30), [{i: 1, c: 'var(--navy)', n: 'Till sales'}], {left: 52, yf: gbp0, xf: dShort, aria: 'Till sales per day'});
   if (Y.at) {
     table('t-debtors', (ov.rows || []).map((r) => ({name: r[0], plan: r[1], method: r[2], amount: num(r[3]), days: num(r[4])})), [{k: 'name', h: 'Member'}, {k: 'plan', h: 'Plan'}, {k: 'method', h: 'Pays by'}, {k: 'amount', h: 'Owed', n: 1, f: gbp}, {k: 'days', h: 'Days overdue', n: 1}], {sort: 'amount', dir: -1, empty: 'Nobody is overdue.'});
     table('t-failed', (fl.rows || []).map((r) => ({name: r[0], failedOn: r[1], amount: num(r[2]), method: r[3], reason: r[4], retry: r[5]})), [{k: 'name', h: 'Member'}, {k: 'failedOn', h: 'Failed on', f: dShort}, {k: 'amount', h: 'Amount', n: 1, f: gbp}, {k: 'method', h: 'Method'}, {k: 'reason', h: 'Reason'}, {k: 'retry', h: 'Retry'}], {sort: 'failedOn', dir: -1, empty: 'No failed or declined payments in the last 92 days.'});
@@ -480,22 +616,22 @@ function render(D) {
       const q = $('p-q').value.trim().toLowerCase(), f = $('p-f').value;
       const list = pl.filter((m) => (!q || `${m.name} ${m.plan}`.toLowerCase().includes(q)) && (!f || (f === 'nodd' ? m.liveDD !== 'Yes' : m.method === f)));
       $('p-count').textContent = `${fmt(list.length)} of ${fmt(pl.length)} memberships`;
-      table('t-paylist', list, [{k: 'name', h: 'Member'}, {k: 'plan', h: 'Plan'}, {k: 'method', h: 'Pays by'}, {k: 'liveDD', h: 'Live DD'}, {k: 'paymentDay', h: 'Payment day'}, {k: 'started', h: 'Started', f: dShort}, {k: 'lastPaid', h: 'Last paid', f: dShort}, {k: 'ends', h: 'Ends', f: dShort}, {k: 'linked', h: 'Others on it', n: 1}], {sort: 'name', limit: 1000});
+      table('t-paylist', list, [{k: 'name', h: 'Member', html: (r) => memberLink(r.memberId, r.name)}, {k: 'plan', h: 'Plan'}, {k: 'method', h: 'Pays by'}, {k: 'liveDD', h: 'Live DD'}, {k: 'paymentDay', h: 'Payment day'}, {k: 'started', h: 'Started', f: dShort}, {k: 'lastPaid', h: 'Last paid', f: dShort}, {k: 'ends', h: 'Ends', f: dShort}, {k: 'linked', h: 'Others on it', n: 1}], {sort: 'name', limit: 1000});
     };
     ['p-q', 'p-f'].forEach((i) => $(i).addEventListener('input', go)); go();
     table('t-value', (Y.value || []).map((r) => ({rank: num(r[0]), name: r[1], membership: num(r[2]), products: num(r[3]), classes: num(r[4]), total: num(r[5])})), [{k: 'rank', h: '#', n: 1}, {k: 'name', h: 'Member'}, {k: 'membership', h: 'Membership', n: 1, f: gbp}, {k: 'products', h: 'Products', n: 1, f: gbp}, {k: 'classes', h: 'Classes', n: 1, f: gbp}, {k: 'total', h: 'Total', n: 1, f: gbp}], {sort: 'rank', dir: 1});
   } else missing('money', 'payments');
   rows('l-tenders', ((L.payments || {}).tenders || []), (d) => d[1], (d) => gbp(d[1]), 'var(--gold)');
-  table('t-planpay', ((L.payments || {}).byPlan || []).map((r) => ({plan: r[0], count: num(r[1]), amount: num(r[2])})), [{k: 'plan', h: 'Plan'}, {k: 'count', h: 'Payments', n: 1}, {k: 'amount', h: 'Collected', n: 1, f: gbp}], {sort: 'amount', dir: -1, empty: 'No membership payments yet this month.'});
+  table('t-planpay', planPay, ppCols, {sort: 'count', dir: -1, empty: 'No membership payments yet this month.'});
 
   /* Usage & times */
   if (L.visits) {
     kpis('vis-kpis', [
       {l: 'Check-ins, last 30 days', v: fmt(V.total), s: `${fmt(V.classVisits)} to classes`},
-      {l: 'Different members', v: fmt(V.unique), s: `${V.returningPct ?? '—'}% came more than once`},
+      {l: 'Different members', v: fmt(V.unique), s: `${V.returningPct ?? '—'}% came more than once`, gold: 1},
       {l: 'Busiest', v: V.peakHour || '—', s: `${V.busiestDay || '—'} is the busiest day`},
-      {l: 'Typical first and last check-in', v: `${V.avgFirstIn || '—'}`, s: `last at ${V.avgLastIn || '—'}`},
-      {l: 'How they checked in', v: fmt(V.door), s: `scanned at the door · ${fmt(V.staff)} by staff`}
+      {l: 'Typical first check-in', v: V.avgFirstIn || '—', s: `last at ${V.avgLastIn || '—'}`},
+      {l: 'Scanned at the door', v: fmt(V.door), s: `${fmt(V.staff)} checked in by staff`}
     ]);
     rows('l-bands', L.bands || [], (d) => d[1], (d) => `${fmt(d[1])} visits · ${fmt(d[2])} members`);
     rows('l-dow', L.dow || [], (d) => d[1], (d) => (+d[1]).toFixed(1) + ' a day', 'var(--gold)');
@@ -504,10 +640,10 @@ function render(D) {
     $('heat').innerHTML = `<div class="heat" role="img" aria-label="Check-ins by weekday and hour" style="grid-template-columns:2.6em repeat(${hrs.length || 15},minmax(0,1fr))"><div></div>${hrs.map((h, i) => `<div style="text-align:center">${i % 2 ? '' : h}</div>`).join('')}${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<div style="align-self:center">${d}</div>` + (heat[d] || []).map((x, i) => `<div class="c" title="${d} ${hrs[i]}:00 – ${x} check-ins"><span style="opacity:${x ? 0.15 + 0.85 * x / hmax : 0}"></span></div>`).join('')).join('')}</div>`;
     rows('l-freq', L.freq || [], (d) => d[1], (d) => fmt(d[1]) + ' members');
     table('t-daily', (L.daily || []).map((d) => ({day: d[0], visits: (+d[1] || 0) + (+d[2] || 0), club: num(d[1]), cls: num(d[2]), firstIn: d[3] || '', lastIn: d[4] || ''})), [{k: 'day', h: 'Day', f: dLong}, {k: 'visits', h: 'Check-ins', n: 1}, {k: 'club', h: 'Club', n: 1}, {k: 'cls', h: 'Classes', n: 1}, {k: 'firstIn', h: 'First in'}, {k: 'lastIn', h: 'Last in'}], {sort: 'day', dir: -1});
-    table('t-top', (L.topVisitors || []).map((r) => ({name: r[1], visits: num(r[2]), days: num(r[3]), cls: num(r[4]), door: num(r[5]), mins: num(r[6]), first: r[7], last: r[8]})), [{k: 'name', h: 'Member'}, {k: 'visits', h: 'Visits', n: 1}, {k: 'days', h: 'Days', n: 1}, {k: 'cls', h: 'Classes', n: 1}, {k: 'door', h: 'Door scans', n: 1}, {k: 'mins', h: 'Avg minutes', n: 1}, {k: 'first', h: 'First visit', f: dShort}, {k: 'last', h: 'Last visit', f: dShort}], {sort: 'visits', dir: -1});
+    table('t-top', (L.topVisitors || []).map((r) => ({id: r[0], name: r[1], visits: num(r[2]), days: num(r[3]), cls: num(r[4]), door: num(r[5]), mins: num(r[6]), first: r[7], last: r[8]})), [{k: 'name', h: 'Member', html: (r) => memberLink(r.id, r.name)}, {k: 'visits', h: 'Visits', n: 1}, {k: 'days', h: 'Days', n: 1}, {k: 'cls', h: 'Classes', n: 1}, {k: 'door', h: 'Door scans', n: 1}, {k: 'mins', h: 'Avg minutes', n: 1}, {k: 'first', h: 'First visit', f: dShort}, {k: 'last', h: 'Last visit', f: dShort}], {sort: 'visits', dir: -1});
   } else missing('visits', 'live');
 
-  /* Classes & diary */
+  /* Classes & diary, Staff */
   if (L.classes) {
     rows('l-util', [...L.classes].sort((a, b) => b[5] - a[5]), (d) => d[5], (d) => `${d[5]}% full · ${d[2]} of ${d[6]}`);
     table('t-classes', L.classes.map((r) => ({c: r[0], s: num(r[1]), b: num(r[2]), a: num(r[3]), ns: num(r[4]), u: num(r[5])})), [{k: 'c', h: 'Class'}, {k: 's', h: 'Sessions run', n: 1}, {k: 'b', h: 'Booked', n: 1}, {k: 'a', h: 'Checked in', n: 1}, {k: 'ns', h: 'No-shows', n: 1}, {k: 'u', h: 'Full', n: 1, f: (v) => v == null ? '' : v + '%'}], {sort: 'u', dir: -1});
@@ -517,8 +653,6 @@ function render(D) {
     table('t-upcoming', ses.filter((s) => s.start >= now), scols, {sort: 'start', dir: 1, empty: 'No classes in the diary for the next two weeks.'});
     table('t-recent', ses.filter((s) => s.start < now), scols, {sort: 'start', dir: -1, empty: 'No classes in the last two weeks.'});
     table('t-appts', (L.appointments || []).map((r) => ({start: r[0], type: r[1], w: r[2], room: r[3], m: r[4]})), [{k: 'start', h: 'When', f: dLong}, {k: 'type', h: 'Appointment'}, {k: 'w', h: 'With'}, {k: 'room', h: 'Room'}, {k: 'm', h: 'Booked'}], {sort: 'start', dir: 1, empty: 'No PT or 1-to-1 appointments booked in the next two weeks.'});
-
-    /* Staff */
     const up = ses.filter((s) => s.start >= now), load = {};
     for (const s of up) if (s.i) load[s.i] = (load[s.i] || 0) + 1;
     rows('l-load', Object.entries(load).sort((a, b) => b[1] - a[1]), (d) => d[1], (d) => d[1] + ' classes', 'var(--gold)');
@@ -530,7 +664,7 @@ function render(D) {
   /* Growth */
   if (L.growth) {
     bars('f-growth', L.growth, [{i: 1, c: 'var(--navy)', n: 'Joined'}, {i: 2, c: 'var(--bad)', n: 'Left'}], {grouped: true, aria: 'Memberships joined and left by month'});
-    rows('l-sources', L.sources || [], (d) => d[1], (d) => fmt(d[1]) + ' contacts');
+    rows('l-sources', L.sources || [], (d) => d[1], (d) => fmt(d[1]) + ' contacts', 'var(--gold)');
     table('t-joiners', (L.latestJoiners || []).map((r) => ({name: r[0], started: r[1], plan: r[2], source: r[3], visits: num(r[4])})), [{k: 'name', h: 'Member'}, {k: 'started', h: 'Started', f: dShort}, {k: 'plan', h: 'Plan'}, {k: 'source', h: 'Source'}, {k: 'visits', h: 'Visits since', n: 1}], {sort: 'started', dir: -1});
     table('t-leavers', (L.leavers || []).map((r) => ({name: r[0], cancelled: r[1], plan: r[2], sw: r[3]})), [{k: 'name', h: 'Member'}, {k: 'cancelled', h: 'Cancelled', f: dShort}, {k: 'plan', h: 'Plan'}, {k: 'sw', h: 'Plan switch'}], {sort: 'cancelled', dir: -1, empty: 'No cancellations in the last 12 months.'});
     table('t-bench', (L.bench || []).map((r) => ({m: r[0], you: r[1], med: r[2], p: r[3]})), [{k: 'm', h: 'Measure'}, {k: 'you', h: 'Brandon Hall', n: 1}, {k: 'med', h: 'Typical similar club', n: 1}, {k: 'p', h: 'Percentile', n: 1}]);
@@ -539,7 +673,7 @@ function render(D) {
   /* Club */
   const N = L.notifications || {};
   kpis('club-kpis', [
-    {l: 'In the club now', v: fmt(K.inClub), s: K.lastDoorScan ? 'last door scan ' + K.lastDoorScan : ''},
+    {l: 'In the club now', v: fmt(K.inClub), s: K.lastDoorScan ? 'last door scan ' + K.lastDoorScan : '', gold: 1},
     {l: 'Open notifications', v: fmt(N.open), s: `${fmt(N.total)} in the last 7 days`},
     {l: 'Tasks', v: fmt(K.tasksAll), s: `${fmt(K.tasksOverdue)} overdue · ${fmt(K.tasksDueToday)} due today`},
     {l: 'Birthdays today', v: K.birthdays ? String(K.birthdays).split(',').length : '0', s: K.birthdays || 'none today'}
@@ -547,6 +681,8 @@ function render(D) {
   table('t-inclub', (L.inClub || []).map((r) => ({name: r[0], since: r[1], flags: r[2]})), [{k: 'name', h: 'Member'}, {k: 'since', h: 'Checked in', f: dShort}, {k: 'flags', h: 'Flags'}], {sort: 'since', dir: -1, empty: 'Nobody is checked in right now.'});
   rows('l-ntypes', N.byType || [], (d) => d[1], (d) => fmt(d[1]));
   table('t-notes', (N.list || []).map((r) => ({when: r[0], type: r[1], member: r[2], msg: r[3]})), [{k: 'when', h: 'When', f: dShort}, {k: 'type', h: 'Type'}, {k: 'member', h: 'Member'}, {k: 'msg', h: 'Message', html: (r) => `<span style="white-space:normal">${esc(r.msg)}</span>`}], {sort: 'when', dir: -1, empty: 'No notifications in the last 7 days.'});
+
+  document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { show(b.dataset.go); window.scrollTo({top: document.querySelector('.tabbar').offsetTop, behavior: 'smooth'}); }));
 }
 
 /* ---------- tabs ---------- */
@@ -568,7 +704,7 @@ async function load(rsa) {
   show(tabs.some((x) => x.dataset.tab === t) ? t : 'overview');
   render(D);
 }
-// Remember the unlocked key for this browser tab only (cleared when the tab closes or on Sign out).
+// The unlocked key is kept for this browser tab only (cleared when the tab closes or on Sign out).
 (async () => { try { const s = sessionStorage.getItem('bh-spa-k'); if (s) await load(await crypto.subtle.importKey('pkcs8', b64(s), {name: 'RSA-OAEP', hash: 'SHA-256'}, false, ['decrypt'])); } catch (e) { try { sessionStorage.removeItem('bh-spa-k'); } catch (er) {} } })();
 $('login').addEventListener('submit', async (e) => {
   e.preventDefault();
