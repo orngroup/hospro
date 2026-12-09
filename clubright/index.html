@@ -38,26 +38,25 @@ a{color:var(--navy)}
 #gate button[disabled]{opacity:.6;cursor:wait}
 #err{color:var(--bad);font-size:14px;min-height:20px;margin-top:10px}
 
-/* banner */
-.hero{position:relative;color:#fff;background:var(--navy2) url('https://www.brandonhallhotelandspa.com/assets/img/pool.jpg') center 40%/cover no-repeat}
-.hero::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(29,42,54,.94) 0%,rgba(29,42,54,.82) 45%,rgba(29,42,54,.45) 100%)}
-.hero .wrap{position:relative;padding-top:28px;padding-bottom:28px;display:grid;grid-template-columns:1fr auto;gap:20px 32px;align-items:end}
-.hero .logo{width:150px;height:auto;display:block;margin-bottom:14px}
-.hero h1{color:#fff;font-size:clamp(34px,5vw,52px);margin:0;line-height:1;letter-spacing:.02em}
-.hero .sub{color:var(--gold);letter-spacing:.2em;text-transform:uppercase;font-size:12px;margin:8px 0 14px}
-.hero .lede{max-width:60ch;margin:0;color:rgba(255,255,255,.88);font-size:16px}
-.hero .lede b{color:#fff}
-.upd{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
-.upd span{font-size:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:3px 10px;color:rgba(255,255,255,.85)}
+/* banner: one slim row */
+.hero{position:relative;color:#fff;background:var(--navy2) url('https://www.brandonhallhotelandspa.com/assets/img/pool.jpg') center 45%/cover no-repeat}
+.hero::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(29,42,54,.96) 0%,rgba(29,42,54,.9) 55%,rgba(29,42,54,.75) 100%)}
+.hero .wrap{position:relative;padding-top:12px;padding-bottom:12px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px}
+.hero .id{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.hero h1{color:#fff;font-size:26px;margin:0;line-height:1.1;letter-spacing:.02em}
+.hero .sub{color:var(--gold);letter-spacing:.16em;text-transform:uppercase;font-size:11px}
+.upd{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 auto}
+.upd span{font-size:12px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:2px 9px;color:rgba(255,255,255,.85);white-space:nowrap}
 .upd b{color:#fff}
 .upd .stale{background:rgba(179,65,47,.35);border-color:rgba(255,180,170,.5)}
-.links{display:flex;flex-direction:column;gap:8px;min-width:220px}
-.btn{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;font:700 14px Lato,sans-serif;border-radius:4px;padding:10px 14px;min-height:42px;cursor:pointer;border:1px solid rgba(255,255,255,.35);color:#fff;background:rgba(255,255,255,.08)}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font:700 13px Lato,sans-serif;border-radius:4px;padding:6px 12px;min-height:34px;cursor:pointer;border:1px solid rgba(255,255,255,.3);color:#fff;background:rgba(255,255,255,.06);white-space:nowrap}
 .btn:hover{background:rgba(255,255,255,.16)}
 .btn.gold{background:var(--gold);border-color:var(--gold);color:var(--navy2)}
 .btn.gold:hover{background:#c9ab8f}
 .btn span{font-weight:400;opacity:.8}
-@media(max-width:760px){.hero .wrap{grid-template-columns:1fr}.links{flex-direction:row;flex-wrap:wrap}.links .btn{flex:1 1 160px}}
+.lede{margin:0 0 16px;color:var(--muted);font-size:15px}
+.lede b{color:var(--navy)}
 
 /* tabs */
 .tabbar{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 2px 10px rgba(44,62,80,.05)}
@@ -168,17 +167,12 @@ footer a{color:var(--muted)}
 <div id="app" hidden>
 <header class="hero">
   <div class="wrap">
-    <div>
-      <img class="logo" src="https://www.brandonhallhotelandspa.com/assets/brand/logo-white.svg" alt="Brandon Hall Hotel &amp; Spa" onerror="this.src='../bh-logo.svg'">
-      <h1>Brandon Spa</h1>
-      <div class="sub">Health club &amp; spa · Owner dashboard</div>
-      <p class="lede" id="lede"></p>
-      <div class="upd" id="upd"></div>
-    </div>
+    <div class="id"><h1>Brandon Spa</h1><span class="sub">Owner dashboard</span></div>
+    <div class="upd" id="upd"></div>
     <nav class="links" aria-label="Quick links">
-      <a class="btn gold" href="https://brandonhall.clubright.co.uk/ClubOverview" target="_blank" rel="noopener">Open ClubRight <span>↗</span></a>
-      <a class="btn" href="https://www.brandonhallhotelandspa.com/spa-leisure/" target="_blank" rel="noopener">Brandon Spa website <span>↗</span></a>
-      <button class="btn" id="signout" type="button">Sign out <span>⏻</span></button>
+      <a class="btn gold" href="https://brandonhall.clubright.co.uk/ClubOverview" target="_blank" rel="noopener">ClubRight <span>↗</span></a>
+      <a class="btn" href="https://www.brandonhallhotelandspa.com/spa-leisure/" target="_blank" rel="noopener">Website <span>↗</span></a>
+      <button class="btn" id="signout" type="button">Sign out</button>
     </nav>
   </div>
 </header>
@@ -200,6 +194,7 @@ footer a{color:var(--muted)}
 
 <main class="wrap">
   <section id="overview" role="tabpanel">
+    <p class="lede" id="lede"></p>
     <div class="kpis" id="ov-kpis"></div>
     <div class="two">
       <div class="card"><div class="card-h"><h3>Needs attention</h3></div><ul class="att" id="att"></ul></div>
@@ -229,7 +224,7 @@ footer a{color:var(--muted)}
     <div class="plans" id="plan-cards"></div>
     <div class="two">
       <div class="card"><div class="card-h"><h3>Take-up by plan</h3></div><div id="l-plans"></div><p class="note">Members are people; a joint or family membership covers more than one person.</p></div>
-      <div class="card"><div class="card-h"><h3>Membership payments by plan, this month</h3></div><div id="t-planpay2"></div><p class="note">What ClubRight has recorded as collected so far this month.</p></div>
+      <div class="card"><div class="card-h"><h3>Membership payments by plan, this month</h3></div><div id="t-planpay2"></div><p class="note">ClubRight records standing-order payments on the due date without seeing the money, so they show here with no amount. Its payment records start on 2 December 2026.</p></div>
     </div>
     <div class="callout" id="plan-note"></div>
   </section>
@@ -260,7 +255,7 @@ footer a{color:var(--muted)}
       <span class="count" id="r-count"></span>
     </div>
     <div id="t-risk"></div>
-    <p class="note">Red Alert is fewer visits than the club's monthly threshold; Sleeping is not seen for the club's sleeping window. Check-ins only began reaching ClubRight on 3 December 2026, so these lists are long for now.</p>
+    <p class="note">Red Alert is fewer visits than the club's monthly threshold; Sleeping is not seen for the club's sleeping window. These lists count people, so they are higher than the Overview's figures, which ClubRight counts by membership (a joint or family membership is one). Check-ins only began reaching ClubRight on 3 December 2026, so these lists are long for now.</p>
   </section>
 
   <section id="money" role="tabpanel" hidden>
@@ -287,7 +282,7 @@ footer a{color:var(--muted)}
     <div id="t-paylist"></div>
     <div class="two" style="margin-top:16px">
       <div class="card"><div class="card-h"><h3>Till takings by payment method, this month</h3></div><div id="l-tenders"></div></div>
-      <div class="card"><div class="card-h"><h3>Membership payments by plan, this month</h3></div><div id="t-planpay"></div></div>
+      <div class="card"><div class="card-h"><h3>Membership payments by plan, this month</h3></div><div id="t-planpay"></div><p class="note">Standing-order payments are recorded with no amount. Records start on 2 December 2026.</p></div>
     </div>
     <h2>Members who have paid the most</h2><div id="t-value"></div>
   </section>
@@ -296,7 +291,7 @@ footer a{color:var(--muted)}
     <div class="kpis" id="vis-kpis"></div>
     <div class="two">
       <div class="card"><div class="card-h"><h3>When members come in, last 30 days</h3></div><div id="l-bands"></div>
-        <h3 style="margin-top:20px">Average check-ins on each weekday</h3><div id="l-dow"></div></div>
+        <h3 style="margin-top:20px">Average check-ins on each weekday</h3><div id="l-dow"></div><p class="note">Full days since check-ins started reaching ClubRight; today is left out until it is over.</p></div>
       <div class="card"><div class="card-h"><h3>Check-ins by hour, weekdays and weekends</h3></div>
         <div class="legend"><span><i style="background:var(--navy)"></i>Weekdays</span><span><i style="background:var(--gold)"></i>Weekends</span></div>
         <div class="fig" id="f-hours"></div></div>
@@ -452,10 +447,11 @@ function render(D) {
   const L = D.live || {}, P = D.people || {}, Y = D.pay || {}, R = D.risk || {};
   const K = L.kpi || {}, V = L.visits || {};
 
-  $('upd').innerHTML = [['live', 'Live figures'], ['people', 'Members'], ['pay', 'Payments'], ['risk', 'At risk']].map(([p, lab]) => {
+  $('upd').innerHTML = [['live', 'Live'], ['people', 'Members'], ['pay', 'Payments'], ['risk', 'At risk']].map(([p, lab]) => {
     const at = (D[p] || {}).at; if (!at) return `<span class="stale">${lab}: <b>not loaded</b></span>`;
     const t = new Date(at), hrs = (Date.now() - t) / 36e5, limit = p === 'live' ? 3 : 30;
-    return `<span class="${hrs > limit ? 'stale' : ''}">${lab} <b>${t.toLocaleString('en-GB', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</b></span>`;
+    const same = t.toDateString() === new Date().toDateString();
+    return `<span class="${hrs > limit ? 'stale' : ''}" title="${lab} updated ${t.toLocaleString('en-GB')}">${lab} <b>${t.toLocaleString('en-GB', same ? {hour: '2-digit', minute: '2-digit'} : {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</b></span>`;
   }).join('');
   $('lede').innerHTML = L.kpi ? `<b>${fmt(K.activeMembers)}</b> active members. In the last 30 days <b>${fmt(V.unique)}</b> different members checked in <b>${fmt(V.total)}</b> times, busiest at <b>${esc(V.peakHour || '—')}</b> on <b>${esc(V.busiestDay || '—')}s</b>.` : 'Live figures have not been loaded yet.';
 
@@ -467,10 +463,10 @@ function render(D) {
   for (const m of tbl(Y.memberships)) for (const id of [m.memberId, ...String(m.linkedIds || '').split(',')]) if (id && !payBy.has(id)) payBy.set(id, m);
   const alert = new Map(), rank = {Red: 3, Amber: 2, Sleeping: 1};
   for (const seg of ['Sleeping', 'Amber', 'Red']) for (const id of (R[seg.toLowerCase()] || [])) if (!alert.has(id) || rank[seg] > rank[alert.get(id)]) alert.set(id, seg);
-  const cut = daysAgo(30), byId = new Map();
+  const byId = new Map();
   const view = members.map((m) => {
     const p = payBy.get(m.id) || {};
-    const v = { ...m, monthly: num(m.monthly), age: num(m.age), visits30: visits30.has(m.id) ? visits30.get(m.id) : (m.lastSeen && m.lastSeen >= cut ? 1 : 0),
+    const v = { ...m, monthly: num(m.monthly), age: num(m.age), visits30: visits30.get(m.id) || 0,
       paysBy: p.method || '', liveDD: p.method ? (p.liveDD ? 'Yes' : 'No') : '', lastPaid: p.lastPaid || '', alert: alert.get(m.id) || '', usual: usual.get(m.id) || '' };
     byId.set(m.id, v); return v;
   });
@@ -483,13 +479,13 @@ function render(D) {
       {l: 'Active members', v: fmt(K.activeMembers), s: `${fmt(K.activeMemberships)} memberships · not overdue`},
       {l: 'In the club now', v: fmt(K.inClub), s: `${fmt(K.doorToday)} door check-ins today`, gold: 1},
       {l: 'New this month', v: fmt(K.newMonth), s: `${fmt(K.newToday)} today · ${fmt(K.leftMonth)} left this month`},
-      {l: 'Recurring income, this month', v: gbp0(K.recurringCurrent), s: `vs ${gbp0(K.recurringPrevious)} last month`, gold: 1},
+      {l: 'Recurring income (ClubRight tile)', v: gbp0(K.recurringCurrent), s: `regular charges on active memberships · ${gbp0(K.recurringPrevious)} a month ago`, gold: 1},
       {l: 'Scheduled next month', v: gbp0(K.nextMonthExpected), s: `from ${fmt(K.nextMonthMemberships)} memberships`},
       {l: 'Till takings today', v: gbp(K.tillToday), s: 'discounts left out'}
     ]);
     const att = [];
     const item = (lvl, text, tab) => att.push(`<li><span class="dot ${lvl}"></span><span>${text}</span>${tab ? `<button data-go="${tab}">View</button>` : '<span></span>'}</li>`);
-    item(K.redAlert > 0 ? 'bad' : '', `<b>${fmt(K.redAlert)}</b> memberships on Red Alert and <b>${fmt(K.amberAlert)}</b> on Amber`, 'atrisk');
+    item(K.redAlert > 0 ? 'bad' : '', `<b>${fmt(K.redAlert)}</b> memberships on Red Alert and <b>${fmt(K.amberAlert)}</b> on Amber${(R.counts || {}).red ? ` (${fmt(R.counts.red)} and ${fmt(R.counts.amber)} people)` : ''}`, 'atrisk');
     item(K.liveDD ? '' : 'warn', `<b>${fmt(K.membershipsTotal - (K.liveDD || 0))}</b> of ${fmt(K.membershipsTotal)} memberships have no live direct debit`, 'money');
     item(K.overdueCount > 0 ? 'bad' : '', K.overdueCount > 0 ? `<b>${gbp(K.overdueAmount)}</b> overdue on <b>${fmt(K.overdueCount)}</b> memberships` : 'Nobody is overdue', 'money');
     item(K.failed92 > 0 ? 'bad' : '', K.failed92 > 0 ? `<b>${fmt(K.failed92)}</b> failed payments in the last 92 days` : 'No failed payments in the last 92 days', K.failed92 > 0 ? 'money' : '');
@@ -601,7 +597,7 @@ function render(D) {
     {l: 'Failed payments, 92 days', v: fmt(fl.count ?? K.failed92), s: fl.total != null ? gbp(fl.total) + ' in value' : '', bad: (fl.count ?? K.failed92) > 0},
     {l: 'Live direct debits', v: fmt(K.liveDD), s: `of ${fmt(K.membershipsTotal)} memberships`, bad: !K.liveDD},
     {l: 'Scheduled next month', v: gbp0(K.nextMonthExpected), s: `from ${fmt(K.nextMonthMemberships)} memberships`, gold: 1},
-    {l: 'Collected this month', v: gbp((L.payments || {}).total), s: `${gbp((L.payments || {}).recurring)} from memberships`}
+    {l: 'Till takings this month', v: gbp((L.payments || {}).tillTotal), s: `${fmt((L.payments || {}).recurringCount)} membership payments recorded`}
   ]);
   rows('l-methods', L.methods || [], (d) => d[1], (d) => `${fmt(d[1])} memberships · ${fmt(d[3])} live DD`);
   rows('l-days', Y.days || [], (d) => d[1], (d) => fmt(d[1]) + ' memberships', 'var(--gold)');
@@ -634,7 +630,10 @@ function render(D) {
       {l: 'Scanned at the door', v: fmt(V.door), s: `${fmt(V.staff)} checked in by staff`}
     ]);
     rows('l-bands', L.bands || [], (d) => d[1], (d) => `${fmt(d[1])} visits · ${fmt(d[2])} members`);
-    rows('l-dow', L.dow || [], (d) => d[1], (d) => (+d[1]).toFixed(1) + ' a day', 'var(--gold)');
+    const dn = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], acc = {};
+    for (const d of (L.daily || [])) { if (!d[0] || d[0] >= today() || (V.firstCheckIn && d[0] < V.firstCheckIn)) continue; const w = dn[new Date(d[0] + 'T12:00').getDay()]; (acc[w] = acc[w] || [0, 0]); acc[w][0] += (+d[1] || 0) + (+d[2] || 0); acc[w][1]++; }
+    const dowRows = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].filter((w) => acc[w]).map((w) => [w, acc[w][0] / acc[w][1], acc[w][1]]);
+    rows('l-dow', dowRows, (d) => d[1], (d) => `${(+d[1]).toFixed(1)} a day · ${d[2]} day${d[2] > 1 ? 's' : ''} recorded`, 'var(--gold)');
     bars('f-hours', L.hours || [], [{i: 1, c: 'var(--navy)', n: 'Weekdays'}, {i: 2, c: 'var(--gold)', n: 'Weekends'}], {grouped: true, aria: 'Check-ins by hour'});
     const hrs = (L.hours || []).map((h) => h[0]), heat = L.heat || {}, hmax = Math.max(...Object.values(heat).flat(), 1);
     $('heat').innerHTML = `<div class="heat" role="img" aria-label="Check-ins by weekday and hour" style="grid-template-columns:2.6em repeat(${hrs.length || 15},minmax(0,1fr))"><div></div>${hrs.map((h, i) => `<div style="text-align:center">${i % 2 ? '' : h}</div>`).join('')}${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<div style="align-self:center">${d}</div>` + (heat[d] || []).map((x, i) => `<div class="c" title="${d} ${hrs[i]}:00 – ${x} check-ins"><span style="opacity:${x ? 0.15 + 0.85 * x / hmax : 0}"></span></div>`).join('')).join('')}</div>`;

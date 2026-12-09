@@ -31,15 +31,15 @@ Follow COMMON.md. Build `/tmp/cr/live.json`:
    `joinsDaily`: memberTrend as `[date, new, cancelled]`; `till`: tillSales as `[date, total, transactions]`;
    `freq`: visitFrequency as `["No visits", n]`, `["1–3 visits", n]`, `["4–8 visits", n]`, `["9–15 visits", n]`, `["16+ visits", n]`;
    `growth`: netGain as `[label, joined, left]`; `kpi.newMonth` / `kpi.leftMonth` = the current month's netGain joined / left.
-9. `dashboard_read` action `visits` fields {range: 30, top: 25} →
+9. `dashboard_read` action `visits` fields {range: 30, top: 100}, then again with `skip` = the number of members you have so far until you have membersWhoVisited members →
    - `visits`: {total: totalVisits, unique: uniqueMembers, classVisits, clubVisits, peakHour, busiestDay,
      returningPct: returningPercent, firstCheckIn: clubFirstCheckIn, avgFirstIn: averageFirstCheckIn,
      avgLastIn: averageLastCheckIn, door: visitsBySource.door, staff: visitsBySource.staff, avgMinutes: averageVisitMinutes}
    - `daily`: from `daily`, only dates on or after clubFirstCheckIn, as `[date, club, class, firstCheckIn, lastCheckIn]`, oldest first.
-   - `hours`: hours 05 to 19 as `["05", visitsByHourWeekdays["05:00"], visitsByHourWeekends["05:00"]]`.
-   - `heat`: keys Mon Tue Wed Thu Fri Sat Sun, each 15 numbers for 05:00 to 19:00 from visitsByDayOfWeekAndHour.
+   - `hours`: hours 05 to 21 as `["05", visitsByHourWeekdays["05:00"], visitsByHourWeekends["05:00"]]`.
+   - `heat`: keys Mon Tue Wed Thu Fri Sat Sun, each 17 numbers for 05:00 to 21:00 from visitsByDayOfWeekAndHour.
    - `dow`: daysRanked in Monday-to-Sunday order as `[day, perDay]`.
-   - `topVisitors`: the members list as `[memberId, name, visits, daysVisited (or visits), classVisits, doorVisits, averageMinutes, firstVisit, lastVisit]`.
+   - `topVisitors`: EVERY member who visited (all pages), as `[memberId, name, visits, daysVisited (or visits), classVisits, doorVisits, averageMinutes, firstVisit, lastVisit]`.
 10. `dashboard_read` action `visits` three times with sinceDate today−29, untilDate today, top 1, and
     fromTime/toTime 05:00–08:59, 09:00–15:59, 16:00–22:59 → `bands`: `["Early morning (05:00–08:59)", totalVisits, uniqueMembers]`,
     `["Daytime (09:00–15:59)", …]`, `["Evening (16:00–22:59)", …]`.
