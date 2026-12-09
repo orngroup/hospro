@@ -23,7 +23,7 @@ It reads four encrypted files in the GitHub repo orngroup/hospro (branch main), 
    mkdir -p /tmp/cr/out && cd /tmp/cr
    curl -fsSL -o seal.mjs https://raw.githubusercontent.com/orngroup/hospro/main/clubright/tools/seal.mjs
    curl -fsSL -o keys.json https://raw.githubusercontent.com/orngroup/hospro/main/clubright/keys.json
-2. Make the ClubRight calls your recipe lists and build the JSON it describes. Write it with the Write tool to /tmp/cr/<name>.json (name = live, people, pay or risk). Build it in pieces if it is long, but the final file must be one JSON object.
+2. Make the ClubRight calls your recipe lists and build the JSON it describes. Write it with the Write tool to /tmp/cr/<name>.json (name = live, people, pay or risk). ClubRight answers are long, so never hold them all: after EACH call, add that call's rows to the JSON file straight away with a short python snippet (load the file or start from {}, extend the list or set the key, save), keeping only the fields the recipe lists. The final file must be one JSON object.
 3. Seal it:  cd /tmp/cr && node seal.mjs keys.json <name>.json <name> out
    It prints one line per file: "<file> <chars> <gitBlobSha>". It refuses bad JSON: fix and re-run.
 4. Commit with git (this keeps the sealed text byte-exact):
