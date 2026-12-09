@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spa &amp; Leisure · HosDesk</title>
+<meta name="robots" content="noindex">
+<!--
+  HosDesk · Spa & Leisure tab (staff reference). Brandon Hall Hotel & Spa.
+  Updated 9 Dec 2026 from ClubRight. Self-contained: no other files needed.
+  To change a time, price or class, edit the DATA block in the script at the bottom of this file.
+-->
+<style>
+:root{--navy:#16273f;--navy2:#2c3e50;--gold:#c6902f;--ink:#1d2733;--soft:#5d6b7a;--line:#e6eaef;--bg:#eef1f5;--card:#fff;--teal:#2f8f80;--red:#c0392b;--amber:#d79a2b}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.45}
+a{color:var(--navy2)}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+.h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px;margin:0 0 16px}
+.h h1{font-family:"Cormorant Garamond",Georgia,serif;font-size:32px;margin:0;color:var(--navy)}
+.h p{margin:2px 0 0;color:var(--soft);font-size:13px}
+.status{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--soft)} .dot.open{background:var(--teal)} .dot.closed{background:var(--red)} .dot.soon{background:var(--amber)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;border-top:3px solid var(--gold)}
+.card h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;margin:0 0 10px;color:var(--navy2)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-top:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--soft);border-top:0}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.today td{background:#fbf5e8;font-weight:600}
+.muted{color:var(--soft);font-size:13px}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:#e8eef5;color:var(--navy2)}
+.tag.off{background:#f3e3e1;color:var(--red)}
+ul{margin:0;padding-left:18px} li{margin:4px 0}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{display:inline-block;background:var(--navy2);color:#fff;text-decoration:none;font-weight:600;font-size:13px;padding:9px 14px;border-radius:8px}
+.btn.line{background:transparent;color:var(--navy2);box-shadow:inset 0 0 0 1.5px var(--navy2)}
+.say{background:#f5f7fa;border-left:3px solid var(--gold);padding:8px 12px;border-radius:4px;font-size:14px;margin:8px 0 0}
+.wide{grid-column:1/-1}
+.card{min-width:0;overflow-x:auto}
+@media (max-width:520px){.grid{grid-template-columns:1fr}.h h1{font-size:26px}#tt th:nth-child(4),#tt td:nth-child(4),#tt th:nth-child(7),#tt td:nth-child(7){display:none}#tt td,#tt th{padding:7px 4px}}
+@media print{body{background:#fff}.btns{display:none}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="h">
+    <div><h1>Spa &amp; Leisure</h1><p>Staff reference · updated 9 December 2026 from ClubRight</p></div>
+    <div class="status"><span class="dot" id="dot"></span><span id="status">…</span></div>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Opening times</h2>
+      <table id="hours"><tr><th>Day</th><th>Open</th><th>Close</th><th>Last entry</th></tr></table>
+      <p class="muted">These are the check-in times set in ClubRight (Settings › Club Access). Bank holiday and festive closures are added there as dated rows.</p>
+    </section>
+
+    <section class="card">
+      <h2>Today's classes</h2>
+      <div id="today"></div>
+      <h2 style="margin-top:16px">Busy and quiet</h2>
+      <ul>
+        <li><b>Busiest:</b> weekdays 5pm – 7pm, then 6am and 9am.</li>
+        <li><b>Quietest:</b> 10am – 3pm and weekends.</li>
+      </ul>
+      <p class="say">Guest asks when it's quiet? “Mid-morning to early afternoon is the most peaceful time for a swim.”</p>
+    </section>
+
+    <section class="card wide">
+      <h2>Weekly class timetable</h2>
+      <table id="tt"><tr><th>Day</th><th>Time</th><th>Class</th><th class="r">Length</th><th>Room</th><th>Instructor</th><th class="r">Places</th></tr></table>
+      <p class="muted">Members book in the ClubRight app up to 14 days ahead (new days open at 6.00am) and can cancel up to 1 hour before. Hotel guests: book them on in ClubRight or ask the spa team. The live diary is in ClubRight › Diary.</p>
+    </section>
+
+    <section class="card">
+      <h2>Guest use of the leisure club</h2>
+      <ul>
+        <li>Complimentary for hotel guests during opening times.</li>
+        <li>Guests bring towels from their room.</li>
+        <li>Under-16s must be supervised by an adult in the pool. No children in the pool after 7.00pm.</li>
+        <li>Facilities: indoor pool, sauna, steam room, gym, studio.</li>
+        <li>Spa treatments: <span class="tag off">Not available</span> – no therapist at present.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Membership plans on sale</h2>
+      <table id="plans"><tr><th>Plan</th><th class="r">Price</th><th>Who</th></tr></table>
+      <p class="muted">Monthly plans: direct debit on the 1st, with a part-month payment when they join. Annual plans: paid by card up front.</p>
+      <div class="btns" style="margin-top:10px">
+        <a class="btn" href="https://brandonhallhotelandspa.clubright.co.uk/MemberArea/SelectMembership" target="_blank" rel="noopener">Join online link</a>
+      </div>
+      <p class="say">Interested guest? Send them the Join online link, or take their name and email for the spa team.</p>
+    </section>
+
+    <section class="card">
+      <h2>Existing members' plans (not on sale)</h2>
+      <table id="legacy"><tr><th>Plan</th><th class="r">Price</th><th>Notes</th></tr></table>
+      <p class="muted">Brought across from the old system; list prices shown – many members pay their own price, so check their membership in ClubRight. Discounted Monthly (£50 a month) is only shown on the join page with promo code <b>BLUE15</b>.</p>
+    </section>
+
+    <section class="card">
+      <h2>Checking people in</h2>
+      <ul>
+        <li>Members scan the rotating QR code in their ClubRight app at the Welcome Screen.</li>
+        <li>No phone? Find them in ClubRight and press <b>Check in</b> on their profile, or they type their number on the keypad.</li>
+        <li>A visit ends on its own after 2 hours.</li>
+        <li>“Entry refused – Club Access Limit”: the member has reached the visit limit on their membership. Check their record in ClubRight.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Contacts and links</h2>
+      <table>
+        <tr><td>Spa manager</td><td>John-Henry Love</td></tr>
+        <tr><td>Spa email</td><td><a href="mailto:spa@brandonhallhotelandspa.com">spa@brandonhallhotelandspa.com</a></td></tr>
+        <tr><td>Phone</td><td><a href="tel:+442477102555">024 7710 2555</a></td></tr>
+        <tr><td>Instructors</td><td>Jack McDermott, Tony Johnson, Zoe Tsim, Jackie Clarke, Romanie Boon</td></tr>
+      </table>
+      <div class="btns" style="margin-top:12px">
+        <a class="btn" href="https://brandonhallhotelandspa.clubright.co.uk" target="_blank" rel="noopener">ClubRight</a>
+        <a class="btn line" href="https://www.brandonhallhotelandspa.com/information/#spa" target="_blank" rel="noopener">Guest spa page</a>
+        <a class="btn line" href="https://brandon.hospro.co.uk/clubright/" target="_blank" rel="noopener">Owner dashboard</a>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+/* ===== DATA: edit here when anything changes ===== */
+var HOURS=[ // [day, open, close, last entry]
+ ['Monday','06:00','21:30','20:30'],['Tuesday','06:00','21:30','20:30'],['Wednesday','06:00','21:30','20:30'],
+ ['Thursday','06:00','21:30','20:30'],['Friday','06:00','21:30','20:30'],['Saturday','07:00','20:00','19:00'],['Sunday','07:00','20:00','19:00']];
+var CLASSES=[ // [day, time, class, minutes, room, instructor, places]
+ ['Monday','17:45','Spin',45,'Studio','Tony Johnson',10],['Monday','18:45','Dance Fit',45,'Studio','Romanie Boon',15],
+ ['Tuesday','18:30','Yoga',60,'Studio','Zoe Tsim',18],
+ ['Wednesday','17:45','Pump & Tone',45,'Studio','Jack McDermott',15],['Wednesday','18:45','Core',45,'Studio','Jack McDermott',15],
+ ['Thursday','06:15','Circuits',45,'Studio','Jack McDermott',15],['Thursday','10:30','Aqua',45,'Pool','Tony Johnson',18],
+ ['Friday','10:00','Yoga',60,'Studio','Zoe Tsim',18],['Friday','17:30','Pilates',45,'Studio','Jackie Clarke',18]];
+var PLANS=[['Adult Monthly','£59 / month','1 adult, 16+'],['Joint Monthly','£105 / month','2 adults'],['Family Monthly','£130 / month','Up to 5 people'],
+ ['Adult Annual','£500 / year','1 adult, 16+'],['Joint Adult Annual','£1,050 / year','2 adults'],['Family Annual','£1,300 / year','Up to 5 people']];
+var LEGACY=[['Legacy Annual','£500 / year','1 person'],['Legacy Monthly','£50 / month','1 person'],
+ ['Legacy Joint Monthly','£100 / month','2 people'],['Legacy Family Monthly','£150 / month','Up to 5 people']];
+/* ===== end of DATA ===== */
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function t12(t){var h=+t.slice(0,2),m=t.slice(3);return (h%12||12)+'.'+m+(h<12?'am':'pm');}
+var DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+var now=new Date(), today=DAYS[now.getDay()], mins=now.getHours()*60+now.getMinutes();
+function toM(t){return +t.slice(0,2)*60+ +t.slice(3);}
+function rows(id,html){document.getElementById(id).insertAdjacentHTML('beforeend',html);}
+rows('hours',HOURS.map(function(h){return '<tr'+(h[0]===today?' class="today"':'')+'><td>'+h[0]+'</td><td>'+t12(h[1])+'</td><td>'+t12(h[2])+'</td><td>'+t12(h[3])+'</td></tr>';}).join(''));
+rows('tt',CLASSES.map(function(c){return '<tr'+(c[0]===today?' class="today"':'')+'><td>'+c[0]+'</td><td>'+t12(c[1])+'</td><td>'+esc(c[2])+'</td><td class="r">'+c[3]+' min</td><td>'+c[4]+'</td><td>'+c[5]+'</td><td class="r">'+c[6]+'</td></tr>';}).join('')+'<tr><td>Sat &amp; Sun</td><td colspan="6" class="muted">No classes</td></tr>');
+rows('plans',PLANS.map(function(p){return '<tr><td>'+p[0]+'</td><td class="r">'+p[1]+'</td><td>'+p[2]+'</td></tr>';}).join(''));
+rows('legacy',LEGACY.map(function(p){return '<tr><td>'+p[0]+'</td><td class="r">'+p[1]+'</td><td>'+p[2]+'</td></tr>';}).join(''));
+var tc=CLASSES.filter(function(c){return c[0]===today;});
+document.getElementById('today').innerHTML=tc.length?'<table>'+tc.map(function(c){var done=toM(c[1])+c[3]<mins;return '<tr><td>'+t12(c[1])+'</td><td>'+esc(c[2])+(done?' <span class="tag">Finished</span>':'')+'</td><td class="muted">'+c[4]+' · '+c[5]+'</td></tr>';}).join('')+'</table>':'<p class="muted">No classes today.</p>';
+var h=HOURS.filter(function(x){return x[0]===today;})[0], o=toM(h[1]), c=toM(h[2]), le=toM(h[3]), st, cl;
+if(mins<o){st='Closed · opens '+t12(h[1]);cl='closed';}
+else if(mins>=c){st='Closed · reopens tomorrow';cl='closed';}
+else if(mins>=le){st='Open · last entry passed, closes '+t12(h[2]);cl='soon';}
+else {st='Open now · closes '+t12(h[2]);cl='open';}
+document.getElementById('status').textContent=st; document.getElementById('dot').className='dot '+cl;
+</script>
+</body>
+</html>
