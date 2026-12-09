@@ -1411,7 +1411,7 @@
   function applyTheme(t) {
     if (t) { try { localStorage.setItem(THEME_KEY, t); } catch (e) {} }
     var now = themeNow(); document.documentElement.setAttribute('data-theme', now);
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', now === 'dark' ? '#0a101c' : '#14232f');
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', now === 'dark' ? '#060e1f' : '#14232f');
     Array.prototype.forEach.call(document.querySelectorAll('#s-theme button'), function (b) { b.classList.toggle('on', b.getAttribute('data-t') === themeChoice()); });
     var fr = $('af-host'); if (fr && fr.getAttribute('src')) themeHost(fr.contentWindow);
   }

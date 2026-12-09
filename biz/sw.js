@@ -2,13 +2,13 @@
    Network first for the app shell, so a new deploy reaches phones on the next open;
    the cached copy is only used when there is no signal. API calls are never cached.
    Also receives the 07:15 morning alerts (Firebase Cloud Messaging, same set-up as HosFIX). */
-const CACHE = 'host-v12';
+const CACHE = 'host-v13';
 const SHELL = [
   '/biz/',
   '/biz/index.html',
-  '/biz/app.js?v=12',
-  '/biz/ops.js?v=12',
-  '/biz/styles.css?v=12',
+  '/biz/app.js?v=13',
+  '/biz/ops.js?v=13',
+  '/biz/styles.css?v=13',
   '/biz/manifest.webmanifest',
   '/biz/icon-192.png',
   '/biz/icon-512.png',

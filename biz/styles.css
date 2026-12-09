@@ -621,15 +621,15 @@ details.tlist div { padding: 6px 0; border-bottom: 1px solid var(--line-2); } de
 html[data-theme="dark"] {
   color-scheme: dark;
   --ink: #e9edf4; --ink-2: #c6cddb; --ink-3: #a7b0c2;
-  --stone: #0e1524; --panel: #172137; --line: #2a3550; --line-2: #202a42;
-  --fill: #2d4c7c; --brass: #c9a978; --brass-2: #d9bd90;
+  --stone: #081226; --panel: #0f1d38; --line: #1f3156; --line-2: #14254a;
+  --fill: #1f4073; --brass: #c9a978; --brass-2: #d9bd90;
   --good: #63c398; --bad: #f2868b; --warn: #e6b765; --blue: #8cb8ec; --claret: #e08a90; --wood: #6cc0a0; --amber: #e6b765;
 }
-html[data-theme="dark"] .top, html[data-theme="dark"] .lg-screen { background: #0a101c; }
-html[data-theme="dark"] .nav { background: rgba(14,21,36,.96); border-color: var(--line); }
+html[data-theme="dark"] .top, html[data-theme="dark"] .lg-screen { background: #060e1f; }
+html[data-theme="dark"] .nav { background: rgba(6,14,31,.96); border-color: var(--line); }
 html[data-theme="dark"] .tile.tap:hover, html[data-theme="dark"] .orow.tap:hover { background: var(--line-2); }
-html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea, html[data-theme="dark"] .lead-card textarea { background: #0f1828; color: var(--ink); border-color: var(--line); }
-html[data-theme="dark"] .tl { --bg: #172137; }
+html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea, html[data-theme="dark"] .lead-card textarea { background: #0b1830; color: var(--ink); border-color: var(--line); }
+html[data-theme="dark"] .tl { --bg: #0f1d38; }
 html[data-theme="dark"] .tl .tl-ic { background: rgba(255,255,255,.07); }
 html[data-theme="dark"] .t-navy { --fg: #b9cbea; } html[data-theme="dark"] .t-violet { --fg: #c3b8f3; }
 html[data-theme="dark"] .t-claret { --fg: #f0a2a7; } html[data-theme="dark"] .t-green { --fg: #8fd8b6; }
@@ -638,7 +638,7 @@ html[data-theme="dark"] .t-teal { --fg: #8fd6d8; } html[data-theme="dark"] .t-am
 html[data-theme="dark"] .t-plum { --fg: #e3a9dc; } html[data-theme="dark"] .t-rose { --fg: #f2ac8d; }
 html[data-theme="dark"] .t-gold { --fg: #dcc895; } html[data-theme="dark"] .t-slate { --fg: #bcc8dc; } html[data-theme="dark"] .t-host { --fg: #c9a978; }
 html[data-theme="dark"] .sheet-card { background: var(--panel); color: var(--ink); }
-html[data-theme="dark"] .sheet-card button:not(.primary):not(.signout):not(.on) { background: #1e2a44; color: var(--ink); border-color: var(--line); }
+html[data-theme="dark"] .sheet-card button:not(.primary):not(.signout):not(.on) { background: #15284c; color: var(--ink); border-color: var(--line); }
 html[data-theme="dark"] .note.warn, html[data-theme="dark"] .stamp.warn, html[data-theme="dark"] .pill.amber, html[data-theme="dark"] .rs.leave { background: #3a2f18; color: #f0cf8e; }
 html[data-theme="dark"] .pill.red, html[data-theme="dark"] .flag { background: #3d1e22; color: #f5a5aa; }
 html[data-theme="dark"] .pill.blue, html[data-theme="dark"] .rs.work { background: #1c2f4a; color: #a9c9f0; }
@@ -683,3 +683,14 @@ html[data-theme="dark"] .mbox.red { background: #8e2a30; }
 html[data-theme="dark"] .mbox.amber { background: #c98a1e; color: #2a1c05; }
 html[data-theme="dark"] .mbox.green { background: #245a47; }
 html[data-theme="dark"] .mbox.navy { background: #22406b; }
+
+/* Dark mode filters: deep navy track, readable labels, the chosen one filled */
+html[data-theme="dark"] .seg { background: #0b1830; border: 1px solid var(--line); }
+html[data-theme="dark"] .seg button { color: #c6cfdf; }
+html[data-theme="dark"] .seg button.on { background: var(--fill); color: #fff; box-shadow: none; }
+html[data-theme="dark"] .chip { background: transparent; color: #c6cfdf; border-color: var(--line); }
+html[data-theme="dark"] .chip.on { background: var(--fill); color: #fff; border-color: var(--fill); }
+html[data-theme="dark"] .chips { background: #0b1830; }
+html[data-theme="dark"] .stamp.good { background: #13352a; color: #9ad9bb; }
+html[data-theme="dark"] .ck { background: #2a1c17; color: var(--ink); }
+html[data-theme="dark"] .mbox.navy { background: #1f4073; }
