@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="styles.css?v=17">
+<link rel="stylesheet" href="styles.css?v=18">
 <script>
 /* Light or dark before the first paint, so the app never flashes the wrong colour. */
 (function () { try { var t = localStorage.getItem('host_theme') || 'light';
@@ -65,10 +65,14 @@
       <img class="mark hostmark" src="host-icon.svg?v=12" alt="Host">
       <div class="title">
         <b>Host</b>
-        <div class="feed-strip" id="feed">Checking feed&hellip;</div>
+        <small class="prop">Brandon Hall Hotel &amp; Spa</small>
       </div>
-      <div class="avatar" id="avatar" role="button" aria-label="Account">&nbsp;</div>
+      <div class="me-blk">
+        <div class="avatar" id="avatar" role="button" aria-label="Account">&nbsp;</div>
+        <span class="gl" id="glstat" title="Guestline feed"><i></i>GL</span>
+      </div>
     </div>
+    <div class="feed-strip" id="feed">Checking feed&hellip;</div>
   </header>
 
   <nav class="chips" id="chips" aria-label="Range">
@@ -127,7 +131,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
-<script src="app.js?v=17"></script>
-<script src="ops.js?v=17"></script>
+<script src="app.js?v=18"></script>
+<script src="ops.js?v=18"></script>
 </body>
 </html>

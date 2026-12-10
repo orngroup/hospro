@@ -767,3 +767,53 @@ html[data-theme="dark"] .pbar .gap, html[data-theme="dark"] .pleg i.gap { backgr
 .drill h3 .rag { margin-right: 8px; }
 .ksec .bsec { display: flex; align-items: flex-start; gap: 8px; }
 .ksec .kn { margin: 1px 0 0; flex: none; }
+
+/* ============ v16 · header, intro lines, pastel home cards, attendance ============ */
+.top { padding-bottom: 10px; }
+.top .top-row[hidden] { display: none; }
+.top .mark { width: 40px; height: 40px; border-radius: 11px; }
+.top .title b { font-size: 21px; letter-spacing: -0.2px; display: block; line-height: 1.1; }
+.top .title .prop { display: block; font-size: 12.5px; color: var(--brass-2); margin-top: 3px; letter-spacing: 0.1px; }
+.me-blk { display: flex; flex-direction: column; align-items: center; gap: 5px; flex-shrink: 0; }
+.top .me-blk .avatar { width: 46px; height: 46px; font-size: 17px; font-weight: 600; letter-spacing: 0.5px; color: #fff;
+  background: linear-gradient(160deg, #2a4470, #14233b); border: 2px solid var(--brass-2); box-shadow: 0 0 0 3px rgba(201,169,120,.14); }
+.gl { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.6px; color: #cfe9dc;
+  background: rgba(79,191,143,.16); border: 1px solid rgba(79,191,143,.45); border-radius: 999px; padding: 1px 7px 1px 5px; line-height: 15px; }
+.gl i { width: 7px; height: 7px; border-radius: 50%; background: #4fbf8f; box-shadow: 0 0 0 2px rgba(79,191,143,.25); }
+.gl.stale { color: #f3dcae; background: rgba(224,164,58,.16); border-color: rgba(224,164,58,.5); } .gl.stale i { background: #e0a43a; box-shadow: none; }
+.gl.off { color: #f6c2bf; background: rgba(229,101,95,.16); border-color: rgba(229,101,95,.5); } .gl.off i { background: #e5655f; box-shadow: none; }
+.gl.wait { color: #c6cfdf; background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.2); } .gl.wait i { background: #8d99ae; box-shadow: none; }
+.top .feed-strip { margin-top: 8px; }
+
+.intro { font-size: 14px; line-height: 1.5; color: var(--ink-2); margin: 4px 4px 14px; max-width: 62ch; }
+#main > .intro { margin-top: 0; }
+
+/* Home cards: clearer pastels, with the icon set in a solid tile of the card's own colour */
+.t-navy   { --bg: #dfe6f3; --fg: #1d3560; }
+.t-violet { --bg: #e7e2f8; --fg: #54469e; }
+.t-claret { --bg: #f6e0e2; --fg: #93323a; }
+.t-green  { --bg: #dbeee3; --fg: #2a6a52; }
+.t-brass  { --bg: #f4ead4; --fg: #8a6a2f; }
+.t-blue   { --bg: #dce9f7; --fg: #2d5f98; }
+.t-teal   { --bg: #d9eeee; --fg: #23706f; }
+.t-amber  { --bg: #f9e8cc; --fg: #99651a; }
+.t-plum   { --bg: #f1dff0; --fg: #7e4177; }
+.t-rose   { --bg: #f9e2d8; --fg: #a9532f; }
+.t-gold   { --bg: #f2e9d3; --fg: #85703b; }
+.t-slate  { --bg: #e3e8ee; --fg: #3e4f68; }
+.tl { box-shadow: inset 0 0 0 1px rgba(20,35,59,.04); }
+.tl .tl-ic { background: var(--fg); }
+.tl .tl-ic svg { stroke: #fff; color: #fff; }
+html[data-theme="dark"] .tl .tl-ic { background: rgba(255,255,255,.08); }
+html[data-theme="dark"] .tl .tl-ic svg { stroke: var(--fg); color: var(--fg); }
+
+/* Attendance rows */
+.arow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line-2); }
+.arow:last-child { border-bottom: 0; }
+.arow .an { min-width: 0; font-size: 14.5px; font-weight: 500; }
+.arow .an small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-3); margin-top: 2px; }
+.pill.grey { background: var(--line-2); color: var(--ink-3); }
+.brow.sel { background: var(--line-2); border-radius: 8px; }
+.dr.sub .dt span { padding-left: 12px; color: var(--ink-2); font-size: 14px; }
+.dr.sub .dt b { font-weight: 500; color: var(--ink-2); }
+.daynav button[disabled] { opacity: .35; }

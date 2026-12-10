@@ -56,19 +56,19 @@
     home:   { label: 'Home', title: 'Home', nav: true },
     today:  { label: 'Biz', title: 'Biz', nav: true, tint: 'navy', desc: 'Trading, month and last night' },
     host:   { label: 'Host', title: 'Ask Host', nav: true, tint: 'host', desc: 'Ask anything, by voice or text' },
-    stats:  { label: 'Stats', title: 'Stats', tint: 'violet', desc: 'ADR, RevPAR, TRevPAR, occupancy' },
+    stats:  { label: 'Facts', title: 'Facts and figures', tint: 'violet', desc: 'Occupancy, ADR, RevPAR, revenue' },
     gm:     { label: 'GM summary', title: 'GM summary', tint: 'navy', desc: 'The five-minute morning review' },
     perf:   { label: 'Performance', title: 'Performance', tint: 'gold', desc: 'Targets, F&amp;B, payroll, events, year, alerts' },
     pace:   { label: 'Pace', title: 'Pace and pick up', tint: 'green', desc: 'Rooms gained since yesterday, channels' },
-    comp:   { label: 'Comp set', title: 'Comp set', tint: 'teal', desc: 'Rival rates, offers, local events' },
+    comp:   { label: 'Comp set', title: 'Comp set', tint: 'teal', desc: 'Rivals’ rates against ours' },
     fb:     { label: 'F&amp;B', title: 'Food and beverage', nav: true, chips: true, tint: 'claret', desc: 'Tills, food, covers, discounts' },
     otb:    { label: 'Forecast', title: 'Forecast', nav: true, tint: 'green', desc: 'Booked plus pick up, room types' },
     rota:   { label: 'Rota', title: 'Rota and staff costs', tint: 'brass', desc: 'Who’s on and what it costs' },
-    time:   { label: 'Attendance', title: 'Live attendance', tint: 'teal', desc: 'Clock-ins against the rota', portal: 'rotaTime' },
-    venue:  { label: 'Events and venue', title: 'Events and venue', tint: 'blue', desc: 'Event pack, profit, rooms, corporate' },
-    spa:    { label: 'Spa', title: 'Brandon Spa', tint: 'green', desc: 'Members, classes, sales (ClubRight)' },
-    finance:{ label: 'Finance', title: 'Finance', tint: 'navy', desc: 'Xero accounts, costs and P&amp;L' },
-    sales:  { label: 'Sales', title: 'Sales and events', tint: 'blue', desc: 'Enquiries, events, follow-ups' },
+    time:   { label: 'Attendance', title: 'Attendance and lates', tint: 'teal', desc: 'Clock-ins and lates against the rota' },
+    venue:  { label: 'Events and venue', title: 'Events and venue', tint: 'blue', desc: 'Functions booked and held, venue tools' },
+    spa:    { label: 'Spa', title: 'Brandon Spa', tint: 'green', desc: 'Members, visits, classes, income' },
+    finance:{ label: 'Finance', title: 'Finance', tint: 'navy', desc: 'P&amp;L, costs and cash since March' },
+    sales:  { label: 'Sales', title: 'Sales pipeline', tint: 'blue', desc: 'Guestline functions and group blocks' },
     desk:   { label: 'Front Desk', title: 'Front Desk', tint: 'slate', desc: 'Shifts, notes, parcels, keys' },
     maint:  { label: 'Maintenance', title: 'Maintenance', tint: 'amber', desc: 'Open jobs, raise a job' },
     hk:     { label: 'Housekeeping', title: 'Housekeeping', tint: 'plum', desc: 'Rooms, priorities, requests' },
@@ -459,6 +459,8 @@
   function drillHtml(key) {
     var ym = S.today.slice(0, 7), mp = monthPosition(ym), yd = S.latestClosed, parts = key.split(':'), kind = parts[0];
     if (kind === 'cs') return compDrill(parts[1]);
+    if (kind === 'sal') return salesDrill(parts[1]);
+    if (kind === 'att') return attDrill(parts[1]);
     if (kind === 'cnb') return cnbDrill(key.slice(4));
     if (kind === 'mclosed') {
       var days = S.closedDays.filter(function (d) { return d >= ym + '-01' && d <= S.today; });
@@ -578,8 +580,7 @@
     var st = STATUS_PILL[e.status] || [e.status, 'grey'], t = S.today || londonNow().day, rows = [
       ['Event', EVENT_NAME[e.event] || e.event], ['Date', e.date ? labelDay(e.date) : ''], ['Guests', e.pax], ['Value', e.value ? fmtGBP(e.value) : ''], ['Status', st[0]],
       ['Owner', e.owner], ['Source', e.source], ['Enquiry made', e.enquiryDate ? labelShort(e.enquiryDate) : ''], ['Follow up', e.followUp ? labelShort(e.followUp) + (e.followUp < t ? ' · overdue' : '') : 'Not set'], ['Contact', e.name]];
-    return drillHead(esc(e.company || e.name || 'Enquiry'), esc(EVENT_NAME[e.event] || e.event || '')) + detailList(rows) +
-      '<button type="button" class="primary dbtn" data-portal="pipeline">Open in HosSALES</button>';
+    return drillHead(esc(e.company || e.name || 'Enquiry'), esc(EVENT_NAME[e.event] || e.event || '')) + detailList(rows);
   }
   function detailList(rows) {
     return '<div class="dl">' + rows.filter(function (r) { return r[1] != null && r[1] !== ''; }).map(function (r) { return '<div class="dr kv"><span>' + r[0] + '</span><b>' + esc(String(r[1])) + '</b></div>'; }).join('') + '</div>';
@@ -1108,122 +1109,321 @@
 
   /* ================= EVENTS AND VENUE (HosSALES + HosVENUE tools) ================= */
   var VENUE_TOOLS = [
-    ['HosSALES', [['eventPack', 'Event Pack', 'Build an event pack to send to a client'], ['profit', 'Profit Tool', 'Cost an event and see the margin'], ['quotes', 'Quotes and proposals', 'Quotes and signed proposals'], ['pipeline', 'Sales Pipeline', 'Every enquiry and its stage']]],
+    ['HosSALES', [['eventPack', 'Event Pack', 'Build an event pack to send to a client'], ['profit', 'Profit Tool', 'Cost an event and see the margin'], ['quotes', 'Quotes and proposals', 'Quotes and signed proposals']]],
     ['HosVENUE', [['rooms', 'Meeting Rooms', 'Rooms, capacities and availability'], ['groupconfig', 'Room Configurator', 'Layouts and set-ups for each room'], ['corpdb', 'Corporate Database', 'Corporate accounts and bookers'], ['corprates', 'Corporate Rates', 'Agreed rates by company'], ['packages', 'Packages', 'Day delegate and event packages']]]
   ];
   function viewVenue() {
-    var h = '';
+    var h = cnbSection().replace('<h2 class="bsec">Guestline functions</h2>', '');
+    h += '<h2 class="bsec">HosPRO venue tools</h2><div class="bs2" style="margin:0 4px 8px">These are working tools rather than reports, so they open inside HosPRO and need your HosPRO sign-in the first time.</div>';
     VENUE_TOOLS.forEach(function (g) {
-      h += '<h2 class="bsec">' + g[0] + '</h2><div class="tools">' + g[1].map(function (t) {
+      h += '<div class="tools">' + g[1].map(function (t) {
         return '<button type="button" class="tool" data-portal="' + t[0] + '"><b>' + t[1] + '</b><span>' + t[2] + '</span><i class="chev">›</i></button>';
       }).join('') + '</div>';
     });
     h += '<button type="button" class="live-btn" data-host="ask" data-q="Build me a quote for a 40-person day conference next month with lunch and a projector">Ask Host to build a quote</button>';
-    return h + '<div class="foot-note">These open the HosPRO tools inside Host. The first time, sign in to HosPRO as usual; after that each tool opens straight away.</div>';
+    return h;
   }
 
-  /* ================= SPA (ClubRight) =================
-     ClubRight connects through its AI connection (mcp.clubright.co.uk). A director connects it once with their
-     ClubRight sign-in; the server keeps the connection and reads members, classes and sales from it. */
-  function loadSpa() {
-    if (S._spaLoading) return; S._spaLoading = true;
-    var force = S._spaForce; S._spaForce = 0;
-    authGet(BASE + 'hosbizSpa' + (force ? '?refresh=1' : '')).then(function (j) { S.spa = j && j.ok ? j : { error: (j && j.error) || 'The spa figures couldn’t be loaded.' }; S._spaAt = Date.now(); })
-      .catch(function (e) { S.spa = { error: e && e.auth ? 'Sign in again to see the spa.' : 'The spa figures couldn’t be loaded. Check your signal and try again.' }; })
-      .then(function () { S._spaLoading = false; if (S.view === 'spa' || S.view === 'perf' || S.view === 'gm') paint(); });
-  }
-  function spaConnect() {
-    var b = $('spa-connect'); if (b) { b.disabled = true; b.textContent = 'Opening ClubRight…'; }
-    authGet(BASE + 'hosbizSpa?action=connect&by=' + encodeURIComponent((me() || {}).name || '')).then(function (j) {
-      if (j && j.url) { window.open(j.url, '_blank'); toast('Sign in to ClubRight, choose Allow access, then come back here'); S.spa = null; setTimeout(function () { if (S.view === 'spa') paint(); }, 800); }
-      else toast((j && j.error) || 'Couldn’t start the ClubRight connection');
-    }).catch(function () { toast('Couldn’t start the ClubRight connection'); }).then(function () { if (b) { b.disabled = false; b.textContent = 'Connect ClubRight'; } });
-  }
-  function spaVal(v) { return v == null ? '–' : typeof v === 'number' ? fmtInt(v) : esc(String(v)); }
-  function viewSpa() {
-    if (!S.spa || Date.now() - (S._spaAt || 0) > 10 * 60000) { if (!S.spa) { loadSpa(); return '<div class="empty"><span class="spin dark"></span> &nbsp;Checking ClubRight…</div>'; } loadSpa(); }
-    var sp = S.spa;
-    if (sp.error) return '<div class="note warn">' + esc(sp.error) + '</div><button type="button" class="live-btn" id="spa-refresh">Try again</button>';
-    if (!sp.connected) {
-      var me2 = me(), dir = me2 && me2.uid;
-      return '<div class="lead-card"><b>Connect Brandon Spa’s ClubRight</b><span>Host reads members, classes, attendance and sales straight from ClubRight. Connect it once with your ClubRight sign-in; ClubRight asks you to allow read-only access. Nothing in ClubRight is changed.</span>' +
-        (dir ? '<button type="button" class="primary" id="spa-connect">Connect ClubRight</button>' : '') + '</div>' +
-        '<div class="foot-note">Uses ClubRight’s own AI connection (mcp.clubright.co.uk). You can remove the access in ClubRight under Settings, AI connections, at any time.</div>';
-    }
-    if (sp.v !== 2) return '<div class="note">ClubRight is connected. Tap Refresh to load the spa figures.</div><button type="button" class="live-btn" id="spa-refresh">Refresh</button>';
-    var m = sp.members || {}, P = sp.periods || {}, tab = S.spaTab || 'week', per = P[tab] || {};
-    var h = '<div class="hero"><div class="hl">Active members</div><div class="rev">' + spaVal(m.active) + '</div><div class="sub">' +
-      [m.activeMemberships != null ? fmtInt(m.activeMemberships) + ' active memberships' : '', sp.recurring && sp.recurring.now != null ? fmtGBP(sp.recurring.now) + ' recurring a month' : ''].filter(Boolean).join(' · ') + '</div></div>';
-    h += '<div class="stats">' + kpiStat(sp.inNow ? sp.inNow.count : 0, 'In now', 'navy', 'spa:now') + kpiStat(m.overdue || 0, 'Overdue', m.overdue ? 'red' : 'green', 'spa:members') + kpiStat(m.amber || 0, 'Amber alert', m.amber ? 'amber' : '', 'spa:members') + '</div>';
-    h += seg('spaseg', [['today', 'Today'], ['week', 'This week'], ['last', 'Last week']], tab);
-    var v = per.visits || {}, j = per.joiners || {}, c = per.cancels || {}, cl = per.classes, pay = per.pay;
-    h += '<div class="grid2">' +
-      kpi('Visits', spaVal(v.visits), v.people != null ? fmtInt(v.people) + ' different members' + (v.peakHour && tab !== 'today' ? ' · busiest ' + esc(v.peakHour) : '') : '', 'spa:visits') +
-      kpi('New members', spaVal(j.count), j.mrr ? fmtGBP(j.mrr) + ' a month added' : '', 'spa:join') +
-      kpi('Cancellations', spaVal(c.count), c.lost != null ? fmtInt(c.lost) + ' lost' + (c.returned ? ' · ' + fmtInt(c.returned) + ' came back' : '') : '', 'spa:cancel') +
-      kpi('Net gain', j.count != null && c.lost != null ? (j.count - c.lost >= 0 ? '+' : '') + fmtInt(j.count - c.lost) : '–', 'new members less members lost', 'spa:join') +
-      (cl ? kpi('Class bookings', spaVal(cl.booked), cl.attended != null ? fmtInt(cl.attended) + ' attended · ' + (cl.attendance != null ? cl.attendance + '%' : '') : '', 'spa:classes') +
-        kpi('Classes full', cl.utilisation != null ? cl.utilisation + '%' : '–', fmtInt(cl.sessions || 0) + ' sessions run', 'spa:classes') : '') +
-      (pay ? kpi('Money taken', pay.total != null ? fmtGBP2(pay.total) : '–', pay.memberships != null ? 'memberships ' + fmtGBP(pay.memberships) : '', 'spa:money') : '') +
-      (tab === 'today' && per.tillToday != null ? kpi('Till today', fmtGBP2(per.tillToday), 'spa till takings', 'spa:money') : '') + '</div>';
-    if (v.note && tab !== 'today') h += '<div class="bs2" style="margin:0 4px 8px">' + esc(v.note) + '</div>';
-    h += '<h2 class="bsec">Members</h2><div class="grid2">' +
-      kpi('Red alert', spaVal(m.red), 'memberships flagged by ClubRight', 'spa:members') + kpi('Sleeping', spaVal(m.sleeping), 'not been in for a while', 'spa:members') +
-      kpi('Prospects', spaVal(m.prospects), 'leads not yet members', 'spa:members') +
-      kpi('Retention, this month', m.retention && m.retention.percent != null ? m.retention.percent + '%' : '–', m.retention ? fmtInt(m.retention.renewed || 0) + ' renewed · ' + fmtInt(m.retention.lapsed || 0) + ' lapsed' : '', 'spa:members') + '</div>';
-    if ((sp.byPlan || []).length) { var mx = sp.byPlan[0].n;
-      h += '<h2 class="bsec">Active memberships by plan</h2><div class="card">' + sp.byPlan.slice(0, 10).map(function (x) { return '<div class="brow"><div class="bt"><span>' + esc(x.plan) + '</span><b>' + fmtInt(x.n) + '</b></div>' + bar(x.n, mx, 'c1') + '</div>'; }).join('') + '</div>'; }
-    var wk = (P.week || {}).classes;
-    if (wk && wk.byClass && wk.byClass.length) h += '<h2 class="bsec">Classes this week</h2><div class="card">' + wk.byClass.slice().sort(function (a, b) { return (b.utilisation || 0) - (a.utilisation || 0); }).map(function (x) {
-      return '<div class="brow"><div class="bt"><span>' + esc(x.name) + ' · ' + fmtInt(x.sessions || 0) + ' session' + (x.sessions === 1 ? '' : 's') + '</span><b>' + fmtInt(x.booked || 0) + ' booked</b></div>' + bar(x.utilisation || 0, 100, 'c3') +
-        '<div class="bs2">' + (x.utilisation != null ? x.utilisation + '% full' : '') + (x.attended != null ? ' · ' + fmtInt(x.attended) + ' attended' : '') + (x.max ? ' · ' + x.max + ' places a session' : '') + '</div></div>';
-    }).join('') + '</div>';
-    h += '<div class="bs2" style="margin:8px 4px">From ClubRight’s own reports' + (sp.at ? ', updated ' + relTime(sp.at) : '') + (sp.by ? '. Connected by ' + esc(sp.by) : '') + '.</div>';
-    if (sp.tools && sp.tools.length) h += '<details class="tlist"><summary>What Host can read from ClubRight (' + sp.tools.length + ')</summary>' + sp.tools.map(function (t) { return '<div><b>' + esc(t.name.replace(/_/g, ' ')) + '</b><span>' + esc(t.description || '') + '</span></div>'; }).join('') + '</details>';
-    return h + '<a class="live-btn" href="https://brandonhallhotelandspa.clubright.co.uk/" target="_blank" rel="noopener">Open ClubRight</a>' +
-      '<button type="button" class="ghost" id="spa-refresh">Refresh</button>';
-  }
-  function spaDrill(k) {
-    var sp = S.spa; if (!sp || !sp.periods) return '';
-    var P = sp.periods, rows = [['Today', P.today], ['This week', P.week], ['Last week', P.last]], m = sp.members || {};
-    function tbl(f, fmt) { return drillRows(rows.map(function (r) { var v = r[1] ? f(r[1]) : null; return { l: r[0], v: v == null ? 0 : v }; }), fmt || fmtInt); }
-    if (k === 'visits') return drillHead('Visits', 'Check-ins at the door, by staff and for classes') + tbl(function (p) { return p.visits && p.visits.visits; }) +
-      '<h2 class="bsec">Different members</h2>' + tbl(function (p) { return p.visits && p.visits.people; }) +
-      detailList([['Busiest hour this week', P.week && P.week.visits && P.week.visits.peakHour], ['Busiest day this week', P.week && P.week.visits && P.week.visits.busiestDay], ['In the club now', sp.inNow && sp.inNow.count], ['Door check-ins today', sp.inNow && sp.inNow.doorToday], ['Last door scan', sp.inNow && sp.inNow.lastScan]]);
-    if (k === 'now') return drillHead('In the club now', sp.inNow && sp.inNow.lastScan ? 'Last door scan ' + esc(sp.inNow.lastScan) : '') + detailList([['In now', sp.inNow && sp.inNow.count], ['Door check-ins today', sp.inNow && sp.inNow.doorToday]]);
-    if (k === 'join') { var wj = (P.week && P.week.joiners) || {};
-      return drillHead('New members', 'People who started a membership') + tbl(function (p) { return p.joiners && p.joiners.count; }) +
-        '<h2 class="bsec">Monthly income added</h2>' + tbl(function (p) { return p.joiners && p.joiners.mrr; }, fmtGBP) +
-        ((wj.byPlan || []).length ? '<h2 class="bsec">This week by plan</h2>' + drillRows(wj.byPlan.map(function (x) { return { l: esc(x.plan), v: x.n }; }), fmtInt) : ''); }
-    if (k === 'cancel') return drillHead('Cancellations', 'Members whose membership ended') + tbl(function (p) { return p.cancels && p.cancels.count; }) +
-      '<h2 class="bsec">Members lost (not come back)</h2>' + tbl(function (p) { return p.cancels && p.cancels.lost; }) +
-      '<h2 class="bsec">Monthly income lost</h2>' + tbl(function (p) { return p.cancels && p.cancels.mrr; }, fmtGBP);
-    if (k === 'classes') { var w = (P.week || {}).classes || {}, l = (P.last || {}).classes || {};
-      return drillHead('Classes', 'This week against last week') + detailList([['Sessions run', (w.sessions || 0) + ' · last week ' + (l.sessions || 0)], ['Booked', (w.booked || 0) + ' · last week ' + (l.booked || 0)],
-        ['Attended', (w.attended || 0) + ' · last week ' + (l.attended || 0)], ['Places filled', (w.utilisation != null ? w.utilisation + '%' : '–') + ' · last week ' + (l.utilisation != null ? l.utilisation + '%' : '–')],
-        ['Attendance of bookings', (w.attendance != null ? w.attendance + '%' : '–')], ['No-shows', w.noShows]]) +
-        ((w.byClass || []).length ? '<h2 class="bsec">By class, this week</h2>' + drillRows(w.byClass.map(function (x) { return { l: esc(x.name), v: x.booked || 0, s: (x.attended || 0) + ' attended · ' + (x.utilisation != null ? x.utilisation + '% full' : ''), cls: 'c3' }; }), fmtInt) : ''); }
-    if (k === 'money') { var mp = sp.month && sp.month.pay;
-      return drillHead('Money taken', 'Collected in ClubRight, before provider fees') + drillRows([['Today', P.today && P.today.pay], ['This week', P.week && P.week.pay], ['Month to date', mp]].map(function (r) { return { l: r[0], v: r[1] && r[1].total || 0, s: r[1] ? 'memberships ' + fmtGBP(r[1].memberships || 0) + ' · till ' + fmtGBP(r[1].till || 0) : '' }; }), fmtGBP2) +
-        (sp.recurring ? detailList([['Recurring a month', sp.recurring.now != null ? fmtGBP(sp.recurring.now) : ''], ['A month ago', sp.recurring.prev != null ? fmtGBP(sp.recurring.prev) : '']]) : ''); }
-    if (k === 'members') return drillHead('Members', 'ClubRight’s Members hub') + detailList([['Active', m.active], ['Active memberships', m.activeMemberships], ['Overdue', m.overdue], ['Overdue value', m.overdueValue != null ? fmtGBP(m.overdueValue) : ''], ['Frozen', m.frozen],
-      ['Red alert', m.red], ['Amber alert', m.amber], ['Sleeping', m.sleeping], ['Prospects', m.prospects], ['Birthdays today', m.birthdaysToday], ['Retention this month', m.retention && m.retention.percent != null ? m.retention.percent + '%' : ''], ['Retention last month', m.retention && m.retention.prev != null ? m.retention.prev + '%' : '']]) +
-      '<button type="button" class="primary dbtn" data-host="ask" data-q="Which spa members are at risk of leaving and what should we do this week?">Ask Host what to do</button>';
-    return '';
-  }
-
-  /* ================= FINANCE (Xero) ================= */
-  function viewFinance() {
-    return '<div class="tools">' +
-      '<button type="button" class="tool" data-url="/business/" data-title="HosBUSINESS"><b>Accounts and P&amp;L</b><span>Xero management accounts, departmental costs and profitability in HosBUSINESS</span><i class="chev">›</i></button>' +
-      '<button type="button" class="tool" data-url="/pl/" data-title="P&amp;L dashboard"><b>Management accounts</b><span>The monthly P&amp;L dashboard</span><i class="chev">›</i></button>' +
-      '<button type="button" class="tool" data-host="ask" data-q="Summarise last month’s P&amp;L against budget, and the biggest cost movements"><b>Ask Host about the accounts</b><span>P&amp;L, costs, creditors and cash</span><i class="chev">›</i></button></div>' +
-      '<div class="note"><b>Live Xero is the next step.</b> Today these pages use the Xero exports loaded into HosBUSINESS. A live link to Brandon Hall’s Xero needs a Xero app set up on your Xero login (free for one organisation) and a check that it can read the P&amp;L report.</div>';
-  }
   function openUrl(url, title) {
     frameBox(); var fr = $('af-portal'); S._frame = 'portal'; clearInterval(S._portalPoll);
     showFrame('portal', title || 'HosPRO', ['Full screen', function () { window.open(url, '_blank'); }]); markNav();
     fr.onload = null; fr.setAttribute('src', url);
+  }
+
+  /* ================= v16 · a line at the top of every screen ================= */
+  var INTRO = {
+    today: 'Last night’s trading and where the month stands, straight from Guestline. Figures are net of VAT and match HosBUSINESS.',
+    gm: 'The morning review in one place: what needs attention first, then each area against its target. Tap any line for the detail behind it.',
+    perf: 'How each part of the hotel is doing against its target this month. Move between areas with the tabs; Targets changes the goals.',
+    stats: 'The key hotel numbers (occupancy, ADR, RevPAR and revenue) for the days just closed and the nights ahead. Pick a period, then tap a figure to see it night by night.',
+    pace: 'Rooms gained or lost since yesterday’s 06:00 Guestline snapshot, night by night, and which channels the next 30 nights are coming from.',
+    comp: 'The cheapest room each nearby rival hotel is advertising today, set against our own average rate tonight. Host checks their websites at 06:40, 11:40 and 17:40.',
+    fb: 'Food and drink takings from the tills and Guestline: covers, spend per head and what sold.',
+    otb: 'Rooms booked for each night ahead, plus the pick up expected before the day, from the 06:00 Guestline report.',
+    sales: 'Our business pipeline from Guestline: function bookings coming up, new ones taken this month, releases and cancellations, and group room blocks held. Until HosSALES is in daily use, everything here comes from Guestline.',
+    venue: 'Functions and conferences booked and held in Guestline, with room, times and value, followed by the HosPRO tools for event packs, quotes and room set-ups.',
+    spa: 'Brandon Spa from ClubRight: members, visits, classes and membership income. Club totals only, with no member details, updated every hour.',
+    finance: 'The hotel’s accounts since reopening: the 7H management accounts for March to September 2026, then Xero from October, with Guestline revenue for months not yet in the accounts.',
+    rota: 'Who is working each day and what it costs, with clock-ins and lates from HosTIME for the same day.',
+    time: 'HosTIME clock-ins against the rota: who was on time, who was late and by how much, who didn’t clock in or out, and anyone who clocked in without a shift.',
+    desk: 'Live arrivals and rooms from Guestline, with the front desk’s shift notes, parcels and keys.',
+    maint: 'Maintenance jobs from HosFIX: what is open, how urgent it is and how long it has been waiting.',
+    hk: 'Housekeeping from HosHouse: rooms to clean, priorities and guest requests.',
+    create: 'Ask Host to make brochures, flyers, posts and menus in the Brandon Hall style.',
+    brand: 'Logos, brand guidelines, menus and photos, ready to download.'
+  };
+  function introHtml(v) { return INTRO[v] ? '<p class="intro">' + INTRO[v] + '</p>' : ''; }
+
+  /* ================= v16 · SALES = the Guestline pipeline ================= */
+  function sumNet(l) { return l.reduce(function (a, x) { return a + (x.net || 0); }, 0); }
+  function groupBy(l, f) { var o = {}, order = []; l.forEach(function (x) { var k = f(x) || 'Not set'; if (!o[k]) { o[k] = { name: k, n: 0, net: 0 }; order.push(k); } o[k].n++; o[k].net += x.net || 0; }); return order.map(function (k) { return o[k]; }); }
+  function blockNights(from, n) {
+    var out = [];
+    for (var i = 0; i < n; i++) { var d = shift(from, i), r = afRow(d); if (r && +r.roomsBlocks > 0) out.push({ date: d, blocks: +r.roomsBlocks, sold: +r.roomsSold || 0 }); }
+    return out;
+  }
+  function fnRow(x, extra) {
+    return '<div class="dr tap" data-drill="cnb:' + esc(x.ref) + '"><div class="dt"><span>' + esc(x.name) + '</span><b>' + (x.net ? fmtGBP(x.net) : '£0') + '</b></div><div class="ds">' + labelShort(x.date) + ' · ' + fnLine(x) + (extra ? ' · ' + extra : '') + '</div></div>';
+  }
+  function viewSales() {
+    var C = cnbReady();
+    if (!C) return S.cnb && S.cnb.error ? '<div class="note warn">' + esc(S.cnb.error) + '</div><button type="button" class="live-btn" id="cnb-retry">Try again</button>' : '<div class="empty"><span class="spin dark"></span> &nbsp;Reading Guestline…</div>';
+    var t = C.totals || {}, ym = S.today.slice(0, 7), ahead = C.ahead || [];
+    var newM = ahead.concat(C.held || []).filter(function (x) { return (x.created || '').slice(0, 7) === ym; });
+    var canc = (C.cancelledList || []).filter(function (x) { return x.date >= S.today; });
+    var bl = blockNights(S.today, 90), blTot = bl.reduce(function (a, x) { return a + x.blocks; }, 0);
+    var h = '<div class="grid2">' +
+      kpi('Functions booked ahead', fmtInt(t.aheadCount), fmtGBP(t.aheadNet) + ' net over the next six months', 'sal:ahead') +
+      kpi('New this month', fmtInt(newM.length), fmtGBP(sumNet(newM)) + ' net taken since 1 ' + MONTHS[+ym.slice(5) - 1], 'sal:new') +
+      kpi('Group rooms held', fmtInt(blTot), blTot ? 'room nights in blocks over ' + bl.length + ' nights in the next 90' : 'no blocks in the next 90 nights', 'sal:blocks') +
+      kpi('Released or cancelled', fmtInt(canc.length), canc.length ? fmtGBP(sumNet(canc)) + ' of future dates' : 'none for future dates', 'sal:canc') + '</div>';
+    var months = groupBy(ahead, function (x) { return x.date.slice(0, 7); });
+    if (months.length) { var mx = Math.max.apply(null, months.map(function (m) { return m.net; })) || 1;
+      h += '<h2 class="bsec">Functions on the books by month</h2><div class="card">' + months.map(function (m) {
+        return '<div class="brow"><div class="bt"><span>' + monthLabel(m.name) + ' · ' + m.n + ' function' + (m.n === 1 ? '' : 's') + '</span><b>' + fmtGBP(m.net) + '</b></div>' + bar(m.net, mx, 'c1') + '</div>';
+      }).join('') + '</div>'; }
+    var segs = groupBy(ahead, function (x) { return x.segment; }).sort(function (a, b) { return b.net - a.net; });
+    if (segs.length > 1) { var sx = segs[0].net || 1;
+      h += '<h2 class="bsec">By market segment</h2><div class="card">' + segs.map(function (m) {
+        return '<div class="brow"><div class="bt"><span>' + esc(m.name) + ' · ' + m.n + '</span><b>' + fmtGBP(m.net) + '</b></div>' + bar(m.net, sx, 'c3') + '</div>';
+      }).join('') + '</div>'; }
+    var next = ahead.slice(0, 12);
+    h += '<h2 class="bsec">Next functions</h2>' + (next.length ? '<div class="dl">' + next.map(function (x) { return fnRow(x); }).join('') + '</div>' : '<div class="empty">No functions booked ahead.</div>');
+    if (newM.length) h += '<h2 class="bsec">Booked this month</h2><div class="dl">' + newM.slice().sort(function (a, b) { return String(b.created).localeCompare(String(a.created)); }).slice(0, 12).map(function (x) { return fnRow(x, 'booked ' + labelShort(x.created)); }).join('') + '</div>';
+    if (bl.length) h += '<h2 class="bsec">Group room blocks · next 90 nights</h2>' + drillRows(bl.slice(0, 20).map(function (x) {
+      return { l: labelShort(x.date), v: x.blocks, s: fmtInt(x.sold) + ' rooms sold that night · ' + fmtPct(x.sold / LET * 100, 0) + ' full', go: 'n:' + x.date, cls: 'c1' };
+    }), fmtInt) + (bl.length > 20 ? '<div class="foot-note">' + (bl.length - 20) + ' more nights with blocks.</div>' : '');
+    if (canc.length) h += '<h2 class="bsec">Released or cancelled</h2><div class="dl">' + canc.slice(0, 10).map(function (x) { return fnRow(x, esc(x.status || 'Cancelled')); }).join('') + '</div>';
+    return h + '<div class="foot-note">Functions from Guestline, pulled ' + sinceTxt(C.pulledAt) + ' (05:40, 11:40 and 16:40), covering 30 days back to six months ahead. Group blocks are rooms held for groups and not yet taken up, from the 06:00 A&amp;F. Values net of VAT. Guestline marks a released provisional hold as cancelled, so that list includes both.</div>';
+  }
+  function salesDrill(k) {
+    var C = cnbReady(); if (!C) return '';
+    var ym = S.today.slice(0, 7);
+    if (k === 'ahead') return drillHead('Functions booked ahead', 'Next six months, net of VAT') + '<div class="dl">' + (C.ahead || []).map(function (x) { return fnRow(x); }).join('') + '</div>';
+    if (k === 'new') { var l = (C.ahead || []).concat(C.held || []).filter(function (x) { return (x.created || '').slice(0, 7) === ym; });
+      return drillHead('Booked this month', fmtGBP(sumNet(l)) + ' net') + '<div class="dl">' + l.map(function (x) { return fnRow(x, 'booked ' + labelShort(x.created)); }).join('') + '</div>'; }
+    if (k === 'canc') { var c = (C.cancelledList || []).filter(function (x) { return x.date >= S.today; });
+      return drillHead('Released or cancelled', 'Future dates') + '<div class="dl">' + c.map(function (x) { return fnRow(x); }).join('') + '</div>'; }
+    if (k === 'blocks') { var bl = blockNights(S.today, 90);
+      return drillHead('Group room blocks', 'Rooms held for groups, next 90 nights') + drillRows(bl.map(function (x) { return { l: labelShort(x.date), v: x.blocks, s: fmtInt(x.sold) + ' sold', go: 'n:' + x.date, cls: 'c1' }; }), fmtInt); }
+    return '';
+  }
+
+  /* hosbizSpa (ClubRight AI connection) still feeds the Performance spa tab with money taken by plan. */
+  function loadSpa() {
+    if (S._spaLoading) return; S._spaLoading = true;
+    authGet(BASE + 'hosbizSpa').then(function (j) { S.spa = j && j.ok ? j : { error: (j && j.error) || 'The spa figures couldn’t be loaded.' }; S._spaAt = Date.now(); })
+      .catch(function (e) { S.spa = { error: e && e.auth ? 'Sign in again to see the spa.' : 'The spa figures couldn’t be loaded. Check your signal and try again.' }; S._spaAt = Date.now(); })
+      .then(function () { S._spaLoading = false; if (S.view === 'perf' || S.view === 'gm') paint(); });
+  }
+  /* ================= v16 · SPA from the ClubRight dashboard data ================= */
+  function loadCrd() {
+    if (S._crdLoading) return; S._crdLoading = true;
+    fetch('/clubright/data.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
+      .then(function (j) { S.crd = j && j.kpi ? j : { error: 'The spa figures are empty.' }; S._crdAt = Date.now(); })
+      .catch(function () { S.crd = { error: 'The spa figures couldn’t be loaded. Check your signal and try again.' }; S._crdAt = Date.now(); })
+      .then(function () { S._crdLoading = false; if (S.view === 'spa' || S.view === 'gm' || S.view === 'perf') paint(); });
+  }
+  function crdReady() { if (!S.crd || Date.now() - (S._crdAt || 0) > 10 * 60000) loadCrd(); return S.crd && !S.crd.error ? S.crd : null; }
+  function barsOf(list, f, fmt, cls, sub) {
+    var mx = Math.max.apply(null, list.map(f).concat([1]));
+    return '<div class="card">' + list.map(function (x) { return '<div class="brow"><div class="bt"><span>' + esc(x[0]) + (sub ? ' <small class="sub2">' + sub(x) + '</small>' : '') + '</span><b>' + (fmt || fmtInt)(f(x)) + '</b></div>' + bar(f(x), mx, cls || 'c3') + '</div>'; }).join('') + '</div>';
+  }
+  function viewSpa() {
+    var c = crdReady();
+    if (!c) return S.crd && S.crd.error ? '<div class="note warn">' + esc(S.crd.error) + '</div><button type="button" class="live-btn" id="spa-refresh">Try again</button>' : '<div class="empty"><span class="spin dark"></span> &nbsp;Reading ClubRight…</div>';
+    var k = c.kpi || {}, v = c.visits || {}, net = (k.newMonth || 0) - (k.leftMonth || 0);
+    var h = '<div class="hero"><div class="hl">Active members</div><div class="rev">' + fmtInt(k.activeMembers) + '</div><div class="sub">' + fmtInt(k.activeMemberships) + ' active memberships · ' + fmtGBP(k.recurringCurrent) + ' recurring income this month</div></div>';
+    h += '<div class="stats">' + kpiStat(k.inClub || 0, 'In the club now', 'navy') + kpiStat(k.doorToday || 0, 'Door check-ins today', '') + kpiStat(k.newToday || 0, 'Joined today', k.newToday ? 'green' : '') + '</div>';
+    h += '<h2 class="bsec">This month</h2><div class="grid2">' +
+      kpi('New members', fmtInt(k.newMonth), fmtInt(k.leftMonth) + ' left · net ' + (net >= 0 ? '+' : '') + net) +
+      kpi('Recurring income', fmtGBP(k.recurringCurrent), 'last month ' + fmtGBP(k.recurringPrevious) + ' ' + pctTxt(k.recurringCurrent, k.recurringPrevious)) +
+      kpi('Expected next month', fmtGBP(k.nextMonthExpected), fmtInt(k.nextMonthMemberships) + ' memberships due to pay') +
+      kpi('Overdue', fmtInt(k.overdueCount), k.overdueCount ? fmtGBP(k.overdueAmount) + ' owed' : 'nobody owes anything') +
+      kpi('Failed payments', fmtInt(k.failed92), 'last 92 days') +
+      kpi('Till today', fmtGBP2(k.tillToday), 'spa till takings') + '</div>';
+    h += '<h2 class="bsec">Member health</h2><div class="grid2">' +
+      kpi('Red alert', fmtInt(k.redAlert), 'memberships ClubRight flags as at risk') + kpi('Amber alert', fmtInt(k.amberAlert), 'starting to slip') +
+      kpi('Sleeping', fmtInt(k.sleeping), 'not been in for a while') + kpi('Frozen', fmtInt(k.frozen), 'paused memberships') + '</div>';
+    h += '<h2 class="bsec">Visits · last 30 days</h2><div class="grid2">' +
+      kpi('Visits', fmtInt(v.total), fmtInt(v.unique) + ' different members') +
+      kpi('Come back again', v.returningPct != null ? v.returningPct + '%' : '–', 'of members who visited') +
+      kpi('Busiest', esc(v.busiestDay || '–'), 'peak hour ' + esc(v.peakHour || '–')) +
+      kpi('Check-ins', fmtInt(v.door) + ' door', fmtInt(v.staff) + ' by staff · ' + fmtInt(v.classVisits) + ' for classes') + '</div>';
+    if (v.firstCheckIn) h += '<div class="bs2" style="margin:0 4px 8px">Door check-ins are recorded from ' + labelShort(v.firstCheckIn) + '. Average first visit ' + esc(v.avgFirstIn || '–') + ', last ' + esc(v.avgLastIn || '–') + '.</div>';
+    if ((c.daily || []).length) h += '<h2 class="bsec">Visits by day</h2>' + barsOf(c.daily, function (x) { return (x[1] || 0) + (x[2] || 0); }, fmtInt, 'c1', function (x) { return x[2] ? x[2] + ' to classes' : ''; });
+    if ((c.hours || []).length) h += '<h2 class="bsec">Visits by hour</h2>' + barsOf(c.hours.map(function (x) { return [x[0] + ':00', x[1], x[2]]; }), function (x) { return (x[1] || 0) + (x[2] || 0); }, fmtInt, 'c3', function (x) { return x[1] + ' weekday · ' + x[2] + ' weekend'; });
+    if ((c.bands || []).length) h += '<h2 class="bsec">Time of day</h2>' + barsOf(c.bands, function (x) { return x[1]; }, fmtInt, 'c1', function (x) { return x[2] + ' members'; });
+    if ((c.freq || []).length) h += '<h2 class="bsec">How often members came</h2>' + barsOf(c.freq, function (x) { return x[1]; }, fmtInt, 'c4');
+    if ((c.plans || []).length) h += '<h2 class="bsec">Memberships by plan</h2>' + barsOf(c.plans, function (x) { return x[1]; }, fmtInt, 'c1', function (x) { return x[2] + ' memberships'; });
+    if ((c.methods || []).length) h += '<h2 class="bsec">How members pay</h2>' + barsOf(c.methods, function (x) { return x[1]; }, fmtInt, 'c3', function (x) { return x[2] + ' members' + (x[3] ? ' · ' + x[3] + ' with a mandate' : ''); });
+    if ((c.forecast || []).length) h += '<h2 class="bsec">Membership income, next six months</h2>' + drillRows(c.forecast.map(function (x) { return { l: esc(x[0]), v: (x[1] || 0) + (x[2] || 0), s: fmtGBP(x[1]) + ' paid · ' + fmtGBP(x[2]) + ' to collect', cls: 'c1' }; }), fmtGBP);
+    if ((c.util || []).length) h += '<h2 class="bsec">Classes · how full, last 90 days</h2>' + barsOf(c.util, function (x) { return x[1]; }, function (n) { return Math.round(n) + '%'; }, 'c3', function (x) { return esc(x[2]) + ' places'; });
+    if ((c.tt || []).length) h += '<h2 class="bsec">Timetable · next two weeks</h2><div class="dl">' + c.tt.map(function (x) {
+      return '<div class="dr"><div class="dt"><span>' + esc(x[1]) + '</span><b>' + fmtInt(x[4]) + ' booked</b></div><div class="ds">' + esc(x[0]) + ' · ' + esc(x[3]) + ' · ' + esc(x[2]) + ' · ' + fmtInt(x[5]) + ' places left</div></div>';
+    }).join('') + '</div>';
+    if ((c.load || []).length) h += '<h2 class="bsec">Classes per instructor</h2>' + barsOf(c.load, function (x) { return x[1]; }, fmtInt, 'c1');
+    if ((c.growth || []).length) h += '<h2 class="bsec">Joined and left by month</h2>' + drillRows(c.growth.map(function (x) { return { l: esc(x[0]), v: x[1] - x[2], s: x[1] + ' joined · ' + x[2] + ' left', cls: x[1] >= x[2] ? 'c3' : 'c4' }; }), function (n) { return (n >= 0 ? '+' : '') + n; });
+    if ((c.sources || []).length) h += '<h2 class="bsec">Where new contacts came from · 12 months</h2>' + barsOf(c.sources, function (x) { return x[1]; }, fmtInt, 'c3');
+    if ((c.bench || []).length) h += '<h2 class="bsec">Against similar clubs</h2><div class="dl">' + c.bench.map(function (x) {
+      return '<div class="dr"><div class="dt"><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b></div><div class="ds">similar clubs ' + esc(x[2]) + ' · we rank ' + esc(x[3]) + ' percentile</div></div>';
+    }).join('') + '</div>';
+    return h + '<div class="foot-note">From ClubRight, updated ' + relTime(c.updatedAt) + '. The same figures as the spa dashboard; member names and contact details are never shown here.</div>' +
+      '<button type="button" class="ghost" id="spa-refresh">Refresh</button>';
+  }
+
+  /* ================= v16 · FINANCE from the 7H accounts, Xero and Guestline ================= */
+  function loadScript(src, key, done) {
+    if (window[key]) { done(); return; }
+    var s = document.createElement('script'); s.src = src + '?t=' + Math.floor(Date.now() / 3600000);
+    s.onload = done; s.onerror = done; document.head.appendChild(s);
+  }
+  function loadXero() {
+    if (S._xLoading || S.xero) return; S._xLoading = true;
+    loadScript('/business/data/accounts-data.js', 'ACCOUNTS_DATA', function () {
+      S.xero = window.ACCOUNTS_DATA || { error: 'The Xero accounts couldn’t be loaded.' }; S._xLoading = false; if (S.view === 'finance') paint();
+    });
+  }
+  function loadCostsX() {
+    if (S._cxLoading || S.costsX) return; S._cxLoading = true;
+    loadScript('/business/data/costs-data.js', 'COSTS_DATA', function () {
+      S.costsX = window.COSTS_DATA || { rows: [] }; S._cxLoading = false; if (S.view === 'finance') paint();
+    });
+  }
+  var XMON = { january: '01', february: '02', march: '03', april: '04', may: '05', june: '06', july: '07', august: '08', september: '09', october: '10', november: '11', december: '12' };
+  function xeroYm(X) { var m = /(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/.exec((X && X.period) || ''); return m ? m[3] + '-' + XMON[m[2].toLowerCase()] : null; }
+  function xsum(list, col) { return (list || []).reduce(function (a, r) { return a + (+r[col] || 0); }, 0); }
+  function finMonths() {
+    var out = [], A = S.acc && S.acc.months ? S.acc.months : [], X = S.xero && !S.xero.error ? S.xero : null, xm = xeroYm(X);
+    A.forEach(function (m) { out.push({ ym: m.meta.id, src: '7h', label: m.meta.period, rev: accLine(m, 'pl', 'TOTAL REVENUE'), profit: accLine(m, 'pl', 'Net Operating Profit'), m: m }); });
+    if (X && xm) {
+      var s = X.summary || {};
+      out.push({ ym: xm, src: 'xero', label: monthLabel(xm), rev: (s.Income || [])[0], profit: (s['Profit (loss)'] || [])[0], x: X });
+    }
+    var have = {}; out.forEach(function (o) { have[o.ym] = 1; });
+    for (var ym = '2026-03'; ym <= S.today.slice(0, 7); ym = shift(ym + '-28', 5).slice(0, 7)) {
+      if (have[ym]) continue;
+      var a = monthActual(ym), cur = ym === S.today.slice(0, 7);
+      out.push({ ym: ym, src: 'gl', label: monthLabel(ym), rev: cur ? monthPosition(ym).total : a.total, closed: cur ? monthPosition(ym).act.total : a.total, profit: null, gl: a, cur: cur });
+    }
+    return out.sort(function (a, b) { return a.ym < b.ym ? -1 : 1; });
+  }
+  function finRow(l, a, b, sub, cls) { return '<div class="dr' + (cls ? ' ' + cls : '') + '"><div class="dt"><span>' + l + '</span><b>' + a + '</b></div>' + (b || sub ? '<div class="ds">' + [b, sub].filter(Boolean).join(' · ') + '</div>' : '') + '</div>'; }
+  function vsB(a, b) { return ok(a) && ok(b) && b ? 'budget ' + fmtGBP(b) + ' ' + pctTxt(a, b) : ''; }
+  function viewFinance() {
+    loadAccounts(); loadXero(); loadCostsX();
+    if (!S.acc || !S.xero) return '<div class="empty"><span class="spin dark"></span> &nbsp;Reading the accounts…</div>';
+    var M = finMonths(), sel = S.finM && M.some(function (m) { return m.ym === S.finM; }) ? S.finM : (M.filter(function (m) { return m.src !== 'gl'; }).pop() || M[M.length - 1]).ym;
+    var cur = M.filter(function (m) { return m.ym === sel; })[0];
+    var withP = M.filter(function (m) { return ok(m.profit); }), revAll = M.reduce(function (a, m) { return a + (+(m.closed != null ? m.closed : m.rev) || 0); }, 0), profAll = withP.reduce(function (a, m) { return a + m.profit; }, 0);
+    var h = '<div class="grid2">' +
+      kpi('Revenue since March', fmtGBP(revAll), 'taken so far: accounts, then Guestline closed days') +
+      kpi('Profit in the accounts', '<span class="' + (profAll < 0 ? 'dn' : 'up') + '">' + fmtGBP(profAll) + '</span>', monthLabel(withP[0] ? withP[0].ym : '') + ' to ' + monthLabel(withP.length ? withP[withP.length - 1].ym : '')) + '</div>';
+    var mx = Math.max.apply(null, M.map(function (m) { return Math.abs(+m.rev || 0); }).concat([1]));
+    h += '<h2 class="bsec">Month by month</h2><div class="card">' + M.map(function (m) {
+      var src = m.src === '7h' ? '7H accounts' : m.src === 'xero' ? 'Xero' : m.cur ? 'Guestline, closed and on the books' : 'Guestline revenue only';
+      return '<div class="brow tap' + (m.ym === sel ? ' sel' : '') + '" role="button" tabindex="0" data-finm="' + m.ym + '"><div class="bt"><span>' + monthLabel(m.ym) + ' <small class="sub2">' + src + (ok(m.profit) ? ' · profit <span class="' + (m.profit < 0 ? 'dn' : 'up') + '">' + fmtGBP(m.profit) + '</span>' : '') + '</small></span><b>' + fmtGBP(m.rev) + '</b></div>' + bar(+m.rev || 0, mx, m.src === 'gl' ? 'c3' : 'c1') + '</div>';
+    }).join('') + '</div>';
+    h += '<h2 class="bsec">' + monthLabel(sel) + ' in detail</h2>';
+    if (cur.src === '7h') {
+      var a = cur.m, L = function (l, k) { return accLine(a, 'pl', l, k); };
+      h += '<div class="dl">' +
+        finRow('Total revenue', fmtGBP(L('TOTAL REVENUE')), vsB(L('TOTAL REVENUE'), L('TOTAL REVENUE', 'mb'))) +
+        finRow('Rooms', fmtGBP(L('Rooms - Revenue')), vsB(L('Rooms - Revenue'), L('Rooms - Revenue', 'mb')), '', 'sub') +
+        finRow('Food and beverage', fmtGBP(L('F & B - Revenue')), vsB(L('F & B - Revenue'), L('F & B - Revenue', 'mb')), '', 'sub') +
+        (ok(L('Leisure - Revenue')) ? finRow('Leisure', fmtGBP(L('Leisure - Revenue')), vsB(L('Leisure - Revenue'), L('Leisure - Revenue', 'mb')), '', 'sub') : '') +
+        finRow('Department costs', fmtGBP(L('TOTAL DEPT COSTS')), vsB(L('TOTAL DEPT COSTS'), L('TOTAL DEPT COSTS', 'mb'))) +
+        finRow('Gross operating income', fmtGBP(L('GROSS OPERATING INCOME')), vsB(L('GROSS OPERATING INCOME'), L('GROSS OPERATING INCOME', 'mb'))) +
+        finRow('Overheads (admin, sales, utilities, repairs)', fmtGBP(L('TOTAL UNDISTRIBUTED EXPENSES')), 'admin ' + fmtGBP(L('A & G')) + ' · sales ' + fmtGBP(L('S & M')) + ' · utilities ' + fmtGBP(L('Utilities')) + ' · repairs ' + fmtGBP(L('R & M'))) +
+        finRow('Gross operating profit', fmtGBP(L('GROSS OPERATING PROFIT')), vsB(L('GROSS OPERATING PROFIT'), L('GROSS OPERATING PROFIT', 'mb'))) +
+        finRow('EBITDA', fmtGBP(L('EBITDA')), vsB(L('EBITDA'), L('EBITDA', 'mb'))) +
+        finRow('<b>Net operating profit</b>', '<span class="' + (L('Net Operating Profit') < 0 ? 'dn' : 'up') + '">' + fmtGBP(L('Net Operating Profit')) + '</span>', vsB(L('Net Operating Profit'), L('Net Operating Profit', 'mb')), ok(L('Net Operating Profit % Sales')) ? fmtPct(L('Net Operating Profit % Sales') * 100, 0) + ' of sales' : '') +
+        finRow('Payroll', fmtGBP(L('Total Manning')), ok(L('Total Payroll % Sales')) ? fmtPct(L('Total Payroll % Sales') * 100, 0) + ' of sales' : '') + '</div>';
+      var st = [['Occupancy', L('Occupancy'), function (v) { return fmtPct(v <= 1 ? v * 100 : v, 1); }], ['ADR', L('Average Daily Rate'), fmtGBP2], ['RevPAR', L('REVPAR'), fmtGBP2], ['TRevPAR', L('TREVPAR'), fmtGBP2]].filter(function (x) { return ok(x[1]); });
+      if (st.length) h += '<div class="grid2">' + st.map(function (x) { return kpi(x[0], x[2](x[1]), 'from the accounts'); }).join('') + '</div>';
+      h += '<div class="grid2">' + kpi('Revenue, year to date', fmtGBP(L('TOTAL REVENUE', 'ya')), vsB(L('TOTAL REVENUE', 'ya'), L('TOTAL REVENUE', 'yb'))) +
+        kpi('Profit, year to date', fmtGBP(L('Net Operating Profit', 'ya')), vsB(L('Net Operating Profit', 'ya'), L('Net Operating Profit', 'yb'))) + '</div>';
+      h += '<div class="foot-note">' + esc(a.meta.periodNo || '') + ', financial year to ' + esc(a.meta.ye || '') + ', against ' + esc(a.meta.budgetName || 'budget') + '. Management accounts prepared by 7H.</div>';
+    } else if (cur.src === 'xero') {
+      var X = cur.x, s = X.summary || {}, P = X.pl || {}, g = function (k, i) { return (s[k] || [])[i || 0]; };
+      h += '<div class="dl">' +
+        finRow('Income', fmtGBP(g('Income')), 'September ' + fmtGBP(g('Income', 1)) + ' ' + pctTxt(g('Income'), g('Income', 1))) +
+        (P['Trading Income'] || []).filter(function (r) { return r[1]; }).map(function (r) { return finRow(esc(r[0]), fmtGBP(r[1]), 'September ' + fmtGBP(r[2]), '', 'sub'); }).join('') +
+        finRow('Direct costs', fmtGBP(g('Direct costs')), 'September ' + fmtGBP(g('Direct costs', 1))) +
+        (P['Cost of Sales'] || []).filter(function (r) { return r[1]; }).sort(function (a, b) { return b[1] - a[1]; }).map(function (r) { return finRow(esc(r[0]), fmtGBP(r[1]), 'September ' + fmtGBP(r[2]), '', 'sub'); }).join('') +
+        finRow('Gross profit', fmtGBP(g('Gross profit (loss)')), ok(g('Gross profit margin (%)')) ? g('Gross profit margin (%)') + '% margin' : '') +
+        finRow('Overheads', fmtGBP(g('Expenses')), 'September ' + fmtGBP(g('Expenses', 1))) +
+        (P['Operating Expenses'] || []).filter(function (r) { return Math.abs(r[1]) >= 500; }).sort(function (a, b) { return b[1] - a[1]; }).map(function (r) { return finRow(esc(r[0]), fmtGBP(r[1]), 'September ' + fmtGBP(r[2]), '', 'sub'); }).join('') +
+        finRow('<b>Profit (loss)</b>', '<span class="' + (g('Profit (loss)') < 0 ? 'dn' : 'up') + '">' + fmtGBP(g('Profit (loss)')) + '</span>', 'September ' + fmtGBP(g('Profit (loss)', 1))) + '</div>';
+      h += '<h2 class="bsec">Cash and balances · ' + esc(X.period) + '</h2><div class="grid2">' +
+        kpi('Bank balance', fmtGBP(g('Closing bank balance')), 'cash in ' + fmtGBP(g('Cash received')) + ' · out ' + fmtGBP(g('Cash spent'))) +
+        kpi('Owed to suppliers', fmtGBP(g('Creditors')), ok(g('Average creditor days')) ? Math.round(g('Average creditor days')) + ' days on average' : '') +
+        kpi('Owed to us', fmtGBP(g('Debtors')), X.ar ? X.ar.count + ' accounts' : '') +
+        kpi('Short-term cash forecast', fmtGBP(g('Short term cash forecast')), 'Xero’s view of the next weeks') + '</div>';
+      if (X.ap && X.ap.buckets) h += '<h2 class="bsec">Supplier bills by age</h2>' + drillRows(X.ap.buckets.map(function (b, i) { return { l: esc(b), v: X.ap.totals[i] || 0, cls: i > 1 ? 'c4' : 'c1' }; }), fmtGBP) +
+        ((X.ap.top || []).length ? '<h2 class="bsec">Largest balances owed</h2>' + drillRows(X.ap.top.slice(0, 10).map(function (r) { return { l: esc(r[0]), v: r[1], s: r[2] ? fmtGBP(r[2]) + ' overdue' : 'not overdue', cls: r[2] ? 'c4' : 'c1' }; }), fmtGBP) : '');
+      h += '<div class="foot-note">From the Xero management report for the month to ' + esc(X.period) + '. Xero replaced 7H’s accounts from October.</div>';
+    } else {
+      var gl = cur.cur ? monthPosition(sel) : null, ga = cur.gl;
+      h += '<div class="dl">' + finRow('Revenue', fmtGBP(cur.rev), cur.cur ? 'closed ' + fmtGBP(gl.act.total) + ' + on the books ' + fmtGBP(gl.bks.total) : 'closed days, net of VAT') +
+        (!cur.cur ? finRow('Rooms', fmtGBP(ga.acc), '', '', 'sub') + finRow('Food and beverage', fmtGBP(ga.fb), '', '', 'sub') + finRow('Other', fmtGBP(ga.oth), '', '', 'sub') : '') + '</div>' +
+        '<div class="note">' + monthLabel(sel) + ' isn’t in the accounts yet, so only Guestline revenue is shown. Costs and profit appear once the Xero management report for the month is loaded into HosBUSINESS.</div>';
+    }
+    var CX = S.costsX && S.costsX.rows ? S.costsX.rows.filter(function (r) { return r.date.slice(0, 7) === sel; }) : [];
+    if (CX.length) {
+      var byS = {}; CX.forEach(function (r) { var k = r.contact || 'Other'; byS[k] = (byS[k] || 0) + (+r.debit || 0) - (+r.credit || 0); });
+      var byA = {}; CX.forEach(function (r) { var k = r.account || 'Other'; byA[k] = (byA[k] || 0) + (+r.debit || 0) - (+r.credit || 0); });
+      var top = Object.keys(byS).map(function (k) { return [k, byS[k]]; }).sort(function (a, b) { return b[1] - a[1]; });
+      h += '<h2 class="bsec">Supplier spend · ' + monthLabel(sel) + '</h2>' + drillRows(Object.keys(byA).map(function (k) { return { l: esc(k), v: byA[k], cls: 'c1' }; }).sort(function (a, b) { return b.v - a.v; }), fmtGBP) +
+        drillRows(top.slice(0, 10).map(function (x) { return { l: esc(x[0]), v: x[1], cls: 'c3' }; }), fmtGBP) +
+        '<div class="foot-note">Bar, restaurant and room supplies from Xero, net of VAT: ' + CX.length + ' transactions' + (top.length > 10 ? ', ' + (top.length - 10) + ' more suppliers' : '') + '.</div>';
+    }
+    return h + '<div class="tools"><button type="button" class="tool" data-host="ask" data-q="Summarise the latest month’s P&amp;L against budget and the biggest cost movements"><b>Ask Host about the accounts</b><span>P&amp;L, costs, suppliers and cash</span><i class="chev">›</i></button></div>';
+  }
+
+  /* ================= v16 · ATTENDANCE (HosTIME against the rota) ================= */
+  var ATT_LABEL = { on_time: ['On time', 'green'], late: ['Late', 'red'], missed_in: ['Not clocked in', 'amber'], upcoming: ['Not started', 'grey'], in: ['In early', 'green'], unrostered: ['No shift', 'amber'], not_linked: ['No HosTIME code', 'grey'] };
+  function loadAttend(day, force) {
+    S.att = S.att || {}; if (S.att['_l' + day]) return; S.att['_l' + day] = 1;
+    authGet(BASE + 'hosbizAttendance?day=' + day + (force ? '&t=' + Date.now() : '')).then(function (j) { S.att[day] = j && j.ok ? j : { error: (j && j.error) || 'Attendance couldn’t be loaded.' }; S.att['_a' + day] = Date.now(); })
+      .catch(function (e) { S.att[day] = { error: e && e.auth ? 'Sign in again to see attendance.' : 'Attendance isn’t switched on yet, or there’s no signal.' }; })
+      .then(function () { delete S.att['_l' + day]; if (S.view === 'time' || S.view === 'rota') paint(); });
+  }
+  function attFor(day) { S.att = S.att || {}; var a = S.att[day]; if (!a || Date.now() - (S.att['_a' + day] || 0) > 3 * 60000) loadAttend(day); return a; }
+  function attRow(r) {
+    var L = ATT_LABEL[r.status] || [r.status, 'grey'];
+    var det = [r.shift, r.inAt ? 'in ' + r.inAt : '', r.outAt ? 'out ' + r.outAt : '', r.status === 'late' ? r.lateMins + ' min late' : '', r.noOut ? 'no clock-out' : '', r.leftEarlyMins ? 'left ' + r.leftEarlyMins + ' min early' : ''].filter(Boolean).join(' · ');
+    return '<div class="arow"><span class="an">' + esc(r.name) + '<small>' + esc(r.deptName || '') + ' · ' + esc(det) + '</small></span><span class="pill ' + L[1] + '">' + L[0] + '</span></div>';
+  }
+  function attendCard(day, compact) {
+    var A = attFor(day);
+    if (!A) return '<div class="foot-note"><span class="spin dark"></span> &nbsp;Reading HosTIME clock-ins…</div>';
+    if (A.error) return '<div class="note">' + esc(A.error) + '</div>';
+    var s = A.summary, w = A.week;
+    var h = '<div class="stats">' + kpiStat(s.onTime, 'On time', 'green', 'att:on') + kpiStat(s.late, 'Late', s.late ? 'red' : '', 'att:late') + kpiStat(s.missedIn, 'Not clocked in', s.missedIn ? 'amber' : '', 'att:missed') + '</div>';
+    h += '<div class="bs2" style="margin:0 4px 10px">' + (s.due ? fmtPct(s.onTimePct, 0) + ' on time of ' + s.due + ' shifts started' : 'No shifts have started yet') + (s.late ? ' · average ' + s.avgLate + ' min late' : '') + (s.noOut ? ' · ' + s.noOut + ' didn’t clock out' : '') + (s.unrostered ? ' · ' + s.unrostered + ' clocked in with no shift' : '') + (s.upcoming ? ' · ' + s.upcoming + ' still to start' : '') + '.</div>';
+    if (compact) return '<div class="card"><div class="gh tap" role="button" tabindex="0" data-go="time"><b>Clock-ins · ' + labelShort(day) + '</b><span>Attendance <i class="chev">›</i></span></div>' + h +
+      (A.rows.filter(function (r) { return r.status === 'late' || r.status === 'missed_in'; }).slice(0, 6).map(attRow).join('') || '<div class="bs2">Nobody late or missing.</div>') + '</div>';
+    var order = { late: 0, missed_in: 1, unrostered: 2, not_linked: 3, on_time: 4, in: 5, upcoming: 6 };
+    h += '<h2 class="bsec">Everyone rostered · ' + labelShort(day) + '</h2><div class="card">' + (A.rows.length ? A.rows.slice().sort(function (a, b) { return (order[a.status] - order[b.status]) || String(a.start).localeCompare(String(b.start)); }).map(attRow).join('') : '<div class="bs2">Nobody rostered.</div>') + '</div>';
+    if ((A.byDept || []).length) h += '<h2 class="bsec">By department</h2>' + drillRows(A.byDept.map(function (d) { return { l: esc(d.name), v: d.rostered, s: d.onTime + ' on time · ' + d.late + ' late · ' + d.missedIn + ' not in', cls: d.late ? 'c4' : 'c3' }; }), fmtInt);
+    h += '<h2 class="bsec">Last seven days</h2><div class="grid2">' + kpi('On time', fmtPct(w.onTimePct, 0), w.onTime + ' of ' + w.due + ' shifts') + kpi('Lates', fmtInt(w.late), w.late ? 'average ' + w.avgLate + ' min · ' + w.lateMins + ' min in all' : 'none') +
+      kpi('Not clocked in', fmtInt(w.missedIn), 'rostered but no clock-in') + kpi('No clock-out', fmtInt(w.noOut), w.unrostered + ' clock-ins with no shift') + '</div>' +
+      drillRows(A.days.slice().reverse().map(function (d) { return { l: esc(d.label), v: d.summary.late, s: d.summary.onTime + ' on time · ' + d.summary.missedIn + ' not in · ' + d.summary.rostered + ' rostered', cls: d.summary.late ? 'c4' : 'c3' }; }), function (n) { return n + ' late'; });
+    if ((A.repeat || []).length) h += '<h2 class="bsec">Late more than once this week</h2>' + drillRows(A.repeat.map(function (x) { return { l: esc(x.name), v: x.times, s: esc(x.deptName || '') + ' · ' + x.mins + ' min in all', cls: 'c4' }; }), function (n) { return n + ' times'; });
+    if ((A.lates || []).length) h += '<h2 class="bsec">Every late this week</h2><div class="dl">' + A.lates.map(function (l) { return '<div class="dr"><div class="dt"><span>' + esc(l.name) + '</span><b class="dn">' + l.lateMins + ' min</b></div><div class="ds">' + esc(l.label) + ' · ' + esc(l.deptName || '') + ' · shift ' + esc(l.shift) + ' · in ' + esc(l.inAt) + '</div></div>'; }).join('') + '</div>';
+    if ((A.notLinked || []).length) h += '<div class="note">' + A.notLinked.length + ' rostered ' + (A.notLinked.length === 1 ? 'person has' : 'people have') + ' no HosTIME code, so their clock-ins can’t be matched: ' + A.notLinked.slice(0, 8).map(esc).join(', ') + (A.notLinked.length > 8 ? '…' : '') + '.</div>';
+    return h + '<div class="foot-note">HosTIME clock-ins against the live rota, read ' + relTime(A.at) + '. Up to 5 minutes after the start counts as on time.</div>';
+  }
+  function viewTime() {
+    var day = S.attDay || S.today;
+    var h = '<div class="daynav"><button type="button" id="at-prev" aria-label="Previous day">‹</button><div><b>' + labelDay(day) + '</b><small>' + (day === S.today ? 'Today' : '<a href="#" id="at-today">Back to today</a>') + '</small></div><button type="button" id="at-next" aria-label="Next day"' + (day >= S.today ? ' disabled' : '') + '>›</button></div>';
+    return h + attendCard(day, false);
+  }
+  function attDrill(k) {
+    var day = S.view === 'rota' && window.HB && HB.rotaDay ? HB.rotaDay() : (S.attDay || S.today), A = (S.att || {})[day]; if (!A || A.error) return '';
+    var st = { on: 'on_time', late: 'late', missed: 'missed_in' }[k];
+    return drillHead((ATT_LABEL[st] || [''])[0], labelShort(day)) + '<div class="card">' + (A.rows.filter(function (r) { return r.status === st; }).map(attRow).join('') || '<div class="bs2">Nobody.</div>') + '</div>';
   }
 
   /* ================= CREATE (made by Host) ================= */
@@ -1295,7 +1495,7 @@
   /* ================= v11 · PACE, COMP SET, FRONT DESK LIVE =================
      One server call (hosbizHotel) reads the same Guestline/Rezlynx snapshots HosBUSINESS uses:
      pick up = this morning's 06:00 rows against yesterday's and last week's, channels = hourly Guestline
-     bookings, arrivals = the 15-minute live Guestline pull, comp set = ARIA's latest market brief. */
+     bookings, arrivals = the 15-minute live Guestline pull, comp set = Host's latest market check. */
   function loadHotel(force) {
     if (S._hotelLoading) return; S._hotelLoading = true;
     authGet(BASE + 'hosbizHotel' + (force ? '?fresh=1' : '')).then(function (j) { S.hotel = j && j.ok ? j : { error: (j && j.error) || 'The hotel figures couldn’t be loaded.' }; S._hotelAt = Date.now(); })
@@ -1340,24 +1540,24 @@
   function viewComp() {
     var w = hotelReady(); if (w) return w;
     var M = S.hotel.market, t = (S.hotel.nights || [])[0];
-    if (!M) return '<div class="note">ARIA hasn’t written a market brief today yet. It runs at 06:40, 11:40 and 17:40.</div>' + compButtons();
-    var st = M.stance || {}, h = '';
-    h += '<div class="lead-card"><b>' + esc(M.headline) + '</b><span>' + esc(M.summary) + '</span></div>';
-    h += '<div class="grid2">' +
-      kpi('Their lowest rates', M.low != null ? '£' + M.low + '–£' + M.high : '–', 'middle £' + (M.median != null ? Math.round(M.median) : '–') + ', ' + esc(M.basis || 'room only')) +
-      kpi('Our ADR tonight', t && t.adr ? fmtGBP2(t.adr) : '–', t ? fmtInt(t.rooms) + ' rooms on the books, net' : '', t ? 'n:' + t.date : '') +
-      '</div>';
-    if (st.label) h += '<div class="foot-note">ARIA’s stance: ' + esc(st.label) + ' · brief from ' + esc(M.slot || '') + ' ' + labelShort(M.date) + (M.runAt ? ' at ' + sinceTxt(M.runAt) : '') + '.</div>';
-    h += '<h2 class="bsec">Comp set, lowest advertised rate</h2>' + drillRows(M.comps.map(function (c, i) {
-      return { l: esc(c.name), v: c.leadIn, s: esc(c.signal) + (c.roomOnly === false && M.basis === 'room only' ? ' <em class="tg">not room only</em>' : ''), go: 'cs:' + i, cls: M.median != null && c.leadIn < M.median ? 'c4' : 'c1' };
-    }), function (v) { return '£' + fmtInt(v); });
-    if (M.actions && M.actions.length) h += '<h2 class="bsec">What ARIA suggests</h2><div class="dl">' + M.actions.map(function (a) {
+    if (!M) return '<div class="note">Host hasn’t checked the rival hotels yet today. It checks at 06:40, 11:40 and 17:40.</div>' + compButtons();
+    var st = M.stance || {}, net = t && t.adr ? t.adr : null, our = ok(net) ? net * 1.2 : null, gap = ok(our) && M.median != null ? our - M.median : null, h = '';   /* rivals advertise with VAT, so ours is shown with VAT too */
+    /* where we sit: our rate against the middle of theirs, in one line */
+    h += '<div class="lead-card"><b>' + (gap == null ? 'Rivals’ cheapest rates: £' + M.low + ' to £' + M.high : 'We are ' + fmtGBP(Math.abs(gap)) + (gap >= 0 ? ' above' : ' below') + ' the middle rival rate tonight') + '</b>' +
+      '<span>' + (ok(our) ? 'Our average room rate tonight is ' + fmtGBP2(our) + ' with VAT (' + fmtGBP2(net) + ' net, ' + fmtInt(t.rooms) + ' rooms booked); the middle of the rivals’ cheapest ' + esc(M.basis || 'room only') + ' rates is ' + fmtGBP(M.median) + ', with the range £' + M.low + ' to £' + M.high + '.' : '') +
+      (M.summary ? ' ' + esc(M.summary) : '') + '</span></div>';
+    /* one ranked list, with us in it */
+    var list = M.comps.map(function (c, i) { return { l: esc(c.name), v: c.leadIn, s: esc(c.signal) + (c.roomOnly === false && M.basis === 'room only' ? ' <em class="tg">not room only</em>' : ''), go: 'cs:' + i, cls: M.median != null && c.leadIn < M.median ? 'c4' : 'c1' }; });
+    if (ok(our)) list.push({ l: '<b>Brandon Hall</b>', v: Math.round(our), s: 'our average rate tonight with VAT (' + fmtGBP2(net) + ' net) · ' + fmtInt(t.rooms) + ' rooms', go: 'n:' + t.date, cls: 'c3', tag: 'Us' });
+    list.sort(function (a, b) { return a.v - b.v; });
+    h += '<h2 class="bsec">Cheapest advertised rate, lowest first</h2>' + drillRows(list, function (v) { return '£' + fmtInt(v); });
+    if (M.actions && M.actions.length) h += '<h2 class="bsec">What Host suggests</h2><div class="dl">' + M.actions.map(function (a) {
       return '<div class="dr"><div class="dt"><span>' + esc(a.title) + '</span><b class="' + (a.priority === 'high' ? 'dn' : '') + '">' + esc(a.priority || '') + '</b></div><div class="ds">' + esc(a.detail) + '</div></div>';
     }).join('') + '</div>';
-    if (M.events && M.events.length) h += '<h2 class="bsec">Local demand</h2><div class="dl">' + M.events.map(function (e) {
+    if (M.events && M.events.length) h += '<h2 class="bsec">Local events that bring demand</h2><div class="dl">' + M.events.map(function (e) {
       return '<div class="dr"><div class="dt"><span>' + esc(e.name) + '</span><b>' + esc(e.date || '') + '</b></div><div class="ds">' + esc(e.where || '') + (e.impact ? ' · ' + esc(e.impact) : '') + '</div></div>';
     }).join('') + '</div>';
-    return h + compButtons() + '<div class="foot-note">These are each hotel’s lowest advertised rate found on the web, not a night-by-night rate shop. For a live check of particular nights, ask Host. Night-by-night rates will come from Lighthouse once its API is switched on.</div>';
+    return h + compButtons() + '<div class="foot-note">Checked ' + esc(M.slot || '') + ' ' + labelShort(M.date) + (M.runAt ? ', ' + sinceTxt(M.runAt) : '') + (st.label ? '. Host’s view: ' + esc(st.label) : '') + '. Each rival’s cheapest advertised rate for any night, found on the web, not a night-by-night rate shop; tap a hotel for its offers. Night-by-night rates will come from Lighthouse once its API is switched on.</div>';
   }
   function compButtons() {
     return '<div class="tools"><button type="button" class="tool" data-host="comp"><b>Check live rates</b><span>Host shops the comp set for any nights</span></button>' +
@@ -1406,7 +1606,7 @@
       return Promise.all((ix.months || []).map(function (m) { return fetch('/pl/data/' + m.id + '.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).catch(function () { return null; }); }))
         .then(function (list) { S.acc = { index: ix, months: list.filter(Boolean) }; });
     }).catch(function () { S.acc = { error: 'Management accounts couldn’t be loaded.' }; })
-      .then(function () { S._accLoading = false; if (S.view === 'perf' || S.view === 'gm') paint(); });
+      .then(function () { S._accLoading = false; if (S.view === 'perf' || S.view === 'gm' || S.view === 'finance') paint(); });
   }
   function accLine(m, sect, label, key) {
     var rows = sect === 'pl' ? m.pl : sect === 'payroll' ? m.payroll : (m.depts || {})[sect] || [];
@@ -1610,17 +1810,18 @@
   function pEvt() {
     if (!S.sales) loadSales();
     var sa = S.sales, P = S.perf && !S.perf.error ? S.perf : null, T = TG();
-    if (!sa) return '<div class="empty"><span class="spin dark"></span> &nbsp;Reading HosSALES…</div>';
-    if (sa.error) return '<div class="note warn">' + esc(sa.error) + '</div>';
+    var top = cnbSection() + '<h2 class="bsec">HosSALES enquiries</h2><div class="bs2" style="margin:0 4px 8px">HosSALES isn’t in daily use yet, so these may be incomplete. Guestline above is the figure to go by.</div>';
+    if (!sa) return top + '<div class="empty"><span class="spin dark"></span> &nbsp;Reading HosSALES…</div>';
+    if (sa.error) return top + '<div class="note warn">' + esc(sa.error) + '</div>';
     var c = sa.counts || {}, v = sa.values || {}, E = P ? P.events : null;
     var pax90 = (sa.upcoming || []).filter(function (e) { return e.date <= shift(S.today, 90); }).reduce(function (a, e) { return a + (e.pax || 0); }, 0);
-    var h = '<div class="grid2">' +
-      kpi('Confirmed events', fmtInt(c.confirmedNext90), 'next 90 days · ' + fmtInt(pax90) + ' delegates and guests', 'go:sales') +
-      kpi('Forward event revenue', fmtGBP(v.confirmedNext90), 'confirmed, next 90 days', 'go:sales') +
-      kpi('New enquiries', fmtInt(E ? E.received : c.newLast30), E ? 'this month · ' + fmtInt(c.newLast30) + ' in the last 30 days' : 'last 30 days', 'go:sales') +
+    var h = top + '<div class="grid2">' +
+      kpi('Confirmed events', fmtInt(c.confirmedNext90), 'next 90 days · ' + fmtInt(pax90) + ' delegates and guests') +
+      kpi('Forward event revenue', fmtGBP(v.confirmedNext90), 'confirmed, next 90 days') +
+      kpi('New enquiries', fmtInt(E ? E.received : c.newLast30), E ? 'this month · ' + fmtInt(c.newLast30) + ' in the last 30 days' : 'last 30 days') +
       kpi('Conversion', ok(sa.conversion90) ? sa.conversion90 + '%' : '–', 'enquiries to bookings, last 90 days · ' + sa.won90 + ' won, ' + sa.lost90 + ' lost') +
-      kpi('Provisional', fmtInt(c.provisional), fmtGBP(v.provisional) + ' on hold', 'go:sales') +
-      kpi('Open enquiries', fmtInt(c.enquiry), fmtGBP(v.open) + ' in the pipeline', 'go:sales') + '</div>';
+      kpi('Provisional', fmtInt(c.provisional), fmtGBP(v.provisional) + ' on hold') +
+      kpi('Open enquiries', fmtInt(c.enquiry), fmtGBP(v.open) + ' in the pipeline') + '</div>';
     if (E) {
       var tg = T.eventsMonthly;
       h += '<h2 class="bsec">' + monthLabel(E.month) + ' sales</h2><div class="grid2">' +
@@ -1631,7 +1832,6 @@
       h += E.deposits ? '<div class="lcard"><div class="lc-h"><b>Deposits recorded</b><span>HosSALES</span></div>' + fmtGBP(E.deposits.total) + ' recorded on ' + E.deposits.count + ' upcoming bookings (' + E.deposits.recorded + ' have a deposit field).</div>'
         : na('Outstanding deposits and payments', 'HosSALES enquiries don’t record deposits yet, and Guestline’s deposit ledger isn’t in the API the hotel has switched on.');
     }
-    h += cnbSection();
     if ((sa.upcoming || []).length) h += '<h2 class="bsec">Next confirmed in HosSALES</h2>' + drillRows(sa.upcoming.slice(0, 10).map(function (e, i) {
       return { l: esc(e.event || e.company || e.name || 'Event'), v: e.value, s: labelShort(e.date) + (e.pax ? ' · ' + e.pax + ' guests' : '') + (e.company ? ' · ' + esc(e.company) : ''), go: 'enq:' + i + ':u', cls: 'c3' };
     }));
@@ -1760,9 +1960,6 @@
     if (mt.oos) out.push({ sev: 'amber', t: mt.oos + ' room nights out of service this month', s: 'about ' + fmtGBP(mt.oosLoss) + ' of room revenue at this month’s rates', go: 'pt:fwd' });
     var mc = window.HB && window.HB.maintCounts ? window.HB.maintCounts() : null;
     if (mc && (mc.urgent || mc.over)) out.push({ sev: mc.urgent ? 'red' : 'amber', t: mc.open + ' maintenance jobs open', s: mc.urgent + ' urgent · ' + mc.over + ' open over 24 hours', go: 'go:maint' });
-    var F = fireReady();
-    if (F && F.missedLast.length) out.push({ sev: F.missedLast.length > 2 ? 'red' : 'amber', t: F.missedLast.length + ' fire checks missed last period', s: F.missedLast.slice(0, 3).map(function (c) { return c.name; }).join(' · '), go: 'fire' });
-    if (F && F.actions.overdue) out.push({ sev: 'red', t: F.actions.overdue + ' fire safety actions overdue', s: F.actions.open + ' open · ' + F.actions.high + ' high priority', go: 'fire' });
     var mp = monthPosition(ym), gap = monthTarget(ym) - mp.total;
     if (gap > 0) out.push({ sev: gap > monthTarget(ym) * 0.1 ? 'red' : 'amber', t: fmtGBP(gap) + ' short of the ' + monthLabel(ym) + ' target', s: 'forecast ' + fmtGBP(mp.total) + ' against ' + fmtGBP(monthTarget(ym)), go: 'pt:rev' });
     return out;
@@ -1816,7 +2013,7 @@
     if (S._cnbLoading) return; S._cnbLoading = true;
     authGet(BASE + 'hosbizEvents' + (force ? '?fresh=1' : '')).then(function (j) { S.cnb = j && j.ok ? j : { error: (j && j.error) || 'Guestline events couldn’t be loaded.' }; S._cnbAt = Date.now(); })
       .catch(function (e) { S.cnb = { error: e && e.auth ? 'Sign in again.' : 'Guestline events aren’t switched on yet.' }; })
-      .then(function () { S._cnbLoading = false; if (S.view === 'perf' || S.view === 'gm') paint(); });
+      .then(function () { S._cnbLoading = false; if (['perf', 'gm', 'sales', 'venue'].indexOf(S.view) >= 0) paint(); });
   }
   function cnbReady() { if (!S.cnb || Date.now() - (S._cnbAt || 0) > 10 * 60000) loadCnb(); return S.cnb && !S.cnb.error ? S.cnb : null; }
   function fnLine(x) { return [x.start ? x.start + (x.end ? '–' + x.end : '') : '', x.room ? esc(x.room) : '', x.delegates ? x.delegates + ' delegates' : '', x.type ? esc(x.type) : '', x.segment ? esc(x.segment) : '', x.company ? esc(x.company) : ''].filter(Boolean).join(' · '); }
@@ -1826,10 +2023,10 @@
     var t = C.totals || {}, h = '<h2 class="bsec">Guestline functions</h2><div class="grid2">' +
       kpi('Today', fmtInt(C.today.length), fmtGBP(C.today.reduce(function (a, x) { return a + (x.net || 0); }, 0)) + ' net') +
       kpi('Next 7 days', fmtInt(C.next7.length), fmtGBP(C.next7.reduce(function (a, x) { return a + (x.net || 0); }, 0)) + ' net') +
-      kpi('Booked ahead · 90 days', fmtInt(t.aheadCount), fmtGBP(t.aheadNet) + ' net') +
+      kpi('Booked ahead', fmtInt(t.aheadCount), fmtGBP(t.aheadNet) + ' net, next six months') +
       kpi('Held · last 30 days', fmtInt(t.heldCount), fmtGBP(t.heldNet) + ' net') +
       kpi('New this month', fmtInt(t.bookedThisMonth), fmtGBP(t.bookedThisMonthNet) + ' booked in Guestline') +
-      kpi('Cancelled', fmtInt(t.cancelled), 'in the 120-day window') + '</div>';
+      kpi('Released or cancelled', fmtInt(t.cancelled), 'provisional holds let go count here too') + '</div>';
     var up = C.today.concat(C.ahead.filter(function (x) { return x.date !== S.today; })).slice(0, 15);
     if (up.length) h += '<h2 class="bsec">Coming up</h2><div class="dl">' + up.map(function (x) {
       return '<div class="dr tap" data-drill="cnb:' + x.ref + '"><div class="dt"><span>' + esc(x.name) + '</span><b>' + (x.net ? fmtGBP(x.net) : '') + '</b></div><div class="ds">' + labelShort(x.date) + ' · ' + fnLine(x) + '</div></div>';
@@ -1841,7 +2038,7 @@
     return h + '<div class="foot-note">From Guestline function bookings, pulled ' + sinceTxt(C.pulledAt) + ' (05:40, 11:40 and 16:40 each day). Values are net of VAT as booked. Delegate numbers and layouts need Guestline’s Advanced C&amp;B module, which the hotel doesn’t have; HosSALES holds guest numbers.</div>';
   }
   function cnbDrill(ref) {
-    var C = S.cnb || {}, x = (C.ahead || []).concat(C.held || [], C.today || []).filter(function (y) { return y.ref === ref; })[0]; if (!x) return '';
+    var C = S.cnb || {}, x = (C.ahead || []).concat(C.held || [], C.today || [], C.cancelledList || []).filter(function (y) { return y.ref === ref; })[0]; if (!x) return '';
     return '<h2>' + esc(x.name) + '</h2>' + detailList([['Date', labelLong(x.date)], ['Time', (x.start || '–') + (x.end ? ' to ' + x.end : '')], ['Event', x.event || '–'], ['Type', x.type || '–'],
       ['Room', x.room || '–'], ['Layout', x.layout || '–'], ['Segment', x.segment || '–'], ['Company', x.company || '–'], ['Status', x.status || '–'], ['Value', fmtGBP(x.net) + ' net · ' + fmtGBP(x.gross) + ' gross'], ['Booked', x.created ? labelShort(x.created) : '–']]);
   }
@@ -1963,27 +2160,17 @@
     if (ok(d.disc) && Math.abs(d.disc) >= 50) { con.push(['The end-of-day report and Guestline postings differ by ' + fmtGBP(Math.abs(d.disc)) + ' for ' + labelShort(d.y) + '.', 'finance', 'pt:fin', 'a']); act.push(['Reconcile ' + labelShort(d.y) + '’s postings with the end-of-day report.', 'finance', 'pt:fin']); }
     if (d.hkNeed && d.hkHours + 1 < d.hkNeed) { con.push(['Housekeeping has ' + d.hkHours + ' hours rostered today against about ' + d.hkNeed.toFixed(0) + ' needed.', 'housekeeping', 'pt:pay', 'a']); act.push(['Add housekeeping cover today or prioritise arrival rooms.', 'housekeeping', 'go:hk']); }
     var sa = S.sales && !S.sales.error ? S.sales : null;
-    if (sa && sa.counts && sa.counts.overdue) { con.push([sa.counts.overdue + ' event enquiries are past their follow-up date.', 'events', 'go:sales', 'a']); act.push(['Follow up the ' + sa.counts.overdue + ' overdue enquiries today.', 'events', 'go:sales']); }
-    var sp = S.spa && S.spa.month ? S.spa.month : null;
-    if (sp && sp.joiners && sp.cancels && sp.cancels.count > sp.joiners.count) con.push(['Spa cancellations (' + sp.cancels.count + ') are ahead of new joiners (' + sp.joiners.count + ') this month.', 'spa', 'pt:spa', 'a']);
+    var ck = S.crd && S.crd.kpi;
+    if (ck && ck.leftMonth > ck.newMonth) con.push(['More spa members left (' + ck.leftMonth + ') than joined (' + ck.newMonth + ') this month.', 'spa', 'go:spa', 'a']);
+    if (ck && ck.overdueCount) con.push([ck.overdueCount + ' spa members are overdue, owing ' + fmtGBP(ck.overdueAmount) + '.', 'spa', 'go:spa', 'a']);
 
-    var F = fireReady();
-    if (F) {
-      if (F.missedLast.length) { con.push([F.missedLast.length + ' fire check' + (F.missedLast.length > 1 ? 's were' : ' was') + ' missed last period: ' + F.missedLast.slice(0, 3).map(function (c) { return c.name; }).join(', ') + '.', 'fire', 'fire', F.missedLast.length > 2 ? 'r' : 'a']);
-        act.push(['Complete the missed fire checks today and record them in HosFIRE.', 'fire', 'fire']); }
-      if (F.actions.overdue) { con.push([F.actions.overdue + ' fire safety action' + (F.actions.overdue > 1 ? 's are' : ' is') + ' past due.', 'fire', 'fire', 'r']); act.push(['Close or re-date the overdue fire actions.', 'fire', 'fire']); }
-      var dsd = daysSince(F.lastDrill);
-      if (dsd == null || dsd > 183) { con.push([F.lastDrill ? 'The last fire drill was ' + dsd + ' days ago.' : 'No fire drill is recorded in HosFIRE.', 'fire', 'fire', 'r']); act.push(['Book a fire drill and record it in HosFIRE.', 'fire', 'fire']); }
-      if (!F.missedLast.length && !F.actions.overdue) pos.push(['Fire checks are up to date: ' + F.doneNow + ' of ' + F.total + ' done this period.', 'fire', 'fire']);
-    }
     var Cf = cnbReady();
     if (Cf && Cf.today.length) pos.push([Cf.today.length + ' function' + (Cf.today.length > 1 ? 's' : '') + ' today worth ' + fmtGBP(Cf.today.reduce(function (a, x) { return a + (x.net || 0); }, 0)) + ' net.', 'events', 'pt:evt']);
     var mk = d.H && d.H.market;
     if (mk && mk.events) d.low7.concat(fwdNights(30).filter(function (x) { return x.rooms / LET * 100 < T.lowOccPct; })).forEach(function (x) {
       mk.events.forEach(function (e) { var ed = parseEvDate(e.date); if (ed === x.date && !opp.some(function (o) { return o[0].indexOf(e.name) >= 0; })) opp.push([e.name + ' on ' + labelShort(ed) + ' while we are ' + fmtPct(x.rooms / LET * 100, 0) + ' full: a package for it could fill rooms.', 'sales', 'n:' + ed]); });
     });
-    if (sa && sa.values && sa.values.provisional) opp.push([fmtGBP(sa.values.provisional) + ' of provisional events (' + sa.counts.provisional + ') could be converted to confirmed.', 'events', 'go:sales']);
-    if (mk && mk.median != null && d.tonight && d.tonight.rooms) { var adr = (afRow(S.today) || {}).accomNet / d.tonight.rooms; if (ok(adr) && adr > mk.median * 1.15) opp.push(['Our rate tonight (' + fmtGBP(adr) + ') is well above the rivals’ middle room-only rate (' + fmtGBP(mk.median) + '): value packages may win share on low nights.', 'revenue', 'go:comp']); }
+    if (mk && mk.median != null && d.tonight && d.tonight.rooms) { var adr = (afRow(S.today) || {}).accomNet / d.tonight.rooms * 1.2; if (ok(adr) && adr > mk.median * 1.15) opp.push(['Our average rate tonight (' + fmtGBP(adr) + ' with VAT) is well above the rivals’ middle room-only rate (' + fmtGBP(mk.median) + '): value packages may win share on low nights.', 'revenue', 'go:comp']); }
     if (d.cov && d.yt.sleepers && d.cov.dinner.covers / d.yt.sleepers < 0.25) opp.push(['Only ' + fmtPct(d.cov.dinner.covers / d.yt.sleepers * 100, 0) + ' of sleepers dined last night: a resident dinner offer at check-in could lift F&B.', 'fb', 'pt:fb']);
     return { pos: pos, con: con, opp: opp, act: act };
   }
@@ -1995,11 +2182,11 @@
   function viewGM() {
     if (!S.perf || Date.now() - (S._perfAt || 0) > 5 * 60000) loadPerf();
     if (!S.hotel || Date.now() - (S._hotelAt || 0) > 5 * 60000) loadHotel();
-    if (!S.sales) loadSales(); if (!S.covers) loadCovers(); loadAccounts(); cnbReady();
-    if (!S.spa || Date.now() - (S._spaAt || 0) > 15 * 60000) loadSpa();
+    if (!S.covers) loadCovers(); loadAccounts(); cnbReady();
+    crdReady();
     if (!S.data || !S.latestClosed) return '<div class="empty"><span class="spin dark"></span> &nbsp;Reading Guestline…</div>';
     var d = gmData(), T = d.T, n = gmNarrative(d), y = d.y;
-    var waiting = [!S.perf && 'targets and payroll', !S.hotel && 'pick up', !S.sales && 'sales', !S.covers && 'covers'].filter(Boolean);
+    var waiting = [!S.perf && 'targets and payroll', !S.hotel && 'pick up', !S.cnb && 'functions', !S.covers && 'covers'].filter(Boolean);
     var red = n.con.filter(function (c) { return c[3] === 'r'; }).length, amber = n.con.length - red;
     var h = '<div class="gmhead"><div><b>Executive summary</b><span>' + DOW_L[new Date(S.today + 'T12:00:00Z').getUTCDay()] + ' ' + labelLong(S.today) + ' · trading to ' + labelShort(y) + '</span></div>' +
       '<div class="gmrag"><span class="r">' + red + '</span><span class="a">' + amber + '</span><span class="g">' + n.pos.length + '</span></div></div>';
@@ -2068,21 +2255,21 @@
 
     /* 7 · sales and marketing */
     var sa = S.sales && !S.sales.error ? S.sales : null, E = d.P ? d.P.events : null, ch = d.H && d.H.channels, ota = ch && ch.list ? ch.list.filter(function (c) { return c.name === 'OTA'; })[0] : null, sp = S.spa && S.spa.month;
-    var mk = d.H && d.H.market, adrT = d.tonight && d.tonight.rooms ? (+(afRow(S.today) || {}).accomNet || 0) / d.tonight.rooms : null;
+    var mk = d.H && d.H.market, hn = d.H && d.H.nights && d.H.nights[0], adrT = hn && hn.adr ? hn.adr : d.tonight && d.tonight.rooms ? (+(afRow(S.today) || {}).accomNet || 0) / d.tonight.rooms : null;
     h += ksec(7, 'Sales and marketing', [
       kr({ l: 'Rooms pick up · all dates', a: d.pu ? signed(d.pu.rooms) : '–', h: d.pu ? signed(d.pu.revenue, fmtGBP) + ' since yesterday' + (ota ? ' · OTA ' + fmtPct(ota.share * 100, 0) + ' of the next 30 nights' : '') : '', rag: d.pu ? (d.pu.rooms >= 0 ? 'g' : 'a') : '', go: 'go:pace' }),
-      kr({ l: 'Events booked this month', a: E ? fmtGBP(E.receivedConfirmedValue) : '–', t: ok(T.eventsMonthly) ? fmtGBP(T.eventsMonthly) : null, v: ok(T.eventsMonthly) && E ? varTxt(E.receivedConfirmedValue, T.eventsMonthly) : '', h: sa ? (E ? E.received + ' new enquiries this month · ' : '') + (sa.conversion90 != null ? sa.conversion90 + '% converted (90 days) · ' : '') + fmtGBP(sa.values.provisional) + ' provisional' : 'loading…', rag: ok(T.eventsMonthly) && E ? ragOf(E.receivedConfirmedValue, T.eventsMonthly * (+S.today.slice(8, 10) / daysInMonth(d.ym)), true, 15) : '', go: 'pt:evt' }),
-      C ? kr({ l: 'Guestline functions · next 90 days', a: fmtInt(C.totals.aheadCount), h: fmtGBP(C.totals.aheadNet) + ' net · ' + C.totals.bookedThisMonth + ' booked this month (' + fmtGBP(C.totals.bookedThisMonthNet) + ')', go: 'pt:evt' }) : '',
-      kr({ l: 'Spa members', a: S.spa && S.spa.members ? fmtInt(S.spa.members.active) : '–', h: sp && sp.joiners ? sp.joiners.count + ' joined · ' + (sp.cancels ? sp.cancels.count : 0) + ' cancelled this month' : 'ClubRight', rag: sp && sp.joiners && sp.cancels ? (sp.joiners.count >= sp.cancels.count ? 'g' : 'a') : '', go: 'pt:spa' }),
-      kr({ l: 'Rivals’ lowest rates', a: mk && mk.median != null ? fmtGBP(mk.median) : '–', h: mk ? 'middle of ' + mk.comps.length + ' rivals · our ADR tonight ' + fmtGBP2(adrT) + ' · ARIA: ' + esc((mk.stance || {}).label || '') : 'loading…', go: 'go:comp' })
+      kr({ l: 'Functions booked this month', a: C ? fmtGBP(C.totals.bookedThisMonthNet) : '–', t: ok(T.eventsMonthly) ? fmtGBP(T.eventsMonthly) : null, v: ok(T.eventsMonthly) && C ? varTxt(C.totals.bookedThisMonthNet, T.eventsMonthly) : '', h: C ? C.totals.bookedThisMonth + ' new function bookings in Guestline since the 1st' : 'loading Guestline…', rag: ok(T.eventsMonthly) && C ? ragOf(C.totals.bookedThisMonthNet, T.eventsMonthly * (+S.today.slice(8, 10) / daysInMonth(d.ym)), true, 15) : '', go: 'go:sales' }),
+      C ? kr({ l: 'Functions on the books', a: fmtInt(C.totals.aheadCount), h: fmtGBP(C.totals.aheadNet) + ' net over the next six months', go: 'go:sales' }) : '',
+      kr({ l: 'Spa members', a: S.crd && S.crd.kpi ? fmtInt(S.crd.kpi.activeMembers) : '–', h: S.crd && S.crd.kpi ? S.crd.kpi.newMonth + ' joined · ' + S.crd.kpi.leftMonth + ' left this month' : 'ClubRight', rag: S.crd && S.crd.kpi ? (S.crd.kpi.newMonth >= S.crd.kpi.leftMonth ? 'g' : 'a') : '', go: 'go:spa' }),
+      kr({ l: 'Rivals’ cheapest rates', a: mk && mk.median != null ? fmtGBP(mk.median) : '–', h: mk ? 'middle of ' + mk.comps.length + ' rivals · ours tonight ' + fmtGBP2(ok(adrT) ? adrT * 1.2 : null) + ' with VAT' : 'loading…', go: 'go:comp' })
     ]);
 
     /* 8 · guests, maintenance, health and safety */
-    h += ksec(8, 'Guests, maintenance and fire safety', [
+    h += ksec(8, 'Guests and maintenance', [
       kr({ l: 'Maintenance jobs open', a: d.mc ? fmtInt(d.mc.open) : '–', t: '0 urgent', h: d.mc ? d.mc.urgent + ' urgent · ' + d.mc.over + ' open over 24 hours' : 'loading HosFIX…', rag: d.mc ? (d.mc.urgent ? 'r' : d.mc.over ? 'a' : 'g') : '', go: 'go:maint' }),
       kr({ l: 'Rooms out of service · month', a: fmtInt(d.mtd.oos), h: 'about ' + fmtGBP(d.mtd.oosLoss) + ' of room revenue lost', rag: d.mtd.oos ? 'a' : 'g', go: 'pt:fwd' }),
-      kr({ l: 'Guest satisfaction and complaints', a: '–', h: 'not connected: needs review scores and a complaints log' }),
-    ].concat(fireRows()));
+      kr({ l: 'Guest satisfaction and complaints', a: '–', h: 'not connected: needs review scores and a complaints log' })
+    ]);
 
     /* 9 · financial position */
     h += ksec(9, 'Financial position', [
@@ -2112,12 +2299,11 @@
       'F&amp;B revenue per sleeper and per room, F&amp;B share, covers and spend per cover (Guestline and the tills)',
       'Arrivals today, rooms and sleepers tonight, 7 and 30 night outlook, low-occupancy dates',
       'Rostered payroll by department and as a % of revenue (rota × pay rates)',
-      'Event pipeline, conversion, confirmed and provisional events (HosSALES)',
-      'Spa members, joiners, cancellations and takings (ClubRight)',
+      'Function bookings, new business and group room blocks (Guestline)',
+      'Spa members, visits, joiners, leavers and membership income (ClubRight)',
       'Maintenance jobs (HosFIX), rooms out of service, end-of-day against Guestline postings',
-      'Fire safety: HosFIRE checks done this period and missed last period, open and overdue actions, last drill, alarm events',
-      'Function bookings from Guestline: today, booked ahead and held, with room, times and value (delegate numbers need Guestline’s Advanced C&amp;B module)',
-      'Rival rates, offers and local events (ARIA market brief)',
+      'Functions today, booked ahead and held, with room, times and value (delegate numbers need Guestline’s Advanced C&amp;B module)',
+      'Rival rates, offers and local events (Host’s market check)',
       'Cumulative revenue and month-on-month growth since reopening']],
     ['Partly automatic', 'a', [
       'Budget: the accounts hold monthly budgets only to September 2026, so the £250,000 target stands in',
@@ -2259,28 +2445,6 @@
   /* ================= SALES ================= */
   var EVENT_NAME = { wedding: 'Wedding', meeting: 'Meeting or conference', birthday: 'Birthday', celebration: 'Celebration', funeral: 'Celebration of life', christmas: 'Christmas or New Year', other: 'Other' };
   var STATUS_PILL = { enquiry: ['Enquiry', 'grey'], provisional: ['Provisional', 'amber'], confirmed: ['Confirmed', 'green'], cancelled: ['Cancelled', 'red'] };
-  function viewSales() {
-    var sa = S.sales;
-    if (!sa) { loadSales(); return '<div class="empty"><span class="spin dark"></span> &nbsp;Loading enquiries…</div>'; }
-    if (sa.error) return '<div class="note warn">' + esc(sa.error) + '</div><button type="button" class="live-btn" id="sales-retry">Try again</button>';
-    var c = sa.counts, v = sa.values, t = S.today || londonNow().day;
-    var h = '<div class="stats">' + kpiStat(c.enquiry, 'Enquiries', 'navy', 'sal:pipe') + kpiStat(c.provisional, 'Provisional', 'amber', 'sal:pipe') + kpiStat(c.overdue, 'Follow-ups overdue', c.overdue ? 'red' : 'green', 'sal:pipe') + '</div>';
-    h += '<div class="grid2">' + kpi('Pipeline value', fmtGBP(v.open), 'enquiries and provisionals', 'sal:pipe') + kpi('Confirmed, next 90 days', fmtGBP(v.confirmedNext90), fmtInt(c.confirmedNext90) + ' event' + (c.confirmedNext90 === 1 ? '' : 's'), 'sal:conf') +
-      kpi('Conversion, 90 days', sa.conversion90 == null ? '–' : sa.conversion90 + '%', sa.won90 + ' won · ' + sa.lost90 + ' lost', 'sal:conv') + kpi('New enquiries', fmtInt(c.newLast30), 'last 30 days', 'sal:src') + '</div>';
-    h += '<h2 class="bsec">Follow up</h2>' + (sa.followUps.length ? '<div class="card list">' + sa.followUps.map(function (e) {
-      var over = e.followUp && e.followUp < t, st = STATUS_PILL[e.status] || [e.status, 'grey'];
-      return '<div class="job tap" role="button" tabindex="0" data-drill="enq:' + sa.followUps.indexOf(e) + ':f"><div class="jt"><b>' + esc(e.company || e.name || 'Enquiry') + '</b><span class="age' + (over ? ' over' : '') + '">' + (e.followUp ? (over ? 'Overdue · ' : '') + labelShort(e.followUp) : 'No follow-up') + '</span></div>' +
-        '<div class="jm">' + esc([EVENT_NAME[e.event] || e.event, e.date ? labelShort(e.date) : '', e.pax ? e.pax + ' guests' : '', e.value ? fmtGBP(e.value) : ''].filter(Boolean).join(' · ')) + '</div>' +
-        '<div class="jp">' + '<span class="pill ' + st[1] + '">' + st[0] + '</span>' + (e.owner ? '<span class="who">' + esc(e.owner) + '</span>' : '') + (e.source ? '<span class="who">· ' + esc(e.source) + '</span>' : '') + '</div></div>';
-    }).join('') + '</div>' : '<div class="empty">No open enquiries.</div>');
-    h += '<h2 class="bsec">Coming up</h2>' + (sa.upcoming.length ? '<div class="card list">' + sa.upcoming.map(function (e, i) {
-      return '<div class="lrow2 tap" role="button" tabindex="0" data-drill="enq:' + i + ':u"><span><b>' + labelShort(e.date) + '</b></span><span class="m">' + esc(e.company || e.name || '') + '<small class="sub2">' + esc([EVENT_NAME[e.event] || e.event, e.pax ? e.pax + ' guests' : ''].filter(Boolean).join(' · ')) + '</small></span><b>' + (e.value ? fmtGBP(e.value) : '') + '</b></div>';
-    }).join('') + '</div>' : '<div class="empty">No confirmed events coming up.</div>');
-    function bars(list) { var mx = list.length ? list[0].n : 1; return '<div class="card">' + list.slice(0, 8).map(function (x) { return '<div class="brow"><div class="bt"><span>' + esc(EVENT_NAME[x.name] || x.name) + '</span><b>' + x.n + '</b></div>' + bar(x.n, mx, 'c3') + '</div>'; }).join('') + '</div>'; }
-    if (sa.byType.length) h += '<h2 class="bsec">Enquiries by type, 90 days</h2>' + bars(sa.byType);
-    if (sa.bySource.length) h += '<h2 class="bsec">Where they came from, 90 days</h2>' + bars(sa.bySource);
-    return h + '<div class="foot-note">From the HosSALES enquiries pipeline (' + fmtInt(sa.total) + ' records). Add and update enquiries in HosSALES as usual.</div>';
-  }
   function kpiStat(v, l, cls, drill) { return '<div class="stat ' + (cls || '') + (drill ? ' tap" role="button" tabindex="0" data-drill="' + drill : '') + '"><b>' + fmtInt(v) + '</b><span>' + l + '</span></div>'; }
 
   /* ================= ON THE BOOKS + FORECAST ================= */
@@ -2344,7 +2508,14 @@
     var h = Math.round(m / 60); if (h < 24) return h + ' h ago';
     return Math.round(h / 24) + ' d ago';
   }
+  function paintGl() {
+    var g = $('glstat'); if (!g) return;
+    var st = S.off ? 'off' : S.stale ? 'stale' : S.data && S.data.built ? 'live' : 'wait';
+    g.className = 'gl ' + st;
+    g.title = st === 'live' ? 'Guestline connected, updated ' + relTime(S.data.built) : st === 'stale' ? 'Guestline may be out of date' : st === 'off' ? 'Guestline not connected' : 'Checking Guestline';
+  }
   function paintFeed() {
+    paintGl();
     var el = $('feed'); if (!el) return;
     el.className = 'feed-strip'; el.onclick = loadData;
     if (['desk', 'maint', 'hk', 'rota'].indexOf(S.view) >= 0) { el.textContent = 'Live from ' + ({ desk: 'Front Desk', maint: 'HosFIX', hk: 'HosHouse', rota: 'the staff rota' })[S.view]; return; }
@@ -2364,7 +2535,7 @@
     document.body.classList.toggle('no-chips', !mod.chips);
     var main = $('main'), host = main;
     if (!mod.nav) {
-      main.innerHTML = '<div class="secbar"><button type="button" class="back" id="go-home">‹ Home</button><h1>' + mod.title + '</h1></div><div id="sec" class="sec"></div>';
+      main.innerHTML = '<div class="secbar"><button type="button" class="back" id="go-home">‹ Home</button><h1>' + mod.title + '</h1></div>' + introHtml(S.view) + '<div id="sec" class="sec"></div>';
       host = $('sec'); $('go-home').addEventListener('click', function () { setView('home'); });
     }
     if (S.view === 'desk' && external.desk) { host.innerHTML = '<div id="fdlive">' + deskLive() + '</div><div id="opsdesk"></div>'; wireView(); external.desk.render($('opsdesk')); return; }
@@ -2379,10 +2550,11 @@
     if (S.view === 'gm') { host.innerHTML = viewGM(); wireView(); return; }
     if (S.view === 'comp') { host.innerHTML = viewComp(); wireView(); return; }
     if (S.view === 'finance') { host.innerHTML = viewFinance(); wireView(); return; }
+    if (S.view === 'time') { host.innerHTML = viewTime(); wireView(); return; }
     if (S.view === 'brand') { host.innerHTML = viewBrand(); wireView(); return; }
     if (!S.data) { if (S.view === 'stats' || S.view === 'today') host.innerHTML = '<div class="empty"><span class="spin dark"></span> &nbsp;Loading Guestline…</div>'; return; }
     if (S.view === 'stats') { host.innerHTML = viewStats(); wireView(); return; }
-    host.innerHTML = S.view === 'fb' ? viewFB() : S.view === 'otb' ? viewOTB() : viewToday();
+    host.innerHTML = introHtml(S.view) + (S.view === 'fb' ? viewFB() : S.view === 'otb' ? viewOTB() : viewToday());
     wireView();
   }
   function wireView() {
@@ -2419,9 +2591,12 @@
     Array.prototype.forEach.call(document.querySelectorAll('#main [data-url]'), function (x) { x.addEventListener('click', function () { openUrl(x.getAttribute('data-url'), x.getAttribute('data-title')); }); });
     Array.prototype.forEach.call(document.querySelectorAll('#main [data-fbtab]'), function (x) { x.addEventListener('click', function () { fbTab = x.getAttribute('data-fbtab'); paint(); window.scrollTo(0, 0); }); });
     Array.prototype.forEach.call(document.querySelectorAll('#main [data-host]'), function (x) { x.addEventListener('click', function () { openHost(x.getAttribute('data-host'), x.getAttribute('data-q') || ''); }); });
-    if ((b = $('spa-connect'))) b.addEventListener('click', spaConnect);
-    segWire('spaseg', function (k) { S.spaTab = k; paint(); });
-    if ((b = $('spa-refresh'))) b.addEventListener('click', function () { S.spa = null; S._spaAt = 0; S._spaForce = 1; paint(); });
+    if ((b = $('spa-refresh'))) b.addEventListener('click', function () { S.crd = null; S._crdAt = 0; paint(); });
+    if ((b = $('cnb-retry'))) b.addEventListener('click', function () { S.cnb = null; S._cnbAt = 0; paint(); });
+    Array.prototype.forEach.call(document.querySelectorAll('#main [data-finm]'), function (x) { x.addEventListener('click', function () { S.finM = x.getAttribute('data-finm'); paint(); }); });
+    if ((b = $('at-prev'))) b.addEventListener('click', function () { S.attDay = shift(S.attDay || S.today, -1); paint(); });
+    if ((b = $('at-next'))) b.addEventListener('click', function () { var d = shift(S.attDay || S.today, 1); S.attDay = d > S.today ? S.today : d; paint(); });
+    if ((b = $('at-today'))) b.addEventListener('click', function (e) { e.preventDefault(); S.attDay = null; paint(); });
     if ((b = $('cre-go'))) b.addEventListener('click', function () { openHost('create', ($('cre-q').value || '').trim()); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-ck]'), function (x) { x.addEventListener('click', function () { openHost('create', x.getAttribute('data-ck')); }); });
     Array.prototype.forEach.call(document.querySelectorAll('.more[data-g]'), function (x) {
@@ -2599,7 +2774,7 @@
     shift: shift, labelShort: labelShort, labelDay: labelDay, londonNow: londonNow, seg: seg, segWire: segWire, bar: bar, kpi: kpi,
     me: me, canSee: canSee, openForm: openForm, closeForm: closeForm, paint: paint, getToken: getToken, BASE: BASE,
     register: function (id, mod) { external[id] = mod; if (S.view === id && document.body.classList.contains('ready')) paint(); },
-    _S: S, _index: indexData, _tally: tally, _text: briefText, _setView: setView, _fc: fcModel, _fn: forecastNight, authGet: authGet, loadCost: loadCost, openDrill: openDrill, openHost: openHost, openPortal: openPortal
+    _S: S, _index: indexData, _tally: tally, _text: briefText, _setView: setView, _fc: fcModel, _fn: forecastNight, authGet: authGet, loadCost: loadCost, openDrill: openDrill, openHost: openHost, openPortal: openPortal, attendCard: attendCard, setView: setView
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

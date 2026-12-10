@@ -421,6 +421,7 @@
   }
   function scrollTo(id) { var el = $(id); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 150, behavior: 'smooth' }); }
   /* For the Performance alerts: open, urgent and over-24-hour HosFIX jobs (starts listening if not already). */
+  HB.rotaDay = function () { return R.day || today(); };
   HB.maintCounts = function () {
     subscribe(); if (!O.jobs) return null;
     var open = O.jobs.filter(isOpenJob);
@@ -491,9 +492,10 @@
         '<div class="bs2" style="padding-top:8px">' + cost.total.people + ' people · ' + cost.total.hours + ' hours. Week of ' + HB.labelShort(cost.week[0].date) + ': ' + HB.fmtGBP(cost.weekTotal) + '.' +
         (cost.total.noRate ? ' ' + cost.total.noRate + ' rostered without a pay rate, so not costed.' : '') + ' Rostered shifts × pay rate; excludes employer NI, pension and holiday pay.</div></div>';
     } else if (cost && cost.error) costHtml = '<div class="note">' + esc(cost.error) + '</div>';
-    host.innerHTML = '<button type="button" class="tool slim" id="rd-time"><b>Live attendance</b><span>Clock-ins against the rota, from HosTIME</span><i class="chev">›</i></button><div class="daynav"><button type="button" id="rd-prev" aria-label="Previous day">‹</button><div><b>' + HB.labelDay(day) + '</b><small>' + (day === today() ? 'Today' : '<a href="#" id="rd-today">Back to today</a>') + '</small></div><button type="button" id="rd-next" aria-label="Next day">›</button></div>' +
+    var attHtml = day <= today() && HB.attendCard ? HB.attendCard(day, true) : '';
+    host.innerHTML = '<div class="daynav"><button type="button" id="rd-prev" aria-label="Previous day">‹</button><div><b>' + HB.labelDay(day) + '</b><small>' + (day === today() ? 'Today' : '<a href="#" id="rd-today">Back to today</a>') + '</small></div><button type="button" id="rd-next" aria-label="Next day">›</button></div>' +
       '<div class="week">' + week + '</div>' +
-      costHtml + '<div class="stats three">' + stat(totalOn, 'Working', 'navy', 'k:work', R.filter === 'work') + stat(totalLeave, 'On leave', totalLeave ? 'amber' : '', 'k:leave', R.filter === 'leave') + stat(staff.length - totalOn - totalLeave, 'Off', '', 'k:off', R.filter === 'off') + '</div>' +
+      costHtml + attHtml + '<div class="stats three">' + stat(totalOn, 'Working', 'navy', 'k:work', R.filter === 'work') + stat(totalLeave, 'On leave', totalLeave ? 'amber' : '', 'k:leave', R.filter === 'leave') + stat(staff.length - totalOn - totalLeave, 'Off', '', 'k:off', R.filter === 'off') + '</div>' +
       (R.dept ? '<div class="bs2" style="margin:0 4px 8px">Showing ' + esc(deptName(R.dept)) + ' only · <a href="#" id="rd-alld">show every department</a></div>' : '') +
       HB.seg('rfilter', [['on', 'Working and leave'], ['all', 'Everyone']], R.filter === 'all' ? 'all' : 'on') + sections +
       '<div class="foot-note">' + (canEdit ? 'Tap a name to change their shift. Changes go straight to the live rota and staff see them on My Rota.' : 'View only.') + (R.doc.updated ? ' Rota last updated ' + new Date(R.doc.updated).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : '') + '</div>';
@@ -502,7 +504,8 @@
     var tb = $('rd-today'); if (tb) tb.addEventListener('click', function (e) { e.preventDefault(); R.day = null; HB.paint(); });
     Array.prototype.forEach.call(host.querySelectorAll('.wd'), function (b) { b.addEventListener('click', function () { R.day = b.getAttribute('data-d'); HB.paint(); }); });
     HB.segWire('rfilter', function (k) { R.filter = k; HB.paint(); });
-    var tm = $('rd-time'); if (tm) tm.addEventListener('click', function () { HB.openPortal('rotaTime'); });
+    Array.prototype.forEach.call(host.querySelectorAll('[data-go]'), function (x) { x.addEventListener('click', function () { HB.attDay = day; HB._S.attDay = day; HB.setView(x.getAttribute('data-go')); }); });
+    Array.prototype.forEach.call(host.querySelectorAll('[data-drill]'), function (x) { x.addEventListener('click', function () { HB.openDrill(x.getAttribute('data-drill')); }); });
     var ad = $('rd-alld'); if (ad) ad.addEventListener('click', function (e) { e.preventDefault(); R.dept = null; HB.paint(); });
     wireTaps(host, function (f) {
       if (/^k:/.test(f)) { var k = f.slice(2); R.filter = R.filter === k ? 'on' : k; }
