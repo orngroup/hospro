@@ -420,6 +420,13 @@
     if ((b = $('hk-req'))) b.addEventListener('click', reqForm);
   }
   function scrollTo(id) { var el = $(id); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 150, behavior: 'smooth' }); }
+  /* For the Performance alerts: open, urgent and over-24-hour HosFIX jobs (starts listening if not already). */
+  HB.maintCounts = function () {
+    subscribe(); if (!O.jobs) return null;
+    var open = O.jobs.filter(isOpenJob);
+    return { open: open.length, urgent: open.filter(function (j) { return j.priority === 'urgent'; }).length,
+      over: open.filter(function (j) { var a = ageH(j.createdAt); return a != null && a >= 24; }).length };
+  };
   HB.register('maint', { render: function (host) { subscribe(); REG = {}; host.innerHTML = O.err && !O.jobs ? failBox(O.err) : renderMaint(); wireOps();
     wireTaps(host, function (f) { O.mf = O.mf === f ? 'open' : f; HB.paint(); }); } });
   HB.register('hk', { render: function (host) { subscribe(); REG = {}; host.innerHTML = O.err && !O.rooms ? failBox(O.err) : renderHK(); wireOps();
