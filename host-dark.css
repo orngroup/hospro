@@ -1,0 +1,7 @@
+/* Host inside the app in dark mode: Host keeps its own dark look; only its own header bar and
+   bottom tabs are hidden because the app already has them. */
+#tabbar, #top .newchat ~ .roleChip, #installBtn { display: none !important; }
+body { font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important; }
+
+/* The app header already says Host, so Host’s own logo button is hidden inside the app */
+#top .logobtn { display: none !important; }

@@ -5,7 +5,7 @@
 :root {
   color-scheme: light;
   --bg: #eceef0; --side: #ffffff; --card: #ffffff; --card2: #f4f5f7;
-  --ink: #14233b; --mute: #6b7385; --line: #dde1e7;
+  --ink: #14233b; --mute: #424a5c; --line: #dde1e7;
   --acc: #1f3a66; --acc2: #a8844f;
   --grad: linear-gradient(135deg, #1f3a66, #14233b);
   --warn: #9a6512; --ok: #245a47;
@@ -46,3 +46,6 @@ html, body { background: var(--bg) !important; color: var(--ink); font-family: '
 .hword { color: #14233b !important; }
 .compose-wrap { background: var(--bg) !important; }
 #q { color: var(--ink) !important; }
+
+/* The app header already says Host, so Host’s own logo button is hidden inside the app */
+#top .logobtn { display: none !important; }
