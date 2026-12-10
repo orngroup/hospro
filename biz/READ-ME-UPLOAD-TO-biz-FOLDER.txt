@@ -1,4 +1,4 @@
-HOST v15 — UPLOAD INTO THE biz FOLDER ONLY
+HOST v15.1 — UPLOAD INTO THE biz FOLDER ONLY
 ==========================================
 Upload every file in this pack into the  biz/  folder of the hospro repository
 (the folder behind https://brandon.hospro.co.uk/biz/) and replace the existing files.
@@ -6,4 +6,4 @@ Do NOT upload to the top of the repository: the top-level index.html is the main
 
 What's new: Guestline conference & banqueting (functions today, booked ahead, held) and
 HosFIRE fire safety (checks, actions, last drill) in the GM summary, Events tab and Alerts.
-Includes everything from v13 and v14. Deploy the server pack hosbiz-deploy-v10.zip first.
+Includes everything from v13 and v14. Deploy the server pack hosbiz-deploy-v11.zip first.
