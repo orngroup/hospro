@@ -5251,7 +5251,10 @@ function renderHome(v){
     adm.onclick=()=>switchTab('admin');
     quick.appendChild(adm);
   }
-  wrap.appendChild(quick);
+  // Quick links row hidden on Home (11 Dec 2026) — Create invoice, Financial Overview,
+  // Daily F&B entry, Staff clock-in, HosTIME and Admin & User Setup stay fully working and
+  // reachable via their own module cards / tabs; nothing removed, only taken off the home screen.
+  // wrap.appendChild(quick);
 
   // ── Stats bar — full width ─────────────────────────────────────────────────
   const statsBar = document.createElement('div');
