@@ -62,7 +62,7 @@
   var REG = {}, regN = 0;
   function reg(kind, obj) { var id = 'r' + (++regN); REG[id] = [kind, obj]; return id; }
   function tapAttr(kind, obj) { return ' tap" role="button" tabindex="0" data-op="' + reg(kind, obj); }
-  function when(iso) { if (!iso) return ''; var t = new Date(iso); return isNaN(t) ? String(iso) : t.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }); }
+  function when(iso) { if (!iso) return ''; if (typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(iso)) return HB.labelShort(iso); if (typeof iso === 'string' && !/^\d{4}-\d{2}-\d{2}/.test(iso)) return iso; var t = new Date(iso); return isNaN(t) ? String(iso) : t.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }); }
   function kv(rows) { return '<div class="dl">' + rows.filter(function (r) { return r[1] != null && r[1] !== '' && !(Array.isArray(r[1]) && !r[1].length); }).map(function (r) { return '<div class="dr kv"><span>' + r[0] + '</span><b>' + esc(Array.isArray(r[1]) ? r[1].join(', ') : String(r[1])) + '</b></div>'; }).join('') + '</div>'; }
   function opDetail(id) {
     var x = REG[id]; if (!x) return; var k = x[0], o = x[1], h = '';
@@ -73,11 +73,18 @@
           ['Allocated', when(o.allocatedAt)], ['Completed', when(o.completedAt)], ['Type of work', o.workType], ['Cost', o.cost ? HB.fmtGBP(o.cost) : '']]) +
         (o.description ? '<div class="card"><div class="pre">' + esc(o.description) + '</div></div>' : '') +
         ((o.notes || []).length ? '<h2 class="bsec">Notes</h2><div class="card list">' + o.notes.map(function (n) { return '<div class="job"><div class="jm pre">' + esc(n.text || n.note || n) + '</div><div class="jm">' + esc([n.by, when(n.at)].filter(Boolean).join(' · ')) + '</div></div>'; }).join('') + '</div>' : '') +
-        ((o.photos || []).length ? '<div class="pgrid">' + o.photos.slice(0, 9).map(function (p) { var u = p.url || p; return '<a class="ph" href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt=""></a>'; }).join('') + '</div>' : '');
+        jobPhotos(o);
     } else if (k === 'room') {
+      var dur = o.durationSec ? Math.round(o.durationSec / 60) : null, ck = o.checklist || {}, ckk = Object.keys(ck);
       h = '<h3>Room ' + esc(o.room || o._id) + '</h3><div class="fsub">' + esc(o.type || '') + (o.urgent ? ' · priority' : '') + '</div>' +
         kv([['Status', cap(String(o.status || 'pending').replace('_', ' '))], ['Housekeeper', o.housekeeperName || o.housekeeper], ['Priority note', o.priorityNote], ['Set by', o.priorityBy], ['Started', when(o.startedAt || o.startAt)],
-          ['Finished', when(o.completedAt || o.finishAt || o.doneAt)], ['Inspected', when(o.inspectedAt)], ['Notes', o.notes]]);
+          ['Finished', when(o.completedAt || o.finishAt || o.doneAt)], ['Time taken', dur != null ? dur + ' minutes' : ''], ['Inspected', when(o.inspectedAt)],
+          ['Blocked', o.status === 'blocked' ? (o.blockReason === 'dnd' ? 'Do not disturb' : o.blockReason === 'refused' ? 'Guest refused service' : cap(o.blockReason || 'yes')) + (o.blockedBy ? ' · ' + o.blockedBy : '') : '']]) +
+        (o.notes ? '<h2 class="bsec">Notes</h2><div class="card"><div class="pre">' + esc(o.notes) + '</div></div>' : '') +
+        (o.maintenance || o.replaced || o.lostProperty ? '<h2 class="bsec">Reported from the room</h2>' + kv([['Maintenance', o.maintenance ? o.maintenance + (o.maintJobId ? ' (sent to HosFIX)' : '') : ''], ['Replaced', o.replaced], ['Lost property', o.lostProperty ? o.lostProperty + (o.lostPhoto ? ' · photo taken' : '') : '']]) : '') +
+        (o.voiceNote ? '<h2 class="bsec">Voice note</h2><div class="card"><audio controls preload="none" src="' + esc(o.voiceNote) + '" style="width:100%"></audio><div class="bs2">' + esc([o.voiceNoteBy, when(o.voiceNoteAt)].filter(Boolean).join(' · ')) + '</div></div>' : '') +
+        (ckk.length ? '<h2 class="bsec">Checklist · ' + ckk.filter(function (x) { return ck[x]; }).length + ' of ' + ckk.length + ' ticked</h2><div class="card">' + ckk.map(function (x) { return '<div class="ckl ' + (ck[x] ? 'on' : '') + '">' + (ck[x] ? '✓ ' : '○ ') + esc(cap(String(x).replace(/_/g, ' '))) + '</div>'; }).join('') + '</div>' : '') +
+        '<h2 class="bsec">Photos</h2><div id="room-ph">' + loading('Loading the room photos…') + '</div>';
     } else if (k === 'req') {
       h = '<h3>Room ' + esc(o.room) + '</h3><div class="fsub">' + esc(o.typeLabel || o.type || 'Guest request') + '</div>' +
         kv([['Priority', cap(o.priority || 'normal')], ['Status', o.status === 'in_progress' ? 'In progress' : 'Waiting'], ['With', o.assignedName], ['Logged by', o.loggedBy], ['Logged', when(o.createdAt)], ['Age', ageTxt(ageH(o.createdAt))], ['Details', o.detail]]);
@@ -98,7 +105,37 @@
     HB.openForm(h + '<button type="button" class="dclose">Close</button>', function (root) {
       root.querySelector('.dclose').addEventListener('click', HB.closeForm);
       Array.prototype.forEach.call(root.querySelectorAll('[data-day]'), function (b) { b.addEventListener('click', function () { R.day = b.getAttribute('data-day'); HB.closeForm(); HB.paint(); }); });
+      wirePhotos(root);
+      if (k === 'room') loadRoomPhotos(o, root);
     });
+  }
+  function phTile(src, label, sub) {
+    return '<button type="button" class="ph" data-full="' + esc(src) + '" data-cap="' + esc([label, sub].filter(Boolean).join(' · ')) + '"><img src="' + esc(src) + '" alt="' + esc(label || 'Photo') + '" loading="lazy">' + (label ? '<span class="phl">' + esc(label) + '</span>' : '') + '</button>';
+  }
+  function jobPhotos(o) {
+    var t = [];
+    (o.photos || []).forEach(function (p, i) { var u = p && (p.url || p.dataUrl) || p; if (typeof u === 'string' && u) t.push(phTile(u, 'Reported' + (o.photos.length > 1 ? ' ' + (i + 1) : ''), o.createdBy ? cap(o.createdBy) : '')); });
+    if (o.startPhoto) t.push(phTile(o.startPhoto, 'Before', ''));
+    if (o.completionPhoto) t.push(phTile(o.completionPhoto, 'After', when(o.completedAt)));
+    return '<h2 class="bsec">Photos</h2>' + (t.length ? '<div class="pgrid">' + t.join('') + '</div>' : '<div class="bs2">No photos on this job.</div>');
+  }
+  function viewer(src, capt) {
+    var v = document.createElement('div'); v.className = 'phview';
+    v.innerHTML = '<img src="' + esc(src) + '" alt=""><div class="phc">' + esc(capt || '') + '</div><button type="button" aria-label="Close">Close</button>';
+    v.addEventListener('click', function () { v.remove(); }); document.body.appendChild(v);
+  }
+  function wirePhotos(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('[data-full]'), function (b) { if (b._w) return; b._w = 1; b.addEventListener('click', function (e) { e.stopPropagation(); viewer(b.getAttribute('data-full'), b.getAttribute('data-cap')); }); });
+  }
+  function loadRoomPhotos(o, root) {
+    var box = root.querySelector('#room-ph'); if (!box) return;
+    var date = o.date || today(), room = String(o.room || '');
+    firestore().then(function (d) { return d.collection('hoshouse_photos').where('date', '==', date).where('room', '==', room).get(); }).then(function (qs) {
+      var ps = qs.docs.map(function (x) { return x.data() || {}; }).filter(function (p) { return p.dataUrl || p.url; }).sort(function (a, b) { return (a.takenAt || 0) - (b.takenAt || 0); });
+      box.innerHTML = ps.length ? '<div class="pgrid">' + ps.map(function (p) { return phTile(p.dataUrl || p.url, p.label || cap(String(p.slot || '').replace(/_/g, ' ')), [p.byName, when(p.takenAt)].filter(Boolean).join(' · ')); }).join('') + '</div>' +
+        '<div class="bs2" style="margin-top:6px">' + ps.length + ' photo' + (ps.length === 1 ? '' : 's') + ' from HosHouse. Tap one to see it full size.</div>' : '<div class="bs2">No photos for this room today' + (o.status === 'done' ? '.' : ' yet: they are taken when the room is finished.') + '</div>';
+      wirePhotos(box);
+    }).catch(function (e) { box.innerHTML = '<div class="bs2">The photos couldn’t be loaded' + (e && e.message ? ' (' + esc(e.message) + ')' : '') + '.</div>'; });
   }
   function wireTaps(root, onFilter) {
     Array.prototype.forEach.call(root.querySelectorAll('[data-op]'), function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); opDetail(b.getAttribute('data-op')); }); });
@@ -493,9 +530,11 @@
         (cost.total.noRate ? ' ' + cost.total.noRate + ' rostered without a pay rate, so not costed.' : '') + ' Rostered shifts × pay rate; excludes employer NI, pension and holiday pay.</div></div>';
     } else if (cost && cost.error) costHtml = '<div class="note">' + esc(cost.error) + '</div>';
     var attHtml = day <= today() && HB.attendCard ? HB.attendCard(day, true) : '';
+    var dayCells = R.doc.rota && R.doc.rota[day] ? Object.keys(R.doc.rota[day]).length : 0;
+    var noRota = dayCells ? '' : '<div class="note warn">No shifts have been published to the live rota for ' + esc(HB.labelShort(day)) + '. Publish the week from the main menu’s Weekly Rota, or approve the HOD rotas, and it appears here straight away.</div>';
     host.innerHTML = '<div class="daynav"><button type="button" id="rd-prev" aria-label="Previous day">‹</button><div><b>' + HB.labelDay(day) + '</b><small>' + (day === today() ? 'Today' : '<a href="#" id="rd-today">Back to today</a>') + '</small></div><button type="button" id="rd-next" aria-label="Next day">›</button></div>' +
       '<div class="week">' + week + '</div>' +
-      costHtml + attHtml + '<div class="stats three">' + stat(totalOn, 'Working', 'navy', 'k:work', R.filter === 'work') + stat(totalLeave, 'On leave', totalLeave ? 'amber' : '', 'k:leave', R.filter === 'leave') + stat(staff.length - totalOn - totalLeave, 'Off', '', 'k:off', R.filter === 'off') + '</div>' +
+      noRota + costHtml + attHtml + '<div class="stats three">' + stat(totalOn, 'Working', 'navy', 'k:work', R.filter === 'work') + stat(totalLeave, 'On leave', totalLeave ? 'amber' : '', 'k:leave', R.filter === 'leave') + stat(staff.length - totalOn - totalLeave, 'Off', '', 'k:off', R.filter === 'off') + '</div>' +
       (R.dept ? '<div class="bs2" style="margin:0 4px 8px">Showing ' + esc(deptName(R.dept)) + ' only · <a href="#" id="rd-alld">show every department</a></div>' : '') +
       HB.seg('rfilter', [['on', 'Working and leave'], ['all', 'Everyone']], R.filter === 'all' ? 'all' : 'on') + sections +
       '<div class="foot-note">' + (canEdit ? 'Tap a name to change their shift. Changes go straight to the live rota and staff see them on My Rota.' : 'View only.') + (R.doc.updated ? ' Rota last updated ' + new Date(R.doc.updated).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.' : '') + '</div>';

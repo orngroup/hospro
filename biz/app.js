@@ -1400,7 +1400,8 @@
     if (!A) return '<div class="foot-note"><span class="spin dark"></span> &nbsp;Reading HosTIME clock-ins…</div>';
     if (A.error) return '<div class="note">' + esc(A.error) + '</div>';
     var s = A.summary, w = A.week;
-    var h = '<div class="stats">' + kpiStat(s.onTime, 'On time', 'green', 'att:on') + kpiStat(s.late, 'Late', s.late ? 'red' : '', 'att:late') + kpiStat(s.missedIn, 'Not clocked in', s.missedIn ? 'amber' : '', 'att:missed') + '</div>';
+    var noRota = s.rostered === 0 ? '<div class="note warn">There are no shifts in the live rota for ' + labelShort(day) + ', so clock-ins can’t be checked against anyone’s shift' + (s.unrostered ? ': the ' + s.unrostered + ' people who clocked in show as “No shift”' : '') + '. Publish this week’s rota from the main menu’s Weekly Rota (or approve the HOD rotas) and this fills in straight away.</div>' : '';
+    var h = noRota + '<div class="stats">' + kpiStat(s.onTime, 'On time', 'green', 'att:on') + kpiStat(s.late, 'Late', s.late ? 'red' : '', 'att:late') + kpiStat(s.missedIn, 'Not clocked in', s.missedIn ? 'amber' : '', 'att:missed') + '</div>';
     h += '<div class="bs2" style="margin:0 4px 10px">' + (s.due ? fmtPct(s.onTimePct, 0) + ' on time of ' + s.due + ' shifts started' : 'No shifts have started yet') + (s.late ? ' · average ' + s.avgLate + ' min late' : '') + (s.noOut ? ' · ' + s.noOut + ' didn’t clock out' : '') + (s.unrostered ? ' · ' + s.unrostered + ' clocked in with no shift' : '') + (s.upcoming ? ' · ' + s.upcoming + ' still to start' : '') + '.</div>';
     if (compact) return '<div class="card"><div class="gh tap" role="button" tabindex="0" data-go="time"><b>Clock-ins · ' + labelShort(day) + '</b><span>Attendance <i class="chev">›</i></span></div>' + h +
       (A.rows.filter(function (r) { return r.status === 'late' || r.status === 'missed_in'; }).slice(0, 6).map(attRow).join('') || '<div class="bs2">Nobody late or missing.</div>') + '</div>';

@@ -1,0 +1,5 @@
+Host v16.2 (asset version 20)
+Upload ALL of these files using this link, which opens GitHub's upload page INSIDE the biz folder:
+https://github.com/orngroup/hospro/upload/main/biz
+Check the page says "hospro / biz /" above the drop box before you commit.
+Never upload these at the top of the repo: that replaces the HosPRO main menu.
