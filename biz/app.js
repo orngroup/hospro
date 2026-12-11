@@ -19,7 +19,7 @@
 
   /* ---------- people and permissions ----------
      modules: which tabs each person sees. fix: their HosFIX id (jobs they raise are logged under it). */
-  var ALL = ['home', 'today', 'stats', 'fb', 'otb', 'rota', 'time', 'desk', 'maint', 'hk', 'sales', 'venue', 'spa', 'finance', 'host', 'create', 'brand', 'pace', 'comp', 'perf', 'gm'];
+  var ALL = ['home', 'today', 'stats', 'fb', 'otb', 'rota', 'time', 'desk', 'maint', 'hk', 'sales', 'venue', 'spa', 'finance', 'host', 'create', 'brand', 'pace', 'comp', 'perf', 'gm', 'viz', 'report', 'social', 'staff'];
   var HOST_KEY = 'aria_token', HOST_USER = 'aria_user';   // the Host AI (/host/) reads these on the same site
   var USERS = {
     ajay: { name: 'Ajay Kawa', first: 'Ajay', init: 'AK', role: 'Chief Commercial Officer', modules: ALL, uid: 'hosbiz_ajay', fix: 'ajay', rotaEdit: true },
@@ -48,6 +48,10 @@
     perf: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/><path d="M15 5h6v6"/>',
     pace: '<path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/>',
     comp: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/>',
+    viz: '<path d="M4 20V4M4 20h16"/><path d="M7 15l4-4 3 3 5-6"/><circle cx="19" cy="8" r="1.2" fill="currentColor" stroke="none"/>',
+    report: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 13h7M9 17h5M9 9h3"/>',
+    social: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>',
+    staff: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 18c.8-2.3 2.5-3.5 4.5-3.5s3.7 1.2 4.5 3.5"/>',
     brand: '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.8 2-1.8 0-1.4-1.2-1.7-1.2-2.9 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11.5" r="1.1"/><circle cx="10" cy="7.5" r="1.1"/><circle cx="14.8" cy="7.5" r="1.1"/>'
   };
   /* nav: the bottom bar (Home · Biz · Host · F&B · Forecast). Everything else opens from the Home tiles.
@@ -73,7 +77,11 @@
     maint:  { label: 'Maintenance', title: 'Maintenance', tint: 'amber', desc: 'Open jobs, raise a job' },
     hk:     { label: 'Housekeeping', title: 'Housekeeping', tint: 'plum', desc: 'Rooms, priorities, requests' },
     create: { label: 'Create', title: 'Create', tint: 'rose', desc: 'Brochures, flyers, posts, menus' },
-    brand:  { label: 'Brand', title: 'Brand resources', tint: 'gold', desc: 'Logos, guidelines, menus, photos' }
+    brand:  { label: 'Brand', title: 'Brand resources', tint: 'gold', desc: 'Logos, guidelines, menus, photos' },
+    viz:    { label: 'Visualise', title: 'Visualise', tint: 'violet', desc: 'Line, bar and pie charts, build a report' },
+    report: { label: 'Report', title: 'Your report', tint: 'violet', desc: 'Charts you added, ready to share' },
+    social: { label: 'Social', title: 'Social', tint: 'rose', desc: 'Facebook and Instagram posts and reach' },
+    staff:  { label: 'Staff directory', title: 'Staff directory', tint: 'slate', desc: 'Everyone, who’s on now, call or text' }
   };
   Object.keys(MODULES).forEach(function (k) { MODULES[k].icon = ICON[k]; });
   function me() { return USERS[ls(UKEY) || ''] || null; }
@@ -1025,7 +1033,7 @@
   }
   function viewHome() {
     var u = me(), h = londonNow().hour, greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-    var order = ['gm', 'today', 'perf', 'stats', 'pace', 'comp', 'fb', 'otb', 'sales', 'venue', 'spa', 'finance', 'rota', 'time', 'desk', 'maint', 'hk', 'create', 'brand'].filter(canSee);
+    var order = ['gm', 'today', 'perf', 'stats', 'viz', 'pace', 'comp', 'fb', 'otb', 'sales', 'venue', 'spa', 'finance', 'social', 'rota', 'time', 'staff', 'desk', 'maint', 'hk', 'create', 'brand'].filter(canSee);
     var html = '<div class="bhead"><h1>' + greet + (u ? ', ' + esc(u.first) : '') + '</h1><div class="bdate">' + labelDay(S.today || londonNow().day) + '</div></div>';
     html += '<div class="tgrid">' + order.map(function (k) {
       var m = MODULES[k];
@@ -1150,6 +1158,10 @@
     maint: 'Maintenance jobs from HosFIX: what is open, how urgent it is and how long it has been waiting.',
     hk: 'Housekeeping from HosHouse: rooms to clean, priorities and guest requests.',
     create: 'Ask Host to make brochures, flyers, posts and menus in the Brandon Hall style.',
+    viz: 'Turn any of Host’s figures into a line, bar or pie chart. Add the ones you want to a report, then share it or save it as a PDF.',
+    report: 'The charts you added from Visualise, each with a one-line summary. Share the summary or save the whole report as a PDF.',
+    social: 'What Brandon Hall has posted on Facebook and Instagram, and how each post did: reactions, comments, shares and reach. Read-only.',
+    staff: 'Everyone on the team by department, with today’s shift and who is on now. Tap a name for their week and to call, text or WhatsApp them.',
     brand: 'Logos, brand guidelines, menus and photos, ready to download.'
   };
   function introHtml(v) { return INTRO[v] ? '<p class="intro">' + INTRO[v] + '</p>' : ''; }
@@ -1222,7 +1234,7 @@
     fetch('/clubright/data.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
       .then(function (j) { S.crd = j && j.kpi ? j : { error: 'The spa figures are empty.' }; S._crdAt = Date.now(); })
       .catch(function () { S.crd = { error: 'The spa figures couldn’t be loaded. Check your signal and try again.' }; S._crdAt = Date.now(); })
-      .then(function () { S._crdLoading = false; if (S.view === 'spa' || S.view === 'gm' || S.view === 'perf') paint(); });
+      .then(function () { S._crdLoading = false; if (['spa', 'gm', 'perf', 'viz', 'report'].indexOf(S.view) >= 0) paint(); });
   }
   function crdReady() { if (!S.crd || Date.now() - (S._crdAt || 0) > 10 * 60000) loadCrd(); return S.crd && !S.crd.error ? S.crd : null; }
   function barsOf(list, f, fmt, cls, sub) {
@@ -1281,7 +1293,7 @@
   function loadXero() {
     if (S._xLoading || S.xero) return; S._xLoading = true;
     loadScript('/business/data/accounts-data.js', 'ACCOUNTS_DATA', function () {
-      S.xero = window.ACCOUNTS_DATA || { error: 'The Xero accounts couldn’t be loaded.' }; S._xLoading = false; if (S.view === 'finance') paint();
+      S.xero = window.ACCOUNTS_DATA || { error: 'The Xero accounts couldn’t be loaded.' }; S._xLoading = false; if (['finance', 'viz', 'report'].indexOf(S.view) >= 0) paint();
     });
   }
   function loadCostsX() {
@@ -1425,6 +1437,239 @@
     var day = S.view === 'rota' && window.HB && HB.rotaDay ? HB.rotaDay() : (S.attDay || S.today), A = (S.att || {})[day]; if (!A || A.error) return '';
     var st = { on: 'on_time', late: 'late', missed: 'missed_in' }[k];
     return drillHead((ATT_LABEL[st] || [''])[0], labelShort(day)) + '<div class="card">' + (A.rows.filter(function (r) { return r.status === st; }).map(attRow).join('') || '<div class="bs2">Nobody.</div>') + '</div>';
+  }
+
+  /* ================= v17 · VISUALISE (charts from Host's own data) and REPORT ================= */
+  var VZ_MEASURES = {
+    rev:     { l: 'Total revenue', kind: 'day', fmt: 'gbp', sum: true },
+    acc:     { l: 'Rooms revenue', kind: 'day', fmt: 'gbp', sum: true },
+    fb:      { l: 'Food and beverage revenue', kind: 'day', fmt: 'gbp', sum: true },
+    occ:     { l: 'Occupancy', kind: 'day', fmt: 'pct' },
+    adr:     { l: 'ADR (average room rate)', kind: 'day', fmt: 'gbp2' },
+    revpar:  { l: 'RevPAR', kind: 'day', fmt: 'gbp2' },
+    rooms:   { l: 'Rooms sold', kind: 'day', fmt: 'int', sum: true },
+    sleepers:{ l: 'Sleepers (guests in house)', kind: 'day', fmt: 'int', sum: true },
+    m_rev:   { l: 'Revenue by month', kind: 'month', fmt: 'gbp' },
+    mix_rev: { l: 'Revenue mix by department', kind: 'mix', fmt: 'gbp' },
+    mix_seg: { l: 'Functions booked ahead by segment', kind: 'mix', fmt: 'gbp' },
+    mix_plan:{ l: 'Spa members by plan', kind: 'mix', fmt: 'int' },
+    mix_pay: { l: 'Spa members by payment method', kind: 'mix', fmt: 'int' }
+  };
+  var VZ_PERIODS = [['l7', 'Last 7 days'], ['l30', 'Last 30 days'], ['l90', 'Last 90 days'], ['mtd', 'This month'], ['n30', 'Next 30 days']];
+  function vzFmt(f) { return f === 'gbp' ? fmtGBP : f === 'gbp2' ? fmtGBP2 : f === 'pct' ? function (v) { return fmtPct(v, 1); } : fmtInt; }
+  function vzRange(p) {
+    var end = S.latestClosed || shift(S.today, -1);
+    if (p === 'l7') return [shift(end, -6), end];
+    if (p === 'l90') return [shift(end, -89), end];
+    if (p === 'mtd') { var ym = S.today.slice(0, 7); return [ym + '-01', lastDayOf(ym)]; }
+    if (p === 'n30') return [S.today, shift(S.today, 29)];
+    return [shift(end, -29), end];
+  }
+  function vzDay(d) {
+    var x = S.byDay && S.byDay[d];
+    /* closed days: the same Guestline tally as Facts and HosBUSINESS */
+    if (x && isClosed(x)) { var t = tally([x]); return { rev: t.total, acc: t.acc, fb: t.fb, rooms: t.rooms, occ: t.rooms / LET * 100, adr: t.rooms ? t.acc / t.rooms : null, revpar: t.acc / LET, sleepers: t.sleepers, fut: false }; }
+    var n = nightOf(d), r = afRow(d), fb = null, sl = null;
+    if (r) { fb = +r.fbNet || ((+r.foodNet || 0) + (+r.bevNet || 0)); sl = (+r.sleepersAd || 0) + (+r.sleepersCh || 0) + (+r.sleepersIn || 0); }
+    else if (x && !isClosed(x)) { var pp = dayParts(x); fb = pp.food + pp.bev; }
+    if (!n) return null;
+    return { rev: n.total, acc: n.acc, fb: fb, rooms: n.so, occ: n.so / LET * 100, adr: n.so ? n.acc / n.so : null, revpar: n.acc / LET, sleepers: sl, fut: d > (S.latestClosed || shift(S.today, -1)) };
+  }
+  /* The data behind one chart: { title, sub, kind: 'series'|'mix', points:[{l,v,d,fut}], fmt, note } */
+  function vzData(m, p) {
+    var M = VZ_MEASURES[m], f = M.fmt;
+    if (M.kind === 'day') {
+      var rg = vzRange(p), pts = [];
+      for (var d = rg[0]; d <= rg[1] && pts.length < 120; d = shift(d, 1)) { var v = vzDay(d); pts.push({ l: labelShort(d), d: d, v: v && ok(v[m]) ? v[m] : null, fut: v ? v.fut : d >= S.today }); }
+      var have = pts.filter(function (x) { return ok(x.v); });
+      var tot = M.sum ? have.reduce(function (a, x) { return a + x.v; }, 0) : null;
+      var avg = have.length ? have.reduce(function (a, x) { return a + x.v; }, 0) / have.length : null;
+      var hi = have.slice().sort(function (a, b) { return b.v - a.v; })[0], lo = have.slice().sort(function (a, b) { return a.v - b.v; })[0];
+      var fut = pts.some(function (x) { return x.fut; });
+      return { title: M.l, sub: labelShort(rg[0]) + ' to ' + labelShort(rg[1]), kind: 'series', points: pts, fmt: f,
+        summary: (tot != null ? 'Total ' + vzFmt(f)(tot) + ', ' : '') + 'average ' + vzFmt(f)(avg) + ' a day' + (hi ? '. Highest ' + hi.l + ' (' + vzFmt(f)(hi.v) + ')' : '') + (lo && lo !== hi ? ', lowest ' + lo.l + ' (' + vzFmt(f)(lo.v) + ')' : '') + '.',
+        note: fut ? 'Future nights are what is on the books now (06:00 Guestline A&F), shown dashed.' : 'Closed days from Guestline, net of VAT.' };
+    }
+    if (m === 'm_rev') {
+      loadAccounts(); loadXero();
+      var ms = S.acc && S.xero ? finMonths() : [];
+      return { title: M.l, sub: 'Since March 2026', kind: 'series', bars: true, fmt: f, points: ms.map(function (x) { return { l: MONTHS[+x.ym.slice(5) - 1] + ' ' + x.ym.slice(2, 4), v: x.closed != null ? x.closed : x.rev, fut: !!x.cur }; }),
+        summary: ms.length ? 'Revenue by month from the accounts (7H to September, Xero from October), then Guestline closed days.' : 'Loading the accounts…', note: 'This month shows closed days only.' };
+    }
+    if (m === 'mix_rev') {
+      var rg2 = vzRange(p === 'n30' ? 'l30' : p), t = { Rooms: 0, Food: 0, Drinks: 0, Other: 0 };
+      for (var d2 = rg2[0]; d2 <= rg2[1] && d2 <= (S.latestClosed || S.today); d2 = shift(d2, 1)) {
+        var r = afRow(d2), x2 = S.byDay && S.byDay[d2];
+        if (!(x2 && isClosed(x2)) && r && r.source === 'actual') { t.Rooms += +r.accomNet || 0; t.Food += +r.foodNet || 0; t.Drinks += +r.bevNet || 0; t.Other += (+r.otherNet || 0) + (+r.confNet || 0); if (!r.foodNet && !r.bevNet) t.Food += +r.fbNet || 0; }
+        else if (x2 && isClosed(x2)) { var q = dayParts(x2); t.Rooms += q.acc; t.Food += q.food; t.Drinks += q.bev; t.Other += q.oth; }
+      }
+      return { title: M.l, sub: labelShort(rg2[0]) + ' to ' + labelShort(rg2[1] > S.latestClosed ? S.latestClosed : rg2[1]), kind: 'mix', fmt: f, points: Object.keys(t).map(function (k) { return { l: k, v: Math.max(0, t[k]) }; }), note: 'Closed days, net of VAT.' };
+    }
+    if (m === 'mix_seg') {
+      var C = cnbReady(), g = C ? groupBy(C.ahead || [], function (x) { return x.segment; }) : [];
+      return { title: M.l, sub: 'Next six months, net of VAT', kind: 'mix', fmt: f, points: g.map(function (x) { return { l: x.name, v: x.net }; }), note: C ? 'Guestline function bookings.' : 'Loading Guestline…' };
+    }
+    if (m === 'mix_plan' || m === 'mix_pay') {
+      var c = crdReady(), rows = c ? (m === 'mix_plan' ? c.plans : c.methods) || [] : [];
+      return { title: M.l, sub: 'Brandon Spa today', kind: 'mix', fmt: f, points: rows.map(function (x) { return { l: x[0], v: +x[1] || 0 }; }), note: c ? 'From ClubRight.' : 'Loading ClubRight…' };
+    }
+    return { title: M.l, kind: 'series', points: [], fmt: f };
+  }
+  function vzMix(points) {
+    var p = points.filter(function (x) { return x.v > 0; }).sort(function (a, b) { return b.v - a.v; });
+    if (p.length > 6) { var rest = p.slice(5).reduce(function (a, x) { return a + x.v; }, 0); p = p.slice(0, 5).concat([{ l: 'Other', v: rest }]); }
+    return p;
+  }
+  var VZ_W = 640, VZ_H = 300, VZ_PAD = { l: 78, r: 14, t: 30, b: 40 };
+  function vzNice(max) { if (!(max > 0)) return 1; var e = Math.pow(10, Math.floor(Math.log10(max))), n = max / e; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * e; }
+  function vzAxisFmt(f, v) { if (f === 'pct') return Math.round(v) + '%'; if (f === 'int') return fmtInt(v); return v >= 1000 ? '£' + (v / 1000).toFixed(v >= 10000 ? 0 : 1) + 'k' : '£' + Math.round(v); }
+  function vzSeriesSvg(D, asBars, id) {
+    var pts = D.points, F = vzFmt(D.fmt), vals = pts.map(function (x) { return ok(x.v) ? x.v : 0; });
+    var top = vzNice(Math.max.apply(null, vals.concat([0]))), W = VZ_W - VZ_PAD.l - VZ_PAD.r, H = VZ_H - VZ_PAD.t - VZ_PAD.b, n = pts.length || 1;
+    var xAt = function (i) { return VZ_PAD.l + (asBars ? (i + 0.5) * W / n : (n === 1 ? W / 2 : i * W / (n - 1))); };
+    var yAt = function (v) { return VZ_PAD.t + H - (v / top) * H; };
+    var s = '<svg class="vz-svg" viewBox="0 0 ' + VZ_W + ' ' + VZ_H + '" role="img" aria-label="' + esc(D.title) + '" data-vz="' + id + '">';
+    for (var k = 0; k <= 4; k++) { var gv = top * k / 4, gy = yAt(gv); s += '<line class="vz-grid" x1="' + VZ_PAD.l + '" x2="' + (VZ_W - VZ_PAD.r) + '" y1="' + gy + '" y2="' + gy + '"/><text class="vz-tick" x="' + (VZ_PAD.l - 8) + '" y="' + (gy + 4) + '" text-anchor="end">' + vzAxisFmt(D.fmt, gv) + '</text>'; }
+    var every = Math.max(1, Math.ceil(n / 5));
+    pts.forEach(function (p, i) { if ((i % every === 0 && n - 1 - i >= every * 0.7) || i === n - 1) s += '<text class="vz-tick" x="' + xAt(i) + '" y="' + (VZ_H - 10) + '" text-anchor="' + (i === n - 1 && !asBars ? 'end' : i === 0 && !asBars ? 'start' : 'middle') + '">' + esc(p.l.replace(/^[A-Z][a-z]{2} (?=\d+ [A-Z])/, '')) + '</text>'; });
+    if (asBars) {
+      var bw = Math.max(3, Math.min(36, W / n - 4));
+      pts.forEach(function (p, i) { if (!ok(p.v) || p.v <= 0) return; var y = yAt(p.v), x = xAt(i) - bw / 2, h = VZ_PAD.t + H - y, rr = Math.min(4, bw / 2, h);
+        s += '<path class="vz-bar' + (p.fut ? ' fut' : '') + '" d="M' + x + ',' + (y + h) + 'V' + (y + rr) + 'Q' + x + ',' + y + ' ' + (x + rr) + ',' + y + 'H' + (x + bw - rr) + 'Q' + (x + bw) + ',' + y + ' ' + (x + bw) + ',' + (y + rr) + 'V' + (y + h) + 'Z"/>'; });
+    } else {
+      var past = '', fut = '', lastPast = null;
+      pts.forEach(function (p, i) { if (!ok(p.v)) return; var c = xAt(i) + ',' + yAt(p.v); if (!p.fut) { past += (past ? 'L' : 'M') + c; lastPast = c; } else { fut += (fut ? 'L' : 'M' + (lastPast || c) + 'L') + c; } });
+      if (past) s += '<path class="vz-line" d="' + past + '"/>';
+      if (fut) s += '<path class="vz-line fut" d="' + fut + '"/>';
+      var li = -1; pts.forEach(function (p, i) { if (ok(p.v)) li = i; });
+      if (li >= 0) s += '<circle class="vz-dot" cx="' + xAt(li) + '" cy="' + yAt(pts[li].v) + '" r="7"/><text class="vz-lab" x="' + Math.min(xAt(li), VZ_W - VZ_PAD.r - 2) + '" y="' + (yAt(pts[li].v) - 14) + '" text-anchor="end">' + F(pts[li].v) + '</text>';
+    }
+    s += '<line class="vz-cross" x1="0" x2="0" y1="' + VZ_PAD.t + '" y2="' + (VZ_PAD.t + H) + '" style="display:none"/>';
+    s += '<rect class="vz-hit" x="' + VZ_PAD.l + '" y="' + VZ_PAD.t + '" width="' + W + '" height="' + H + '" fill="transparent"/></svg>';
+    S._vz = S._vz || {}; S._vz[id] = { pts: pts, n: n, bars: asBars, fmt: D.fmt, W: W };
+    return s;
+  }
+  function vzDonutSvg(D, id) {
+    var P = vzMix(D.points), tot = P.reduce(function (a, x) { return a + x.v; }, 0), F = vzFmt(D.fmt);
+    if (!tot) return '<div class="empty">Nothing to show for this period.</div>';
+    var cx = 110, cy = 110, R = 96, r = 58, a0 = -Math.PI / 2, s = '<div class="vz-donut"><svg viewBox="0 0 220 220" role="img" aria-label="' + esc(D.title) + '">';
+    P.forEach(function (x, i) {
+      var a1 = a0 + x.v / tot * Math.PI * 2, big = a1 - a0 > Math.PI ? 1 : 0;
+      if (P.length === 1) { s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + ((R + r) / 2) + '" fill="none" stroke-width="' + (R - r) + '" class="vz-s' + (i + 1) + '-st"/>'; }
+      else s += '<path class="vz-slice vz-s' + (i + 1) + '" data-tip="' + esc(x.l) + ': ' + F(x.v) + ' (' + Math.round(x.v / tot * 100) + '%)" d="M' + (cx + R * Math.cos(a0)) + ',' + (cy + R * Math.sin(a0)) + 'A' + R + ',' + R + ' 0 ' + big + ' 1 ' + (cx + R * Math.cos(a1)) + ',' + (cy + R * Math.sin(a1)) + 'L' + (cx + r * Math.cos(a1)) + ',' + (cy + r * Math.sin(a1)) + 'A' + r + ',' + r + ' 0 ' + big + ' 0 ' + (cx + r * Math.cos(a0)) + ',' + (cy + r * Math.sin(a0)) + 'Z"/>';
+      a0 = a1;
+    });
+    s += '<text x="110" y="106" text-anchor="middle" class="vz-ctr">' + F(tot) + '</text><text x="110" y="126" text-anchor="middle" class="vz-ctr2">in total</text></svg><div class="vz-legend">' +
+      P.map(function (x, i) { return '<div><i class="vz-s' + (i + 1) + '"></i><span>' + esc(x.l) + '</span><b>' + F(x.v) + '</b><em>' + Math.round(x.v / tot * 100) + '%</em></div>'; }).join('') + '</div></div>';
+    D.summary = P.length ? esc(P[0].l) + ' is the largest share at ' + Math.round(P[0].v / tot * 100) + '% (' + F(P[0].v) + ')' + (P[1] ? ', then ' + esc(P[1].l) + ' at ' + Math.round(P[1].v / tot * 100) + '%' : '') + '.' : '';
+    return s;
+  }
+  function vzChart(m, p, t, id) {
+    var D = vzData(m, p), kind = D.kind, body;
+    if (kind === 'mix' && t === 'pie') body = vzDonutSvg(D, id);
+    else if (kind === 'mix') { var P = vzMix(D.points), F = vzFmt(D.fmt); body = P.length ? drillRows(P.map(function (x, i) { return { l: esc(x.l), v: x.v, cls: 'c1' }; }), F) : '<div class="empty">Nothing to show.</div>';
+      var tt = P.reduce(function (a, x) { return a + x.v; }, 0); D.summary = P.length ? esc(P[0].l) + ' is the largest at ' + Math.round(P[0].v / tt * 100) + '%.' : ''; }
+    else if (!D.points.some(function (x) { return ok(x.v); })) body = '<div class="empty"><span class="spin dark"></span> &nbsp;' + esc(D.summary && /Loading/.test(D.summary) ? 'Loading the accounts…' : 'No figures for this period yet.') + '</div>';
+    else body = vzSeriesSvg(D, t === 'bar' || D.bars, id);
+    var table = kind === 'mix' ? vzMix(D.points) : D.points;
+    return { D: D, html: '<div class="vz-card"><div class="vz-h"><b>' + esc(D.title) + '</b><span>' + esc(D.sub || '') + '</span></div>' + body +
+      (D.summary ? '<p class="vz-sum">' + D.summary + '</p>' : '') +
+      '<details class="vz-tab"><summary>Show the figures</summary><div class="dl">' + table.map(function (x) { return '<div class="dr"><div class="dt"><span>' + esc(x.l) + (x.fut ? ' <small class="sub2">on the books</small>' : '') + '</span><b>' + (ok(x.v) ? vzFmt(D.fmt)(x.v) : '–') + '</b></div></div>'; }).join('') + '</div></details>' +
+      (D.note ? '<div class="foot-note">' + D.note + '</div>' : '') + '</div>' };
+  }
+  function viewViz() {
+    var V = S.vzSel = S.vzSel || { m: 'rev', p: 'l30', t: 'line' }, M = VZ_MEASURES[V.m];
+    var types = M.kind === 'mix' ? [['pie', 'Pie'], ['bar', 'Bars']] : [['line', 'Line'], ['bar', 'Bars']];
+    if (!types.some(function (x) { return x[0] === V.t; })) V.t = types[0][0];
+    var h = '<div class="vz-ctl"><label class="vz-sel"><span>Show</span><select id="vz-m">' + Object.keys(VZ_MEASURES).map(function (k) { return '<option value="' + k + '"' + (k === V.m ? ' selected' : '') + '>' + VZ_MEASURES[k].l + '</option>'; }).join('') + '</select></label>' +
+      (M.kind === 'month' || V.m === 'mix_seg' || V.m === 'mix_plan' || V.m === 'mix_pay' ? '' : seg('vzp', VZ_PERIODS.filter(function (x) { return M.kind === 'day' || x[0] !== 'n30'; }), V.p)) + seg('vzt', types, V.t) + '</div>';
+    var c = vzChart(V.m, V.p, V.t, 'main');
+    h += c.html;
+    var n = (S.rep || []).length;
+    h += '<div class="vz-actions"><button type="button" class="primary" id="vz-add">Add to report</button><button type="button" class="ghost" id="vz-open"' + (n ? '' : ' disabled') + '>Open report' + (n ? ' (' + n + ')' : '') + '</button></div>';
+    h += '<div class="foot-note">Charts are built from the same Guestline, accounts, ClubRight and Guestline function figures as the rest of Host. Add the charts you want to a report, then share it or save it as a PDF.</div>';
+    return h;
+  }
+  function repLoad() { if (S.rep) return S.rep; try { S.rep = JSON.parse(ls('host_report') || '[]') || []; } catch (e) { S.rep = []; } return S.rep; }
+  function repSave() { try { ls('host_report', JSON.stringify(S.rep || [])); } catch (e) {} }
+  function viewReport() {
+    var R = repLoad(), u = me();
+    if (!R.length) return '<div class="empty">Your report is empty. Open Visualise, pick a chart and tap “Add to report”.</div><button type="button" class="primary" data-go="viz">Open Visualise</button>';
+    var h = '<div class="rep-head"><b>Brandon Hall Hotel &amp; Spa</b><span>Report prepared by ' + esc(u ? u.name : 'Host') + ' · ' + labelDay(S.today) + '</span></div>';
+    var sums = [];
+    R.forEach(function (x, i) { var c = vzChart(x.m, x.p, x.t, 'r' + i); sums.push(c.D.title + ' (' + (c.D.sub || '') + '): ' + String(c.D.summary || '').replace(/<[^>]+>/g, ''));
+      h += '<div class="rep-item">' + c.html + '<button type="button" class="linkbtn rep-del" data-rdel="' + i + '">Remove from report</button></div>'; });
+    S._repText = 'Brandon Hall report, ' + labelDay(S.today) + '\n\n' + sums.join('\n\n');
+    return h + '<div class="vz-actions no-print"><button type="button" class="primary" id="rep-share">Share</button><button type="button" class="ghost" id="rep-print">Save as PDF or print</button><button type="button" class="ghost" id="rep-clear">Clear report</button></div>' +
+      '<div class="foot-note no-print">Share sends the summary as text (WhatsApp, email, Messages). Save as PDF keeps the charts: choose “Save as PDF” in the print screen.</div>';
+  }
+  function vzTip(svg) {
+    var id = svg.getAttribute('data-vz'), st = (S._vz || {})[id]; if (!st) return;
+    var wrap = svg.parentNode, tip = document.createElement('div'); tip.className = 'vz-tipbox'; tip.style.display = 'none'; wrap.style.position = 'relative'; wrap.appendChild(tip);
+    var cross = svg.querySelector('.vz-cross'), hit = svg.querySelector('.vz-hit'), F = vzFmt(st.fmt);
+    function at(ev) {
+      var b = svg.getBoundingClientRect(), cx = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - b.left) / b.width * VZ_W;
+      var rel = (cx - VZ_PAD.l) / st.W, i = st.bars ? Math.floor(rel * st.n) : Math.round(rel * (st.n - 1)); i = Math.max(0, Math.min(st.n - 1, i));
+      var p = st.pts[i]; if (!p) return;
+      var x = VZ_PAD.l + (st.bars ? (i + 0.5) * st.W / st.n : (st.n === 1 ? st.W / 2 : i * st.W / (st.n - 1)));
+      cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.style.display = '';
+      tip.innerHTML = '<b>' + esc(p.l) + '</b>' + (ok(p.v) ? F(p.v) : 'no figure') + (p.fut ? '<small>on the books</small>' : '');
+      tip.style.display = 'block'; var px = x / VZ_W * b.width; tip.style.left = Math.max(4, Math.min(b.width - 130, px - 60)) + 'px'; tip.style.top = '4px';
+    }
+    function off() { tip.style.display = 'none'; cross.style.display = 'none'; }
+    hit.addEventListener('mousemove', at); hit.addEventListener('touchstart', at, { passive: true }); hit.addEventListener('touchmove', at, { passive: true });
+    hit.addEventListener('mouseleave', off); hit.addEventListener('touchend', function () { setTimeout(off, 1800); });
+  }
+  function wireViz() {
+    var b;
+    Array.prototype.forEach.call(document.querySelectorAll('#main svg[data-vz]'), vzTip);
+    Array.prototype.forEach.call(document.querySelectorAll('#main .vz-slice'), function (sl) { sl.addEventListener('click', function () { toast(sl.getAttribute('data-tip')); }); });
+    var vm = $('vz-m'); if (vm) vm.addEventListener('change', function () { S.vzSel.m = vm.value; var K = VZ_MEASURES[vm.value].kind; S.vzSel.t = K === 'mix' ? 'pie' : K === 'month' ? 'bar' : 'line'; paint(); });
+    segWire('vzp', function (k) { S.vzSel.p = k; paint(); });
+    segWire('vzt', function (k) { S.vzSel.t = k; paint(); });
+    if ((b = $('vz-add'))) b.addEventListener('click', function () { repLoad().push({ m: S.vzSel.m, p: S.vzSel.p, t: S.vzSel.t }); repSave(); toast('Added to your report'); paint(); });
+    if ((b = $('vz-open'))) b.addEventListener('click', function () { setView('report'); });
+    Array.prototype.forEach.call(document.querySelectorAll('#main [data-rdel]'), function (x) { x.addEventListener('click', function () { repLoad().splice(+x.getAttribute('data-rdel'), 1); repSave(); paint(); }); });
+    if ((b = $('rep-clear'))) b.addEventListener('click', function () { S.rep = []; repSave(); paint(); });
+    if ((b = $('rep-print'))) b.addEventListener('click', function () { document.body.classList.add('printing'); setTimeout(function () { window.print(); document.body.classList.remove('printing'); }, 60); });
+    if ((b = $('rep-share'))) b.addEventListener('click', function () {
+      var t = S._repText || '';
+      if (navigator.share) navigator.share({ title: 'Brandon Hall report', text: t }).catch(function () {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast('Report copied: paste it into an email or message'); });
+    });
+  }
+
+  /* ================= v17 · SOCIAL (Facebook page and Instagram, read-only) ================= */
+  function loadSocial(force) {
+    if (S._socLoading) return; S._socLoading = true;
+    authGet(BASE + 'hosbizSocial' + (force ? '?fresh=1' : '')).then(function (j) { S.soc = j && j.ok ? j : { error: (j && j.error) || 'Social couldn’t be loaded.' }; S._socAt = Date.now(); })
+      .catch(function (e) { S.soc = { error: e && e.auth ? 'Sign in again to see Social.' : 'Social isn’t switched on yet: the Meta token needs setting and the server update deploying.' }; S._socAt = Date.now(); })
+      .then(function () { S._socLoading = false; if (S.view === 'social') paint(); });
+  }
+  function viewSocial() {
+    if (!S.soc || Date.now() - (S._socAt || 0) > 10 * 60000) loadSocial();
+    var X = S.soc;
+    if (!X) return '<div class="empty"><span class="spin dark"></span> &nbsp;Reading Facebook and Instagram…</div>';
+    if (X.error) return '<div class="note warn">' + esc(X.error) + '</div><button type="button" class="live-btn" id="soc-refresh">Try again</button>';
+    var fb = X.facebook || {}, ig = X.instagram, f30 = fb.last30 || {}, i30 = ig ? ig.last30 || {} : {};
+    var filt = S.socF || 'all', posts = (X.posts || []).filter(function (p) { return filt === 'all' || p.platform === filt; });
+    var h = '<div class="grid2">' +
+      kpi('Facebook followers', fmtInt(fb.followers), (f30.posts || 0) + ' posts in 30 days · ' + fmtInt(f30.engagement || 0) + ' reactions, comments and shares') +
+      (ig ? kpi('Instagram followers', fmtInt(ig.followers), (i30.posts || 0) + ' posts in 30 days · ' + fmtInt(i30.engagement || 0) + ' likes and comments') : kpi('Instagram', '–', 'not linked to the page yet')) +
+      kpi('Reach · 30 days', fmtInt((f30.reach || 0) + (i30.reach || 0)), 'people who saw the posts, where Meta reports it') +
+      kpi('Posts · 30 days', fmtInt((f30.posts || 0) + (i30.posts || 0)), 'Facebook and Instagram') + '</div>';
+    var top = (X.posts || []).filter(function (p) { return p.id === X.top; })[0];
+    if (top) h += '<h2 class="bsec">Best post this month</h2>' + socPost(top, true);
+    h += seg('socf', [['all', 'All'], ['facebook', 'Facebook'], ['instagram', 'Instagram']], filt);
+    h += posts.length ? '<div class="soc-feed">' + posts.map(function (p) { return socPost(p); }).join('') + '</div>' : '<div class="empty">No posts yet.</div>';
+    return h + ((X.notes || []).length ? '<div class="note">' + X.notes.map(esc).join('<br>') + '</div>' : '') +
+      '<div class="foot-note">From Meta, read-only, updated ' + relTime(X.at) + ' (refreshes every 30 minutes). Tap a post to open it on Facebook or Instagram.</div><button type="button" class="ghost" id="soc-refresh">Refresh now</button>';
+  }
+  function socPost(p, big) {
+    var eng = [p.likes ? fmtInt(p.likes) + (p.platform === 'facebook' ? ' reactions' : ' likes') : '', p.comments ? fmtInt(p.comments) + ' comments' : '', p.shares ? fmtInt(p.shares) + ' shares' : '', p.reach ? fmtInt(p.reach) + ' reached' : ''].filter(Boolean).join(' · ') || 'No engagement yet';
+    return '<a class="soc-post' + (big ? ' big' : '') + '" href="' + esc(p.link || '#') + '" target="_blank" rel="noopener">' + (p.image ? '<img src="' + esc(p.image) + '" alt="" loading="lazy">' : '') +
+      '<div class="soc-b"><div class="soc-m"><span class="soc-pl ' + p.platform + '">' + (p.platform === 'facebook' ? 'Facebook' : 'Instagram') + '</span><span>' + esc(relTime(p.at)) + '</span></div>' +
+      '<p>' + esc((p.text || '').slice(0, big ? 280 : 160)) + ((p.text || '').length > (big ? 280 : 160) ? '…' : '') + '</p><div class="soc-e">' + eng + '</div></div></a>';
   }
 
   /* ================= CREATE (made by Host) ================= */
@@ -1607,7 +1852,7 @@
       return Promise.all((ix.months || []).map(function (m) { return fetch('/pl/data/' + m.id + '.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).catch(function () { return null; }); }))
         .then(function (list) { S.acc = { index: ix, months: list.filter(Boolean) }; });
     }).catch(function () { S.acc = { error: 'Management accounts couldn’t be loaded.' }; })
-      .then(function () { S._accLoading = false; if (S.view === 'perf' || S.view === 'gm' || S.view === 'finance') paint(); });
+      .then(function () { S._accLoading = false; if (['perf', 'gm', 'finance', 'viz', 'report'].indexOf(S.view) >= 0) paint(); });
   }
   function accLine(m, sect, label, key) {
     var rows = sect === 'pl' ? m.pl : sect === 'payroll' ? m.payroll : (m.depts || {})[sect] || [];
@@ -2014,7 +2259,7 @@
     if (S._cnbLoading) return; S._cnbLoading = true;
     authGet(BASE + 'hosbizEvents' + (force ? '?fresh=1' : '')).then(function (j) { S.cnb = j && j.ok ? j : { error: (j && j.error) || 'Guestline events couldn’t be loaded.' }; S._cnbAt = Date.now(); })
       .catch(function (e) { S.cnb = { error: e && e.auth ? 'Sign in again.' : 'Guestline events aren’t switched on yet.' }; })
-      .then(function () { S._cnbLoading = false; if (['perf', 'gm', 'sales', 'venue'].indexOf(S.view) >= 0) paint(); });
+      .then(function () { S._cnbLoading = false; if (['perf', 'gm', 'sales', 'venue', 'viz', 'report'].indexOf(S.view) >= 0) paint(); });
   }
   function cnbReady() { if (!S.cnb || Date.now() - (S._cnbAt || 0) > 10 * 60000) loadCnb(); return S.cnb && !S.cnb.error ? S.cnb : null; }
   function fnLine(x) { return [x.start ? x.start + (x.end ? '–' + x.end : '') : '', x.room ? esc(x.room) : '', x.delegates ? x.delegates + ' delegates' : '', x.layout ? esc(String(x.layout).replace(/^\d+_/, '').replace(/_/g, ' ').toLowerCase()) + ' layout' : '', x.event && x.event !== x.name ? esc(x.event) : '', x.type ? esc(x.type) : '', x.segment ? esc(x.segment) : '', x.company ? esc(x.company) : ''].filter(Boolean).join(' · '); }
@@ -2036,7 +2281,7 @@
     if (held.length) h += '<h2 class="bsec">Held recently</h2><div class="dl">' + held.map(function (x) {
       return '<div class="dr tap" data-drill="cnb:' + x.ref + '"><div class="dt"><span>' + esc(x.name) + '</span><b>' + (x.net ? fmtGBP(x.net) : '') + '</b></div><div class="ds">' + labelShort(x.date) + ' · ' + fnLine(x) + '</div></div>';
     }).join('') + '</div>';
-    return h + '<div class="foot-note">From Guestline function bookings, pulled ' + sinceTxt(C.pulledAt) + ' (05:40, 11:40 and 16:40 each day). Values are net of VAT as booked. ' + (C.cnbModule === 'on' ? 'Delegates, layout and event names come from Guestline’s conference and banqueting records (' + fmtInt(C.withDetail) + ' functions).' : C.cnbModule === 'off' ? 'Guestline refused the conference and banqueting detail (delegates and layouts), so ask Guestline to check the Advanced C&amp;B module is switched on for the interface.' : 'Delegates and layouts appear once Guestline’s conference and banqueting detail comes through.') + '</div>';
+    return h + '<div class="foot-note">From Guestline function bookings, pulled ' + sinceTxt(C.pulledAt) + ' (05:40, 11:40 and 16:40 each day). Values are net of VAT as booked. ' + (C.cnbModule === 'on' ? 'Delegates, layout and event names come from Guestline’s conference and banqueting records (' + fmtInt(C.withDetail) + ' functions).' : 'Delegate numbers and layouts aren’t held in Guestline (they need its separate Advanced C&amp;B module), so they come from HosSALES and the events team.') + '</div>';
   }
   function cnbDrill(ref) {
     var C = S.cnb || {}, x = (C.ahead || []).concat(C.held || [], C.today || [], C.cancelledList || []).filter(function (y) { return y.ref === ref; })[0]; if (!x) return '';
@@ -2303,7 +2548,7 @@
       'Function bookings, new business and group room blocks (Guestline)',
       'Spa members, visits, joiners, leavers and membership income (ClubRight)',
       'Maintenance jobs (HosFIX), rooms out of service, end-of-day against Guestline postings',
-      'Functions today, booked ahead and held, with room, times, value, delegates, layout and event name (Guestline conference and banqueting)',
+      'Functions today, booked ahead and held, with room, times and value (Guestline function bookings; delegates come from HosSALES)',
       'Rival rates, offers and local events (Host’s market check)',
       'Cumulative revenue and month-on-month growth since reopening']],
     ['Partly automatic', 'a', [
@@ -2552,6 +2797,9 @@
     if (S.view === 'comp') { host.innerHTML = viewComp(); wireView(); return; }
     if (S.view === 'finance') { host.innerHTML = viewFinance(); wireView(); return; }
     if (S.view === 'time') { host.innerHTML = viewTime(); wireView(); return; }
+    if (S.view === 'viz') { host.innerHTML = viewViz(); wireView(); wireViz(); return; }
+    if (S.view === 'report') { host.innerHTML = viewReport(); wireView(); wireViz(); return; }
+    if (S.view === 'social') { host.innerHTML = viewSocial(); wireView(); return; }
     if (S.view === 'brand') { host.innerHTML = viewBrand(); wireView(); return; }
     if (!S.data) { if (S.view === 'stats' || S.view === 'today') host.innerHTML = '<div class="empty"><span class="spin dark"></span> &nbsp;Loading Guestline…</div>'; return; }
     if (S.view === 'stats') { host.innerHTML = viewStats(); wireView(); return; }
@@ -2594,6 +2842,8 @@
     Array.prototype.forEach.call(document.querySelectorAll('#main [data-host]'), function (x) { x.addEventListener('click', function () { openHost(x.getAttribute('data-host'), x.getAttribute('data-q') || ''); }); });
     if ((b = $('spa-refresh'))) b.addEventListener('click', function () { S.crd = null; S._crdAt = 0; paint(); });
     if ((b = $('cnb-retry'))) b.addEventListener('click', function () { S.cnb = null; S._cnbAt = 0; paint(); });
+    if ((b = $('soc-refresh'))) b.addEventListener('click', function () { S.soc = null; loadSocial(true); paint(); });
+    segWire('socf', function (k) { S.socF = k; paint(); });
     Array.prototype.forEach.call(document.querySelectorAll('#main [data-finm]'), function (x) { x.addEventListener('click', function () { S.finM = x.getAttribute('data-finm'); paint(); }); });
     if ((b = $('at-prev'))) b.addEventListener('click', function () { S.attDay = shift(S.attDay || S.today, -1); paint(); });
     if ((b = $('at-next'))) b.addEventListener('click', function () { var d = shift(S.attDay || S.today, 1); S.attDay = d > S.today ? S.today : d; paint(); });
@@ -2772,7 +3022,7 @@
   /* Shared with ops.js and the alerts code */
   window.HB = {
     $: $, ls: ls, esc: esc, toast: toast, fmtInt: fmtInt, fmtPct: fmtPct, fmtGBP: fmtGBP, fmtGBP2: fmtGBP2,
-    shift: shift, labelShort: labelShort, labelDay: labelDay, londonNow: londonNow, seg: seg, segWire: segWire, bar: bar, kpi: kpi,
+    shift: shift, labelShort: labelShort, labelDay: labelDay, londonNow: londonNow, seg: seg, segWire: segWire, bar: bar, kpi: kpi, kpiStat: kpiStat,
     me: me, canSee: canSee, openForm: openForm, closeForm: closeForm, paint: paint, getToken: getToken, BASE: BASE,
     register: function (id, mod) { external[id] = mod; if (S.view === id && document.body.classList.contains('ready')) paint(); },
     _S: S, _index: indexData, _tally: tally, _text: briefText, _setView: setView, _fc: fcModel, _fn: forecastNight, authGet: authGet, loadCost: loadCost, openDrill: openDrill, openHost: openHost, openPortal: openPortal, attendCard: attendCard, setView: setView

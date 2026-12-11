@@ -176,7 +176,7 @@
       }).catch(function () { O.roomList = []; });
     }).catch(function (e) { O.err = e; O.subs = false; repaint('ops'); });
   }
-  var LIVE_VIEWS = ['maint', 'hk', 'desk', 'rota'], rpT = null;
+  var LIVE_VIEWS = ['maint', 'hk', 'desk', 'rota', 'staff'], rpT = null;
   function repaint() { if (LIVE_VIEWS.indexOf(HB._S.view) < 0) return; clearTimeout(rpT); rpT = setTimeout(HB.paint, 120); }
 
   function isOpenJob(j) { var s = String(j.status || '').toLowerCase(); return ['complete', 'completed', 'done', 'closed', 'resolved'].indexOf(s) < 0; }
@@ -607,6 +607,77 @@
     });
   }
   HB.register('rota', { render: renderRota });
+
+  /* ================= STAFF DIRECTORY =================
+     People from the live rota (name, role, department, today's shift) joined to the HosHouse / HosDesk
+     staff directory (hoshouse_staffdir: mobile numbers). Search, department filter, who's on now, call/text/WhatsApp. */
+  var SD = { phones: null, err: null, dept: '', subs: false };
+  function staffDirSub() {
+    if (SD.subs) return; SD.subs = true;
+    firestore().then(function (d) {
+      d.collection('hoshouse_staffdir').onSnapshot(function (qs) { SD.phones = {}; (qs.docs || []).forEach(function (doc) { var x = doc.data() || {}; SD.phones[doc.id] = { phone: String(x.phone || '').trim(), name: x.name || '', dept: x.dept || '' }; }); repaint(); },
+        function (e) { SD.err = e; SD.phones = SD.phones || {}; repaint(); });
+    }).catch(function (e) { SD.err = e; SD.subs = false; SD.phones = SD.phones || {}; repaint(); });
+  }
+  function mins(t) { var m = /^(\d{1,2}):?(\d{2})/.exec(String(t || '').trim()); return m ? (+m[1]) * 60 + (+m[2]) : null; }
+  function shiftSpan(v) { var m = /(\d{1,2}:?\d{2})\s*-\s*(\d{1,2}:?\d{2})/.exec(String(v || '')); if (!m) return null; var a = mins(m[1]), b = mins(m[2]); if (a == null || b == null) return null; if (b <= a) b += 1440; return [a, b]; }
+  function nowState(sid) {
+    var d = today(), v = shiftOf(d, sid), k = kind(v), n = HB.londonNow(), nm = mins(n.time) || 0;
+    var y = shiftOf(HB.shift(d, -1), sid), ys = kind(y) === 'work' ? shiftSpan(y) : null;
+    if (ys && ys[1] > 1440 && nm < ys[1] - 1440) return { on: true, txt: 'On now · ' + normShift(y), cls: 'green' };
+    if (k === 'off') return { on: false, txt: 'Off today', cls: 'grey' };
+    if (k === 'leave') return { on: false, txt: cap(normShift(v)), cls: 'amber' };
+    var sp = shiftSpan(v);
+    if (!sp) return { on: false, txt: normShift(v), cls: 'grey' };
+    if (nm >= sp[0] && nm < sp[1]) return { on: true, txt: 'On now · ' + normShift(v), cls: 'green' };
+    if (nm < sp[0]) return { on: false, txt: 'Later · ' + normShift(v), cls: 'blue' };
+    return { on: false, txt: 'Done · ' + normShift(v), cls: 'grey' };
+  }
+  function ukMobile(p) { var d = String(p || '').replace(/[^\d+]/g, ''); if (!d) return null; if (d.indexOf('+') === 0) return d.slice(1); if (d.indexOf('00') === 0) return d.slice(2); if (d.charAt(0) === '0') return '44' + d.slice(1); return d; }
+  function telLinks(phone, big) {
+    var w = ukMobile(phone); if (!w) return '<span class="sd-nonum">No number saved</span>';
+    return '<span class="sd-acts' + (big ? ' big' : '') + '"><a class="sd-a" href="tel:' + esc(phone.replace(/\s+/g, '')) + '">Call</a><a class="sd-a" href="sms:' + esc(phone.replace(/\s+/g, '')) + '">Text</a><a class="sd-a wa" href="https://wa.me/' + esc(w) + '" target="_blank" rel="noopener">WhatsApp</a></span>';
+  }
+  function staffDetail(s) {
+    var ph = (SD.phones || {})[s.id] || {}, d0 = today(), rows = [];
+    for (var i = 0; i < 7; i++) { var d = HB.shift(d0, i), v = shiftOf(d, s.id); rows.push('<div class="dr"><div class="dt"><span>' + esc(HB.labelShort(d)) + '</span><b>' + esc(v ? normShift(v) : '–') + '</b></div></div>'); }
+    return '<h3>' + esc(s.name) + '</h3><div class="fsub">' + esc([s.role, deptName(s.dept)].filter(Boolean).join(' · ')) + '</div>' +
+      (ph.phone ? '<div class="sd-phone">' + esc(ph.phone) + '</div>' + telLinks(ph.phone, true) : '<div class="note">No mobile number is saved for ' + esc(s.name.split(' ')[0]) + '. Add it in the HosDesk / HosHouse staff list and it appears here.</div>') +
+      '<h2 class="bsec">This week</h2><div class="dl">' + rows.join('') + '</div>' + (s.staffCode ? '<div class="foot-note">HosTIME code ' + esc(s.staffCode) + '</div>' : '');
+  }
+  function renderStaff(host) {
+    rotaSub(); staffDirSub();
+    if (R.err && !R.doc) { host.innerHTML = failBox(R.err); return; }
+    if (!R.doc || !SD.phones) { host.innerHTML = loading('Loading the staff directory…'); return; }
+    var staff = (R.doc.staff || []).slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+    var st = {}, onNow = 0, withPh = 0;
+    staff.forEach(function (s) { st[s.id] = nowState(s.id); if (st[s.id].on) onNow++; if (ukMobile((SD.phones[s.id] || {}).phone)) withPh++; });
+    var ds = depts().filter(function (d) { return staff.some(function (s) { return s.dept === d; }); });
+    var h = '<div class="stats">' + HB.kpiStat(staff.length, 'People', 'navy') + HB.kpiStat(onNow, 'On now', onNow ? 'green' : '') + HB.kpiStat(withPh, 'With a number', '') + '</div>';
+    h += '<input type="search" id="sd-q" class="sd-q" placeholder="Search by name or role" autocomplete="off">';
+    h += '<div class="seg sd-depts" id="sd-dept"><button type="button" data-k="" class="' + (SD.dept === '' ? 'on' : '') + '">All</button><button type="button" data-k="_on" class="' + (SD.dept === '_on' ? 'on' : '') + '">On now</button>' +
+      ds.map(function (d) { return '<button type="button" data-k="' + esc(d) + '" class="' + (SD.dept === d ? 'on' : '') + '">' + esc(deptName(d)) + '</button>'; }).join('') + '</div>';
+    var groups = SD.dept === '_on' ? [['_on', 'On now']] : (SD.dept ? [[SD.dept, deptName(SD.dept)]] : ds.map(function (d) { return [d, deptName(d)]; }));
+    groups.forEach(function (g) {
+      var list = staff.filter(function (s) { return g[0] === '_on' ? st[s.id].on : s.dept === g[0]; });
+      if (!list.length) return;
+      h += '<h2 class="bsec sd-g">' + esc(g[1]) + ' <small>' + list.length + '</small></h2><div class="card sd-list">' + list.map(function (s) {
+        var ph = (SD.phones[s.id] || {}).phone, x = st[s.id];
+        return '<div class="sd-row" role="button" tabindex="0" data-sid="' + esc(s.id) + '" data-n="' + esc((s.name + ' ' + (s.role || '')).toLowerCase()) + '"><span class="sd-n">' + esc(s.name) + '<small>' + esc(s.role || '') + '</small><span class="pill ' + x.cls + '">' + esc(x.txt) + '</span></span>' + telLinks(ph) + '</div>';
+      }).join('') + '</div>';
+    });
+    h += '<div class="foot-note">Names and roles from the live rota; mobile numbers from the HosDesk / HosHouse staff list' + (SD.err ? ' (the numbers couldn’t be read just now)' : '') + '. For the directors only: please don’t share numbers outside the hotel.</div>';
+    host.innerHTML = h;
+    var q = host.querySelector('#sd-q');
+    if (SD.q) q.value = SD.q;
+    function filt() { var t = (q.value || '').trim().toLowerCase(); SD.q = q.value; Array.prototype.forEach.call(host.querySelectorAll('.sd-row'), function (r) { r.style.display = !t || r.getAttribute('data-n').indexOf(t) >= 0 ? '' : 'none'; }); }
+    q.addEventListener('input', filt); filt();
+    HB.segWire('sd-dept', function (k) { SD.dept = k; HB.paint(); });
+    Array.prototype.forEach.call(host.querySelectorAll('.sd-row'), function (r) {
+      r.addEventListener('click', function (e) { if (e.target.closest('a')) return; var s = staff.filter(function (x) { return x.id === r.getAttribute('data-sid'); })[0]; if (s) HB.openForm(staffDetail(s)); });
+    });
+  }
+  HB.register('staff', { render: renderStaff });
 
   /* ================= MORNING ALERTS (push) ================= */
   var FB_VAPID = 'BEBKqO0IojcBixBGbEb8hH-aCuy9J6MwQct5dp08xs6J2CjpPEStpSNoJuDpqHcvWuYpRviNVzfDKy4gQUigQPI';
