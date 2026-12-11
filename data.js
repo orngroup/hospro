@@ -939,7 +939,7 @@ MODULE_GROUPS = [
   { id:'fix',     label:'Maintenance',          icon:'🔧', colour:'#965638', modules:['hosfix'] },
   { id:'com',     label:'Compliance',           icon:'🛡', colour:'#4B5288', modules:['hoscom'] },
   { id:'sales',   label:'Sales & Events',       icon:'💼', colour:'#6E4E7A', modules:['hossales'] },
-  { id:'venue',   label:'Venue & Corporate',    icon:'🏛', colour:'#3B6585', modules:['hosvenue'] },
+  /* HosVENUE retired (11 Dec 2026) — its tools moved into HosSALES. */
   { id:'studio',  label:'Marketing', icon:'📣', colour:'#9C4F63', modules:['hosstudio'] },
   { id:'brand',   label:'Brand & Downloads',    icon:'📁', colour:'#7A6538', modules:['hosbrand'] },
   { id:'people',  label:'People & Shifts',      icon:'👥', colour:'#2B726A', modules:['hospeople'] },
@@ -956,10 +956,12 @@ FLOW_MODULES = [
     tabs:["fixDash","fixAllJobs","fixProjects","fixInventory","fixTeam","mne","suppliers"] },
   { id:"hoscom",    name:"HosCOM", caption:"Compliance. Checks. Safety. Tasks.",  icon:"🛡", colour:"#4B5288", tint:"#E8EAF4",
     tabs:["compDash","compTasks","compActions","compReport","tasks"] },
-  { id:"hossales",  name:"HosSALES",   caption:"Sales. Events. Dining. Revenue.",      icon:"💼", colour:"#6E4E7A", tint:"#EFE7F2",
-    tabs:["pipeline","eventPack","quotes","profit","contracts","payments","dining","beverage","fbTracker","localEvents","chat"] },
-  { id:"hosvenue",  name:"HosVENUE",   caption:"Venue. Rooms. Corporate. Stays.",      icon:"🏛", colour:"#3B6585", tint:"#E4EDF4",
-    tabs:["showround","rooms","groupconfig","packages","corpdb","corprates","precheckin","feedback"] },
+  { id:"hossales",  name:"HosSALES",   caption:"Sales. Events. Corporate. Venue.",      icon:"💼", colour:"#6E4E7A", tint:"#EFE7F2",
+    /* HosVENUE tools moved in (11 Dec 2026): groupconfig, packages, rooms, showround, corpdb, corprates.
+       dining/beverage/fbTracker/chat/quotes stay here so they keep working, but are hidden from the menu (not in MODULE_SUBCARDS below). */
+    tabs:["pipeline","eventPack","quotes","profit","contracts","payments","dining","beverage","fbTracker","localEvents","chat","groupconfig","packages","rooms","showround","corpdb","corprates"] },
+  /* HosVENUE retired from the main menu (11 Dec 2026). Its tools moved into HosSALES above.
+     precheckin and feedback are left in RENDER_MAP so they still work by direct link, but are off the menu. */
   { id:"hosstudio", name:"HosMARKETING", caption:"Guests. Newsletters. Campaigns. Creative.", icon:"📣", colour:"#9C4F63", tint:"#F6E6EA",
     tabs:["wifiDb","guestMap","newsletters","socialReq","marketing","social","brochure","menu"] },
   { id:"hosbrand",  name:"HosBRAND",   caption:"Brand. Collateral. Downloads.",        icon:"📁", colour:"#7A6538", tint:"#F4EEDF",
@@ -1175,28 +1177,27 @@ const MODULE_SUBCARDS = {
     {tab:"compReport",   label:"Compliance Reports",     short:"Reports",   icon:"📊", desc:"Reports & audit trail"},
     {tab:"tasks",        label:"Task Board",             short:"Task Board",icon:"📌", desc:"All team tasks & to-dos"},
   ],
+  /* HosSALES — rebuilt into four sections (11 Dec 2026). The "➕ Start new enquiry"
+     button on the HosSALES landing already covers "Start New Enquiry".
+     Room Planner & Venue Calendar are added in their own build steps.
+     Hidden from this menu but still working by direct link: dining, beverage, fbTracker, chat, quotes. */
   "hossales": [
-    {tab:"pipeline",  label:"Sales Pipeline",      icon:"📊", desc:"Active leads & deals"},
-    {tab:"eventPack", label:"Event Pack",          icon:"🎁", desc:"Table numbers, menus, signs & TV screens from one form"},
-    {tab:"quotes",    label:"Quotes & Proposals",  icon:"📄", desc:"Create & manage quotes"},
-    {tab:"profit",    label:"Profit Tool",         icon:"💰", desc:"P&L and margin calculator"},
-    {tab:"contracts", label:"Agreements",          icon:"📝", desc:"Signed contracts & agreements"},
-    {tab:"payments",  label:"Payments",            icon:"💳", desc:"Payment schedules & tracking"},
-    {tab:"dining",    label:"Dining & Banqueting", icon:"🍽", desc:"F&B event setup & menus"},
-    {tab:"beverage",  label:"Beverage Management", short:"Beverage", icon:"🍷", desc:"Drinks, packages & bar stock"},
-    {tab:"fbTracker", label:"F&B Sales & Costs", short:"F&B Tracker", icon:"📈", desc:"Daily outlet sales, invoices and GP against target"},
-    {tab:"localEvents",label:"Local Events & Shows", short:"Local Events", icon:"🎟", desc:"Concerts, shows & sport within 20 miles"},
-    {tab:"chat",      label:"Events Planning",     icon:"💬", desc:"Event coordination & planning"},
-  ],
-  "hosvenue": [
-    {tab:"showround",  label:"Show Round Ready",    icon:"✨", desc:"Presentation standards for every meeting room"},
-    {tab:"rooms",      label:"Meeting Rooms",       icon:"🛏", desc:"Room availability & setup"},
-    {tab:"groupconfig",label:"Room Configurator",   icon:"⚙️", desc:"Layouts & room configurations"},
-    {tab:"packages",   label:"Packages",            icon:"📦", desc:"Room & event packages"},
-    {tab:"corpdb",     label:"Corporate Database",  icon:"🏢", desc:"Company accounts & contacts"},
-    {tab:"corprates",  label:"Corporate Rates",     icon:"💷", desc:"Rate agreements & tariffs"},
-    {tab:"precheckin", label:"Pre Check-in Setup",  icon:"🏨", desc:"Corporate guest check-in"},
-    {tab:"feedback",   label:"Guest Feedback",      icon:"⭐", desc:"Reviews & guest responses"},
+    // ── SALES ──
+    {tab:"pipeline",   label:"Sales Pipeline",       icon:"📊", desc:"Active enquiries, leads & deals", section:"Sales"},
+    {tab:"profit",     label:"Profit Tool",          icon:"💰", desc:"P&L and margin calculator", section:"Sales"},
+    {tab:"groupconfig",label:"Room Configurator",    icon:"⚙️", desc:"Layouts & room configurations", section:"Sales"},
+    {tab:"localEvents",label:"Local Events & Shows",  short:"Local Events", icon:"🎟", desc:"Concerts, shows & sport within 20 miles", section:"Sales"},
+    {tab:"packages",   label:"Packages",             icon:"📦", desc:"Room & event packages — editable", section:"Sales"},
+    // ── AFTERSALES ──
+    {tab:"contracts",  label:"Agreements",           icon:"📝", desc:"Signed contracts & agreements", section:"Aftersales"},
+    {tab:"payments",   label:"Payments",             icon:"💳", desc:"Payment schedules & tracking", section:"Aftersales"},
+    // ── SALES OPERATIONS ──
+    {tab:"eventPack",  label:"Event Pack",           icon:"🎁", desc:"Table numbers, menus, signs & TV screens from one form", section:"Sales Operations"},
+    {tab:"rooms",      label:"Meeting Rooms",        icon:"🛏", desc:"Room availability & setup", section:"Sales Operations"},
+    {tab:"showround",  label:"Show Round Ready",      icon:"✨", desc:"Presentation standards for every meeting room", section:"Sales Operations"},
+    // ── CORPORATE BUSINESS ──
+    {tab:"corpdb",     label:"Corporate Database",   icon:"🏢", desc:"Company accounts & contacts", section:"Corporate Business"},
+    {tab:"corprates",  label:"Corporate Rates",      icon:"💷", desc:"Rate agreements & tariffs", section:"Corporate Business"},
   ],
   "hosstudio": [
     {tab:"wifiDb",    label:"Guest Database", short:"Guests", icon:"👥", desc:"Individual guests from the free Wi-Fi — dashboard, newsletter list & export"},
