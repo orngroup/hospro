@@ -14289,11 +14289,21 @@ async function spPublishRota(silent){
   const fk=spDK(from), tk=spDK(to), out={};
   Object.keys(rota).filter(k=>k>=fk&&k<=tk).forEach(k=>{ out[k]={}; Object.entries(rota[k]||{}).forEach(([id,v])=>{ const c=spCell(v); out[k][id]=c.dept?{shift:c.shift,dept:c.dept}:c.shift; }); });
   try{
+    /* Merge with the live rota rather than replacing it: dates this device doesn't hold (or holds
+       outside its window) keep what is live, so publishing from a device with an old copy can no
+       longer wipe other weeks. Staff in the live list but not on this device are kept too. */
+    let live={};
+    try{ const ls=await db.collection('hospro_public').doc('rota').get(); if(ls && ls.exists) live=ls.data()||{}; }catch(e){}
+    const merged=Object.assign({}, live.rota||{});
+    Object.keys(out).forEach(k=>{ merged[k]=Object.assign({}, merged[k]||{}, out[k]); });
+    const staffOut=staff.map(s=>({id:s.id,staffCode:String(s.staffCode||''),name:s.name,role:s.role||'',dept:s.dept||''}));
+    const haveIds={}; staffOut.forEach(s=>{ haveIds[s.id]=1; });
+    (live.staff||[]).forEach(s=>{ if(s&&s.id&&!haveIds[s.id]) staffOut.push(s); });
     await db.collection('hospro_public').doc('rota').set({
       updated:new Date().toISOString(), by:(SESSION&&SESSION.name)||'',
-      staff:staff.map(s=>({id:s.id,staffCode:String(s.staffCode||''),name:s.name,role:s.role||'',dept:s.dept||''})),
+      staff:staffOut,
       depts:SP_DEPTS.map(d=>({id:d.id,name:d.name})),
-      rota:out
+      rota:merged
     });
     try{ localStorage.setItem('sp_rota_published',new Date().toISOString()); }catch(e){}
     // Keep the HosTIME clock-in roster in step with the staff list, so new/updated staff codes

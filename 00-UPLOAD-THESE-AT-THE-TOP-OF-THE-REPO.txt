@@ -1,0 +1,7 @@
+Main menu fix (11 Dec 2026)
+These three files belong at the TOP of the repo (the main menu), not in biz:
+https://github.com/orngroup/hospro/upload/main
+- app.js: the main menu as it is live now (your 14:19 upload today) with ONE change: publishing the
+  Weekly Rota now merges with the live rota instead of replacing it, so a device holding an old copy
+  can no longer wipe other weeks (this is what emptied the rota on 10 Dec at 14:29).
+- icon-192.png and icon-512.png: the original HosPRO icons, which a Host upload had replaced.
