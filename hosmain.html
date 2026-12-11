@@ -1502,13 +1502,14 @@ function submitReporterJob(){
     const job={ id:makeId(), title, area, areaLabel:(PROPERTY[area]&&PROPERTY[area].label)||area||'—',
       location, workType:'', description,
       status:'not-started', priority:FS.priority==='urgent'?'urgent':'medium',
-      assignees:[], occupancy:FS.occupancy||'', cost:0, module:'maintenance',
+      assignees:['glenn'], occupancy:FS.occupancy||'', cost:0, module:'maintenance',
       photos:(FS.photos||[]).slice(), voiceNote:FS.voiceNote||null, materials:[],
-      notes:[{text:'Reported via HosFix'+(FS.occupancy?(' — room '+FS.occupancy):''),by:MY_USER?.name||ME,at:todayStr()}],
+      notes:[{text:'Reported via HosFix'+(FS.occupancy?(' — room '+FS.occupancy):''),by:MY_USER?.name||ME,at:todayStr()},{text:'Auto-allocated to Glenn',by:'HosFix',at:todayStr()}],
       createdAt:new Date().toISOString(), createdBy:ME, reportedBy:MY_USER?.name||'', source:'reporter',
-      approvedBy:null, approvedAt:null, completedAt:null };
+      allocatedAt:new Date().toISOString(), approvedBy:null, approvedAt:null, completedAt:null };
     JOBS.unshift(job); saveJobs();
     try{ if(typeof fcmNotify==='function') fcmNotify(job.priority==='urgent'?'job_urgent':'job_new', job, []); }catch(e){}
+    try{ if(typeof fcmNotify==='function') fcmNotify('job_assigned', job, ['glenn']); }catch(e){}
     VIEW='jobs'; FILTER='all';
     try{ $('bnav').querySelectorAll('.bnav').forEach(b=>b.classList.remove('on')); $('bnav').querySelector('[data-v="jobs"]')?.classList.add('on'); }catch(e){}
     render(); closeModal();
@@ -1609,13 +1610,14 @@ function submitGuestReport(){
     const job={ id:makeId(), title, area, areaLabel:(PROPERTY[area]&&PROPERTY[area].label)||area||'—',
       location, workType:'', description,
       status:'not-started', priority:FS.priority==='urgent'?'urgent':'medium',
-      assignees:[], occupancy:FS.occupancy||'', cost:0, module:'maintenance',
+      assignees:['glenn'], occupancy:FS.occupancy||'', cost:0, module:'maintenance',
       photos:(FS.photos||[]).slice(), voiceNote:FS.voiceNote||null, materials:[],
-      notes:[{text:'Reported via HosFix'+(FS.occupancy?(' — room '+FS.occupancy):''),by:(who&&who.name)||uid,at:todayStr()}],
+      notes:[{text:'Reported via HosFix'+(FS.occupancy?(' — room '+FS.occupancy):''),by:(who&&who.name)||uid,at:todayStr()},{text:'Auto-allocated to Glenn',by:'HosFix',at:todayStr()}],
       createdAt:new Date().toISOString(), createdBy:uid, reportedBy:(who&&who.name)||'', source:'reporter',
-      approvedBy:null, approvedAt:null, completedAt:null };
+      allocatedAt:new Date().toISOString(), approvedBy:null, approvedAt:null, completedAt:null };
     JOBS.unshift(job); saveJobs();
     try{ if(typeof fcmNotify==='function') fcmNotify(job.priority==='urgent'?'job_urgent':'job_new', job, []); }catch(e){}
+    try{ if(typeof fcmNotify==='function') fcmNotify('job_assigned', job, ['glenn']); }catch(e){}
     try{ if(typeof jobSyncPush==='function') jobSyncPush(); }catch(e){}
     guestReportDone((who&&who.name)||'');
   }catch(err){ toast('Error: '+err.message); console.error('submitGuestReport',err); }
@@ -1656,8 +1658,9 @@ function submitJob(){
   const cost=parseFloat($('nj-cost')?.value)||0;
   const needsApproval=IS_APPROVER===false&&cost>APPROVAL_THRESHOLD;
 
-  // Jobs are logged UNALLOCATED — only Raj or Ajay allocate them to an operative.
-  let assignees = (IS_ALLOCATOR && FS.assignees && FS.assignees.length) ? FS.assignees : [];
+  // Every new job is auto-allocated to Glenn (he triages & re-allocates). A manager
+  // who picks someone on the form overrides that; otherwise it defaults to Glenn.
+  let assignees = (IS_ALLOCATOR && FS.assignees && FS.assignees.length) ? FS.assignees : ['glenn'];
 
   const job={
     id:makeId(),
@@ -1876,7 +1879,8 @@ function openJobDetail(jobId){
   ${isDone?`<div style="background:#e8f3ee;border-radius:10px;padding:12px;text-align:center;margin-bottom:12px">
     <div style="font:700 14px 'Lato';color:var(--green)">✓ Completed by ${j.completedBy||'team'}</div>
     <div style="font-size:12px;color:#7a8494;margin-top:2px">${fmtDate(j.completedAt?.slice(0,10))}</div>
-  </div>`:''}
+  </div>
+  <button type="button" class="btn btn-ghost" onclick="addCompletionPhoto('${j.id}')" style="margin-bottom:12px">📷 ${j.completionPhoto?'Replace':'Add'} completion photo</button>`:''}
   <button type="button" class="btn btn-ghost" onclick="closeModal()" style="margin-top:4px">← Back to jobs</button>
   ${IS_DELETER?`<button type="button" onclick="hfDeleteJob('${j.id}')" style="width:100%;margin-top:14px;padding:11px;border:1px solid #f0c9c4;border-radius:11px;background:#fff;color:#b3261e;font:700 13px Lato;cursor:pointer;touch-action:manipulation">🗑 Delete this job permanently</button>`:''}`;
 
@@ -2125,9 +2129,9 @@ function resumeJob(jobId){
 
 function completeJobFlow(jobId){
   _jid=jobId;
-  let html=`<div class="modal-title">📷 Completion photo <span style="color:#c0392b">*</span></div>
-  <p style="font-size:13px;color:#7a8494;margin-bottom:14px">A photo of the completed work is <b>required</b> to close the job. Take the photo, then tap Complete.</p>
-  <div class="photo-zone" id="after-zone">📷 Tap to photograph completed work (required)</div>
+  let html=`<div class="modal-title">📷 Completion photo <span style="color:#7a8494;font-size:13px;font-weight:600">(optional)</span></div>
+  <p style="font-size:13px;color:#7a8494;margin-bottom:14px">A photo of the completed work is helpful but <b>optional</b> — you can add it now, or later from the job. Tap Complete when done.</p>
+  <div class="photo-zone" id="after-zone">📷 Tap to photograph completed work (optional)</div>
   <div id="after-preview" style="margin-top:8px;margin-bottom:12px"></div>
   <div class="f-field">
     <label>Completion notes (optional)</label>
@@ -2167,7 +2171,7 @@ function completeJobFlow(jobId){
 
 function doCompleteJob(jobId){
   const j=JOBS.find(x=>x.id===jobId); if(!j) return;
-  if(!j.completionPhoto){ toast('📷 A completion photo is required to close the job'); try{ var az=$('after-zone'); if(az){ az.style.borderColor='#c0392b'; az.style.color='#c0392b'; } }catch(e){} return; }
+  // Completion photo is optional — a job can be closed without one and the photo added later.
   const note=($('comp-note')?.value||'').trim();
   const now=new Date().toISOString();
   let totalMs=0;
@@ -2192,6 +2196,33 @@ function doCompleteJob(jobId){
   // Notify managers — wrapped so a notification hiccup can never block the save or the UI
   try{ sendAdminNotification(j,'complete'); }catch(e){}
   try{ fcmNotify('job_completed', j, []); }catch(e){}
+}
+
+// Add (or replace) a completion photo on a job at any time — including after it's closed.
+function addCompletionPhoto(jobId){
+  _jid=jobId;
+  const inp=document.createElement('input');
+  inp.type='file'; inp.accept='image/*'; inp.capture='environment';
+  inp.style.cssText='position:absolute;width:1px;height:1px;opacity:0;top:0;left:0';
+  document.body.appendChild(inp);
+  inp.addEventListener('change',function(){
+    const file=this.files[0];
+    if(!file){ try{document.body.removeChild(inp);}catch(e){} return; }
+    const reader=new FileReader();
+    reader.onload=e=>compressPhoto(e.target.result,800,0.6,function(c){
+      const j=JOBS.find(x=>x.id===jobId);
+      if(j){
+        j.completionPhoto=c; j.updatedAt=new Date().toISOString();
+        j.notes=j.notes||[]; j.notes.push({text:'Completion photo added',by:MY_USER?.name||ME,at:todayStr()});
+        saveJobs();
+        try{ if(typeof fbDb!=='undefined' && fbDb){ delete JOB_SYNC.sent[j.id]; fbDb.collection('hosfix_jobs').doc(String(j.id)).set({completionPhoto:c,updatedAt:j.updatedAt},{merge:true}); } }catch(e){}
+        toast('✓ Photo added'); openJobDetail(jobId);
+      }
+      try{document.body.removeChild(inp);}catch(e){}
+    });
+    reader.readAsDataURL(file);
+  });
+  inp.click();
 }
 
 function updateTimerBar(){
