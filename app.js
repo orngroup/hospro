@@ -5570,20 +5570,20 @@ function renderModuleLanding(moduleId){
   const makeCard = (sc) => {
     const ok = hpCanTab(sc.tab);
     const card = document.createElement("button");
-    card.style.cssText = "display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:22px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border:2px solid rgba(255,255,255,.9);border-radius:16px;cursor:pointer;text-align:left;transition:all .18s;box-shadow:0 2px 10px rgba(0,0,0,.08);width:100%"+(ok?"":";opacity:.55");
+    card.style.cssText = "display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:13px 14px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border:1.5px solid rgba(255,255,255,.9);border-radius:13px;cursor:pointer;text-align:left;transition:all .18s;box-shadow:0 2px 8px rgba(0,0,0,.07);width:100%"+(ok?"":";opacity:.55");
     card.innerHTML = `
-      <div style="width:50px;height:50px;border-radius:13px;background:${m.colour};display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 3px 10px ${m.colour}55">${ok?sc.icon:"🔒"}</div>
+      <div style="width:36px;height:36px;border-radius:10px;background:${m.colour};display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 2px 7px ${m.colour}55">${ok?sc.icon:"🔒"}</div>
       <div style="flex:1">
-        <div style="font-size:15px;font-weight:700;color:#1a2b3a;line-height:1.2">${sc.label}</div>
-        <div style="font-size:12px;color:#374151;margin-top:5px;line-height:1.5">${sc.desc}</div>
+        <div style="font-size:13.5px;font-weight:700;color:#1a2b3a;line-height:1.2">${sc.label}</div>
+        <div style="font-size:11.5px;color:#374151;margin-top:3px;line-height:1.45">${sc.desc}</div>
       </div>
-      <div style="font-size:11px;font-weight:700;color:#2F7A72;display:flex;align-items:center;gap:4px">${ok?"Open <span>→</span>":"Restricted"}</div>`;
+      <div style="font-size:10.5px;font-weight:700;color:#2F7A72;display:flex;align-items:center;gap:4px">${ok?"Open <span>→</span>":"Restricted"}</div>`;
     card.onmouseover = ()=>{ card.style.background="#fff"; card.style.borderColor=m.colour; card.style.transform="translateY(-4px)"; card.style.boxShadow=`0 12px 28px rgba(0,0,0,.12)`; };
     card.onmouseout  = ()=>{ card.style.background="rgba(255,255,255,.92)"; card.style.borderColor="rgba(255,255,255,.9)"; card.style.transform=""; card.style.boxShadow="0 2px 10px rgba(0,0,0,.08)"; };
     card.onclick = () => ok ? (sc.href ? (window.location.href=sc.href) : switchTab(sc.tab)) : toast("🔒 That area is restricted. Ask Raj or Ajay if you need access.");
     return card;
   };
-  const gridWrap = () => { const g=document.createElement("div"); g.className="hp-subgrid"; g.style.cssText="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px"; return g; };
+  const gridWrap = () => { const g=document.createElement("div"); g.className="hp-subgrid"; g.style.cssText="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px"; return g; };
 
   // ── Sectioned modules (e.g. HosPEOPLE): three columns on the page — one per
   //    section (Staff / Rota / Attendance) — with the cards stacked inside each.
@@ -5593,14 +5593,14 @@ function renderModuleLanding(moduleId){
     const seen=[];
     subcards.forEach(sc=>{ if(seen.indexOf(sc.section)<0) seen.push(sc.section); });
     const row=document.createElement("div");
-    row.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px;align-items:start;margin:4px 0 8px";
+    row.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;align-items:start;margin:4px 0 8px";
     seen.forEach(secName=>{
       const col=document.createElement("div");
       col.id="hpsec-"+hpSlug(secName);
-      col.style.cssText="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px 16px;scroll-margin-top:16px";
+      col.style.cssText="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:15px;padding:14px 13px;scroll-margin-top:16px";
       col.innerHTML=`<div style="display:flex;align-items:center;gap:9px;margin:0 2px 14px"><span style="width:9px;height:26px;border-radius:4px;background:${m.colour};display:inline-block"></span><span style="font-family:'Cormorant Garamond',serif;font-size:23px;font-weight:700;color:#fff;letter-spacing:.3px;text-transform:uppercase">${secName}</span></div>`;
       const stack=document.createElement("div");
-      stack.style.cssText="display:flex;flex-direction:column;gap:13px";
+      stack.style.cssText="display:flex;flex-direction:column;gap:9px";
       subcards.filter(sc=>sc.section===secName).forEach(sc=>stack.appendChild(makeCard(sc)));
       col.appendChild(stack);
       row.appendChild(col);
@@ -14289,21 +14289,11 @@ async function spPublishRota(silent){
   const fk=spDK(from), tk=spDK(to), out={};
   Object.keys(rota).filter(k=>k>=fk&&k<=tk).forEach(k=>{ out[k]={}; Object.entries(rota[k]||{}).forEach(([id,v])=>{ const c=spCell(v); out[k][id]=c.dept?{shift:c.shift,dept:c.dept}:c.shift; }); });
   try{
-    /* Merge with the live rota rather than replacing it: dates this device doesn't hold (or holds
-       outside its window) keep what is live, so publishing from a device with an old copy can no
-       longer wipe other weeks. Staff in the live list but not on this device are kept too. */
-    let live={};
-    try{ const ls=await db.collection('hospro_public').doc('rota').get(); if(ls && ls.exists) live=ls.data()||{}; }catch(e){}
-    const merged=Object.assign({}, live.rota||{});
-    Object.keys(out).forEach(k=>{ merged[k]=Object.assign({}, merged[k]||{}, out[k]); });
-    const staffOut=staff.map(s=>({id:s.id,staffCode:String(s.staffCode||''),name:s.name,role:s.role||'',dept:s.dept||''}));
-    const haveIds={}; staffOut.forEach(s=>{ haveIds[s.id]=1; });
-    (live.staff||[]).forEach(s=>{ if(s&&s.id&&!haveIds[s.id]) staffOut.push(s); });
     await db.collection('hospro_public').doc('rota').set({
       updated:new Date().toISOString(), by:(SESSION&&SESSION.name)||'',
-      staff:staffOut,
+      staff:staff.map(s=>({id:s.id,staffCode:String(s.staffCode||''),name:s.name,role:s.role||'',dept:s.dept||''})),
       depts:SP_DEPTS.map(d=>({id:d.id,name:d.name})),
-      rota:merged
+      rota:out
     });
     try{ localStorage.setItem('sp_rota_published',new Date().toISOString()); }catch(e){}
     // Keep the HosTIME clock-in roster in step with the staff list, so new/updated staff codes
