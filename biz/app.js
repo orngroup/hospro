@@ -2017,14 +2017,14 @@
       .then(function () { S._cnbLoading = false; if (['perf', 'gm', 'sales', 'venue'].indexOf(S.view) >= 0) paint(); });
   }
   function cnbReady() { if (!S.cnb || Date.now() - (S._cnbAt || 0) > 10 * 60000) loadCnb(); return S.cnb && !S.cnb.error ? S.cnb : null; }
-  function fnLine(x) { return [x.start ? x.start + (x.end ? '–' + x.end : '') : '', x.room ? esc(x.room) : '', x.delegates ? x.delegates + ' delegates' : '', x.type ? esc(x.type) : '', x.segment ? esc(x.segment) : '', x.company ? esc(x.company) : ''].filter(Boolean).join(' · '); }
+  function fnLine(x) { return [x.start ? x.start + (x.end ? '–' + x.end : '') : '', x.room ? esc(x.room) : '', x.delegates ? x.delegates + ' delegates' : '', x.layout ? esc(String(x.layout).replace(/^\d+_/, '').replace(/_/g, ' ').toLowerCase()) + ' layout' : '', x.event && x.event !== x.name ? esc(x.event) : '', x.type ? esc(x.type) : '', x.segment ? esc(x.segment) : '', x.company ? esc(x.company) : ''].filter(Boolean).join(' · '); }
   function cnbSection() {
     var C = cnbReady();
     if (!C) return S.cnb && S.cnb.error ? na('Guestline conference and banqueting', esc(S.cnb.error)) : '<div class="foot-note"><span class="spin dark"></span> &nbsp;Reading Guestline functions…</div>';
     var t = C.totals || {}, h = '<h2 class="bsec">Guestline functions</h2><div class="grid2">' +
       kpi('Today', fmtInt(C.today.length), fmtGBP(C.today.reduce(function (a, x) { return a + (x.net || 0); }, 0)) + ' net') +
       kpi('Next 7 days', fmtInt(C.next7.length), fmtGBP(C.next7.reduce(function (a, x) { return a + (x.net || 0); }, 0)) + ' net') +
-      kpi('Booked ahead', fmtInt(t.aheadCount), fmtGBP(t.aheadNet) + ' net, next six months') +
+      kpi('Booked ahead', fmtInt(t.aheadCount), fmtGBP(t.aheadNet) + ' net' + (t.aheadDelegates ? ' · ' + fmtInt(t.aheadDelegates) + ' delegates' : '') + ', next six months') +
       kpi('Held · last 30 days', fmtInt(t.heldCount), fmtGBP(t.heldNet) + ' net') +
       kpi('New this month', fmtInt(t.bookedThisMonth), fmtGBP(t.bookedThisMonthNet) + ' booked in Guestline') +
       kpi('Released or cancelled', fmtInt(t.cancelled), 'provisional holds let go count here too') + '</div>';
@@ -2036,12 +2036,12 @@
     if (held.length) h += '<h2 class="bsec">Held recently</h2><div class="dl">' + held.map(function (x) {
       return '<div class="dr tap" data-drill="cnb:' + x.ref + '"><div class="dt"><span>' + esc(x.name) + '</span><b>' + (x.net ? fmtGBP(x.net) : '') + '</b></div><div class="ds">' + labelShort(x.date) + ' · ' + fnLine(x) + '</div></div>';
     }).join('') + '</div>';
-    return h + '<div class="foot-note">From Guestline function bookings, pulled ' + sinceTxt(C.pulledAt) + ' (05:40, 11:40 and 16:40 each day). Values are net of VAT as booked. Delegate numbers and layouts need Guestline’s Advanced C&amp;B module, which the hotel doesn’t have; HosSALES holds guest numbers.</div>';
+    return h + '<div class="foot-note">From Guestline function bookings, pulled ' + sinceTxt(C.pulledAt) + ' (05:40, 11:40 and 16:40 each day). Values are net of VAT as booked. ' + (C.cnbModule === 'on' ? 'Delegates, layout and event names come from Guestline’s conference and banqueting records (' + fmtInt(C.withDetail) + ' functions).' : C.cnbModule === 'off' ? 'Guestline refused the conference and banqueting detail (delegates and layouts), so ask Guestline to check the Advanced C&amp;B module is switched on for the interface.' : 'Delegates and layouts appear once Guestline’s conference and banqueting detail comes through.') + '</div>';
   }
   function cnbDrill(ref) {
     var C = S.cnb || {}, x = (C.ahead || []).concat(C.held || [], C.today || [], C.cancelledList || []).filter(function (y) { return y.ref === ref; })[0]; if (!x) return '';
     return '<h2>' + esc(x.name) + '</h2>' + detailList([['Date', labelLong(x.date)], ['Time', (x.start || '–') + (x.end ? ' to ' + x.end : '')], ['Event', x.event || '–'], ['Type', x.type || '–'],
-      ['Room', x.room || '–'], ['Layout', x.layout || '–'], ['Segment', x.segment || '–'], ['Company', x.company || '–'], ['Status', x.status || '–'], ['Value', fmtGBP(x.net) + ' net · ' + fmtGBP(x.gross) + ' gross'], ['Booked', x.created ? labelShort(x.created) : '–']]);
+      ['Room', x.room || '–'], ['Delegates', x.delegates ? fmtInt(x.delegates) : '–'], ['Layout', x.layout || '–'], ['Segment', x.segment || '–'], ['Company', x.company || '–'], ['Status', x.status || '–'], ['Value', fmtGBP(x.net) + ' net · ' + fmtGBP(x.gross) + ' gross'], ['Booked', x.created ? labelShort(x.created) : '–']]);
   }
   function fireReady() { return S.perf && S.perf.fire && !S.perf.fire.error ? S.perf.fire : null; }
   function daysSince(d) { return d ? Math.round((Date.parse(S.today + 'T12:00:00Z') - Date.parse(d + 'T12:00:00Z')) / 864e5) : null; }
@@ -2303,7 +2303,7 @@
       'Function bookings, new business and group room blocks (Guestline)',
       'Spa members, visits, joiners, leavers and membership income (ClubRight)',
       'Maintenance jobs (HosFIX), rooms out of service, end-of-day against Guestline postings',
-      'Functions today, booked ahead and held, with room, times and value (delegate numbers need Guestline’s Advanced C&amp;B module)',
+      'Functions today, booked ahead and held, with room, times, value, delegates, layout and event name (Guestline conference and banqueting)',
       'Rival rates, offers and local events (Host’s market check)',
       'Cumulative revenue and month-on-month growth since reopening']],
     ['Partly automatic', 'a', [
