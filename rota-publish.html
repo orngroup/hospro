@@ -12,6 +12,7 @@ body{margin:0;font-family:-apple-system,"Segoe UI",Lato,Roboto,Arial,sans-serif;
 .btn{border:none;border-radius:11px;padding:13px 22px;font-size:15px;font-weight:800;cursor:pointer}
 .btn-go{background:#1d7a4d;color:#fff}
 .btn-go:disabled{background:#9db0a6;cursor:not-allowed}
+.btn-up{background:#1a2b3a;color:#fff}
 .muted{color:#67768a}
 table{border-collapse:collapse;width:100%;font-size:12px}
 th,td{border:1px solid #eef1f4;padding:5px 7px;text-align:center;white-space:nowrap}
@@ -22,35 +23,175 @@ th.n,td.n{text-align:left;position:sticky;left:0;background:#fff;font-weight:700
 .sl{background:#dbeafe;color:#1d4ed8}.ss{background:#fee2e2;color:#991b1b}.soc{background:#fef9c3;color:#854d0e}
 #status{font-weight:800;margin-left:12px}
 .scroll{overflow-x:auto}
+.drop{border:2px dashed #BB9979;border-radius:12px;padding:30px 20px;text-align:center;background:#faf6f0;color:#8a6e4a;cursor:pointer;transition:all .15s}
+.drop.on{background:#fff2dc;border-color:#8a6e4a;transform:scale(1.01)}
+.drop h3{margin:0 0 6px;font-size:16px}
+.drop p{margin:0;font-size:13px;color:#a5876a}
+.datebar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;padding:12px;background:#f6f8fb;border-radius:8px;font-size:13px}
+.datebar label{font-weight:700;color:#1a2b3a}
+.datebar input[type=date]{border:1px solid #c8d3dd;border-radius:6px;padding:6px 10px;font-size:13px;font-family:inherit}
+.hint{color:#67768a;font-size:12px}
+.warn{background:#fff2dc;border-left:3px solid #BB9979;padding:10px 14px;border-radius:6px;color:#8a6e4a;font-size:13px;margin-top:10px}
 </style></head><body>
 <div class="wrap">
-  <div class="hd"><h1>📋 Publish Staff Rota — week of Mon 30 Nov 2026</h1>
-  <p>This writes the week into the live rota that HosDesk &amp; clock-in read. It reads the current rota first and keeps every other week and all existing staff — only this week's 7 days are added/updated.</p></div>
+  <div class="hd"><h1>📋 Publish Staff Rota</h1>
+  <p>Upload Veronica's weekly xlsx → preview → publish to HosDesk, HosTIME &amp; clock-in. Reads the current rota first and keeps every other week and all existing staff.</p></div>
+
   <div class="card">
+    <div class="drop" id="drop" onclick="document.getElementById('f').click()">
+      <h3>📂 Drop Veronica's xlsx here · or click to choose</h3>
+      <p>Accepts .xlsx — one row per staff member, 7 day columns (Mon–Sun)</p>
+    </div>
+    <input id="f" type="file" accept=".xlsx,.xls,.xlsm" style="display:none" onchange="onFile(this.files)">
+
+    <div class="datebar">
+      <label for="wk">Week commencing Monday:</label>
+      <input id="wk" type="date">
+      <span class="hint">Auto-filled to next Monday. Change if publishing a different week.</span>
+    </div>
+  </div>
+
+  <div class="card" id="publishcard" style="display:none">
     <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px">
       <button class="btn btn-go" id="pub" disabled onclick="publish()">⬆️ Publish this week to HosDesk</button>
-      <span id="status" class="muted">Loading current rota…</span>
+      <span id="status" class="muted">—</span>
     </div>
-    <p class="muted" style="font-size:13px;margin:12px 0 0">Open this page on <b>brandon.hospro.co.uk/rota-publish.html</b> (so it connects to Firebase), check the preview below, then press Publish. You can safely run it again if the rota changes.</p>
+    <p class="muted" style="font-size:13px;margin:12px 0 0">Writes to <b>hospro_public/rota</b> (HosDesk, HosTIME, clock-in and rota-approve all read from here). Merge-safe — other weeks untouched.</p>
   </div>
-  <div class="card scroll"><div id="preview" class="muted">Preparing preview…</div></div>
+
+  <div class="card scroll" id="previewcard" style="display:none"><div id="preview" class="muted">Preparing preview…</div></div>
 </div>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script>
-var WEEK={"dates": ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"], "staff": [{"dept": "admin", "name": "Veronica Webb", "role": "Finance Assistant", "shifts": ["07:30-15:30", "07:30-15:30", "07:30-15:30", "08:00-16:00", "07:30-15:30", "off", "off"]}, {"dept": "admin", "name": "Nicola", "role": "Sales Manager", "shifts": ["07:30-16:00", "off", "off", "07:30-16:00", "off", "off", "off"]}, {"dept": "admin", "name": "Laith", "role": "", "shifts": ["15:00-23:00", "12:00-20:00", "off", "15:00-23:00", "15:00-23:00", "15:00-23:00", "off"]}, {"dept": "admin", "name": "Lauren Damms-Ingla", "role": "", "shifts": ["09:30-15:00", "09:30-15:00", "off", "off", "09:30-15:00", "off", "off"]}, {"dept": "admin", "name": "Natalie Freeman", "role": "Events Executive", "shifts": ["09:00-17:30", "09:00-17:30", "09:00-17:30", "09:00-17:30", "09:00-17:30", "off", "off"]}, {"dept": "reception", "name": "Patrik", "role": "Reception Manager", "shifts": ["10:00-18:00", "10:00-18:00", "10:00-18:00", "07:00-15:00", "15:00-23:00", "off", "off"]}, {"dept": "reception", "name": "Manjusha Ushadevi", "role": "Reception Supervisor", "shifts": ["off", "15:00-23:00", "15:00-23:00", "holiday", "holiday", "holiday", "off"]}, {"dept": "reception", "name": "Alice Asumeng", "role": "Receptionist", "shifts": ["15:00-23:00", "07:00-15:00", "07:00-15:00", "off", "off", "07:00-15:00", "15:00-23:00"]}, {"dept": "reception", "name": "Aghil Joy", "role": "Receptionist", "shifts": ["07:00-15:00", "off", "off", "15:00-23:00", "07:00-15:00", "15:00-23:00", "07:00-15:00"]}, {"dept": "nights", "name": "Alan Wilkins", "role": "Nights Supervisor", "shifts": ["23:00-07:00", "23:00-07:00", "23:00-07:00", "23:00-07:00", "off", "off", "23:00-07:00"]}, {"dept": "nights", "name": "Amal Premkumar", "role": "Night Porter", "shifts": ["off", "off", "off", "off", "23:00-07:00", "23:00-07:00", "off"]}, {"dept": "kitchen", "name": "Devendra Subedi", "role": "Junior Sous Chef", "shifts": ["off", "off", "05:30-17:00", "05:30-17:00", "05:30-14:00", "06:00-14:00", "06:00-14:00"]}, {"dept": "kitchen", "name": "David", "role": "Head chef", "shifts": ["17:00-22:00", "17:00-22:00", "13:00-22:00", "13:00-22:00", "13:00-22:00", "13:00-22:00", "09:00-22:00"]}, {"dept": "kitchen", "name": "Stelios", "role": "", "shifts": ["12:00-22:00", "12:00-22:00", "13:00-22:00", "13:00-22:00", "17:00-22:00", "13:00-22:00", "off"]}, {"dept": "kitchen", "name": "Noah", "role": "", "shifts": ["07:30-14:00", "off", "off", "17:00-23:00", "off", "off", "07:30-14:00"]}, {"dept": "kitchen", "name": "Adam", "role": "", "shifts": ["off", "off", "17:00-23:00", "off", "17:00-23:00", "17:00-23:00", "off"]}, {"dept": "kitchen", "name": "Archie", "role": "", "shifts": ["17:00-23:00", "17:00-23:00", "off", "off", "off", "off", "17:00-23:00"]}, {"dept": "kitchen", "name": "David Marshall", "role": "Kitchen Porter", "shifts": ["off", "07:30-14:00", "07:30-14:00", "07:30-14:00", "07:30-14:00", "07:30-14:00", "off"]}, {"dept": "kitchen", "name": "Nathan Field", "role": "", "shifts": ["05:30-12:00 17:00-22:00", "05:30-12:00 17:00-22:00", "17:00-23:00", "off", "13:00-22:00", "13:00-22:00", "13:00-22:00"]}, {"dept": "bar", "name": "Sarah", "role": "", "shifts": ["17:00-23:00", "17:00-23:00", "16:00-23:00", "off", "16:00-24:00", "off", "17:00-23:00"]}, {"dept": "bar", "name": "Ellie", "role": "", "shifts": ["12:00-18:00", "off", "12:00-20:00", "off", "off", "12:00-20:00", "12:00-17:00"]}, {"dept": "bar", "name": "Jomy Mathai Joy", "role": "Bar Supervisor", "shifts": ["holiday", "holiday", "holiday", "holiday", "holiday", "holiday", "holiday"]}, {"dept": "restaurant", "name": "Glenn", "role": "", "shifts": ["15:00-23:00", "off", "16:00-23:00", "16:00-23:00", "15:00-24:00", "14:00-23:00", "off"]}, {"dept": "restaurant", "name": "Manjinder Kaur Shergill", "role": "F&B Supervisor", "shifts": ["off", "off", "06:00-12:30", "06:00-12:30", "06:00-12:30", "07:00-13:00", "07:00-13:00"]}, {"dept": "restaurant", "name": "Anael Nkunga", "role": "F&B Team Member", "shifts": ["off", "off", "off", "off", "off", "off", "off"]}, {"dept": "restaurant", "name": "Dhruvilsinh Chauhan", "role": "F&B Team Member", "shifts": ["off", "off", "off", "off", "off", "on call", "07:30-13:00"]}, {"dept": "restaurant", "name": "Reuven", "role": "", "shifts": ["06:00-12:30", "06:00-12:30", "06:00-12:30", "06:00-12:00", "06:00-12:30", "07:00-13:00", "07:30-13:00"]}, {"dept": "restaurant", "name": "Jayan", "role": "", "shifts": ["06:00-12:30", "06:00-12:30", "on call", "on call", "off", "off", "off"]}, {"dept": "restaurant", "name": "Arthur", "role": "", "shifts": ["off", "off", "off", "off", "18:00-22:00", "off", "off"]}, {"dept": "restaurant", "name": "Jaimie-Leigh Watts", "role": "F&B Team Member", "shifts": ["off", "off", "off", "off", "off", "off", "off"]}, {"dept": "restaurant", "name": "Caitlin Playdon", "role": "F&B Team Member", "shifts": ["off", "off", "off", "off", "17:00-22:00", "17:00-22:00", "off"]}, {"dept": "restaurant", "name": "Lily", "role": "", "shifts": ["off", "17:00-22:00", "off", "17:00-22:00", "17:00-22:00", "off", "off"]}, {"dept": "restaurant", "name": "Karlina", "role": "", "shifts": ["off", "off", "off", "off", "17:00-22:00", "off", "off"]}, {"dept": "restaurant", "name": "Niven", "role": "", "shifts": ["off", "off", "15:00-22:00", "off", "off", "18:00-22:00", "17:00-22:00"]}, {"dept": "restaurant", "name": "Darren", "role": "", "shifts": ["off", "off", "17:00-22:00", "off", "off", "14:00-19:00", "off"]}, {"dept": "restaurant", "name": "Betel", "role": "", "shifts": ["off", "off", "off", "off", "off", "off", "12:00-17:00"]}, {"dept": "restaurant", "name": "Olivia", "role": "", "shifts": ["off", "off", "off", "off", "17:00-22:00", "18:00-23:00", "off"]}, {"dept": "housekeeping", "name": "Ruth Addison", "role": "Head Housekeeper", "shifts": ["off", "09:00-17:00", "09:00-17:00", "09:00-17:00", "09:00-17:00", "off", "09:00-17:00"]}, {"dept": "housekeeping", "name": "Aryan", "role": "", "shifts": ["09:00-17:00", "09:00-17:00", "off", "09:00-17:00", "09:00-17:00", "off", "09:00-17:00"]}, {"dept": "housekeeping", "name": "Lara Jervis", "role": "Housekeeping Team", "shifts": ["off", "07:00-12:00", "07:00-12:00", "off", "07:00-12:00", "07:00-12:00", "07:00-12:00"]}, {"dept": "housekeeping", "name": "Jitendra", "role": "", "shifts": ["off", "off", "09:00-17:00", "off", "off", "09:00-17:00", "off"]}, {"dept": "housekeeping", "name": "Manoj", "role": "Housekeeping", "shifts": ["off", "off", "off", "09:00-17:00", "off", "09:00-17:00", "09:00-17:00"]}, {"dept": "housekeeping", "name": "Hassen", "role": "Housekeeping", "shifts": ["09:00-17:00", "09:00-17:00", "off", "09:00-17:00", "off", "09:00-17:00", "09:00-17:00"]}, {"dept": "housekeeping", "name": "Toya", "role": "", "shifts": ["off", "off", "09:00-17:00", "09:00-17:00", "off", "09:00-17:00", "off"]}, {"dept": "housekeeping", "name": "Marie", "role": "", "shifts": ["07:00-15:00", "08:00-16:00", "08:00-16:00", "07:00-15:00", "off", "off", "07:00-15:00"]}, {"dept": "housekeeping", "name": "Satya", "role": "", "shifts": ["09:00-17:00", "off", "09:00-17:00", "off", "09:00-17:00", "off", "off"]}, {"dept": "housekeeping", "name": "Ayomidipupo", "role": "", "shifts": ["off", "off", "09:00-17:00", "09:00-17:00", "09:00-17:00", "off", "off"]}, {"dept": "housekeeping", "name": "Yaswanth", "role": "", "shifts": ["off", "off", "off", "09:00-17:00", "off", "09:00-17:00", "off"]}, {"dept": "housekeeping", "name": "Paige", "role": "", "shifts": ["sick", "off", "09:00-17:00", "09:00-17:00", "09:00-17:00", "09:00-17:00", "off"]}, {"dept": "housekeeping", "name": "Chutharat", "role": "", "shifts": ["off", "off", "off", "off", "off", "off", "off"]}, {"dept": "housekeeping", "name": "Harrivarun", "role": "", "shifts": ["off", "off", "off", "off", "off", "off", "off"]}, {"dept": "housekeeping", "name": "Dushyanth", "role": "Housekeeping", "shifts": ["09:00-17:00", "09:00-17:00", "09:00-17:00", "off", "09:00-17:00", "off", "09:00-17:00"]}, {"dept": "housekeeping", "name": "Joseph", "role": "", "shifts": ["09:00-17:00", "09:00-17:00", "09:00-17:00", "09:00-17:00", "off", "09:00-17:00", "off"]}]};
-var DLABEL={admin:'Admin / Events',reception:'Reception',nights:'Nights',maintenance:'Maintenance',kitchen:'Kitchen',bar:'Bar',restaurant:'Restaurant F&B',housekeeping:'Housekeeping'};
-var DORDER=['admin','reception','nights','kitchen','restaurant','bar','housekeeping','maintenance'];
-var DAYS=['Mon 30','Tue 1','Wed 2','Thu 3','Fri 4','Sat 5','Sun 6'];
-var db=null, PLAN=null;
+var DLABEL={admin:'Admin / Events',reception:'Reception',nights:'Nights',maintenance:'Maintenance',kitchen:'Kitchen',bar:'Bar',restaurant:'Restaurant F&B',housekeeping:'Housekeeping',spa:'Spa & Leisure'};
+var DORDER=['admin','reception','nights','kitchen','restaurant','bar','housekeeping','spa','maintenance'];
+var DEPT_NAMES={ADMIN:'admin',RECEPTION:'reception',NIGHTS:'nights','KITCHEN':'kitchen','FOOD & BEVERAGE (RESTAURANT)':'restaurant',F_B:'restaurant',BAR:'bar',HOUSEKEEPING:'housekeeping',SPA:'spa',MAINTENANCE:'maintenance'};
+var SKIP_ROWS=new Set(['forecast sleepers in house','rooms sold','on duty','breakfast covers','dinner forecast','arrival rooms','stayover rooms','departure rooms','allowable hours','total staff on duty']);
+var ROLES={'Veronica Webb':'Finance Assistant','Nicola':'Sales Manager','Natalie Freeman':'Events Executive','Patrik':'Reception Manager','Manjusha Ushadevi':'Reception Supervisor','Alice Asumeng':'Receptionist','Aghil Joy':'Receptionist','Alan Wilkins':'Nights Supervisor','Amal Premkumar':'Night Porter','Devendra Subedi':'Junior Sous Chef','David':'Head chef','David Marshall':'Kitchen Porter','Manjinder Kaur Shergill':'F&B Supervisor','Anael Nkunga':'F&B Team Member','Dhruvilsinh Chauhan':'F&B Team Member','Ruth Addison':'Head Housekeeper','Lara Jervis':'Housekeeping Team','Manoj':'Housekeeping','Hassen':'Housekeeping','Dushyanth':'Housekeeping','Jomy Mathai Joy':'Bar Supervisor','Caitlin Playdon':'F&B Team Member'};
+
+var db=null, PLAN=null, WEEK=null;
 try{ if(typeof firebase!=='undefined' && typeof firebaseConfig!=='undefined'){ if(!firebase.apps.length) firebase.initializeApp(firebaseConfig); db=firebase.firestore(); } }catch(e){ console.warn(e); }
+
 function $(id){return document.getElementById(id);}
 function slugify(n){return n.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');}
 function cls(s){ s=(s||'').toLowerCase(); if(!s||s==='off')return'so'; if(s==='holiday')return'sl'; if(s==='sick')return'ss'; if(s==='on call')return'soc'; return'sc'; }
 function txt(s){ return (!s||s==='off')?'·':s; }
+function pad(n){return (n<10?'0':'')+n;}
+function nextMonday(){
+  var d=new Date(); var dow=d.getDay(); // 0=Sun,1=Mon
+  var add= dow===1 ? 7 : (dow===0 ? 1 : (8-dow));
+  d.setDate(d.getDate()+add);
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+}
+function datesFromMonday(mondayIso){
+  var d=new Date(mondayIso+'T00:00:00Z'); var out=[];
+  for(var i=0;i<7;i++){ var x=new Date(d.getTime()+i*86400000); out.push(x.getUTCFullYear()+'-'+pad(x.getUTCMonth()+1)+'-'+pad(x.getUTCDate())); }
+  return out;
+}
+function dayLabels(mondayIso){
+  var d=new Date(mondayIso+'T00:00:00Z'); var names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat']; var out=[];
+  for(var i=0;i<7;i++){ var x=new Date(d.getTime()+i*86400000); out.push(names[(x.getUTCDay())] + ' ' + x.getUTCDate()); }
+  return out;
+}
+
+function cleanShift(v){
+  if(v===null||v===undefined) return 'off';
+  var s=String(v).trim();
+  if(!s) return 'off';
+  var sl=s.toLowerCase();
+  if(sl==='off'||sl==='.'||sl==='·'||sl==='-') return 'off';
+  if(sl==='holiday'||sl==='holidays') return 'holiday';
+  if(sl==='sick'||sl==='sick leave') return 'sick';
+  if(sl==='lieu'||sl==='lieu day') return 'off';
+  if(sl==='on call'||sl==='oncall'||sl==='on-call') return 'on call';
+  // em-dash → hyphen
+  s=s.replace(/–/g,'-').replace(/—/g,'-');
+  s=s.replace(/\s+/g,' ').trim();
+  // 09:00:17:30 → 09:00-17:30 (colon instead of hyphen)
+  s=s.replace(/(\d{2}:\d{2}):(\d{2}:\d{2})/g,'$1-$2');
+  // Triple-zero typo: 17:000 → 17:00
+  s=s.replace(/(\d{2}):(\d)000\b/g,'$1:$20');
+  s=s.replace(/:000\b/g,':00');
+  // Missing minutes: 18:00-23 → 18:00-23:00
+  s=s.replace(/(\d{2}:\d{2}-\d{2})(?![\d:])/g,'$1:00');
+  s=s.replace(/\s+/g,' ').trim();
+  return s;
+}
+
+function parseSheet(wb){
+  var sheet = wb.Sheets[wb.SheetNames[0]];
+  var rows = XLSX.utils.sheet_to_json(sheet,{header:1,defval:null,blankrows:false});
+  var staff=[], currentDept=null;
+  // Find the header row with "TEAM MEMBER" - skip above it
+  var startRow=0;
+  for(var i=0;i<Math.min(20,rows.length);i++){
+    if(rows[i] && rows[i][0] && String(rows[i][0]).toUpperCase().includes('TEAM MEMBER')){ startRow=i+1; break; }
+  }
+  for(var i=startRow;i<rows.length;i++){
+    var row=rows[i]; if(!row || !row[0]) continue;
+    var cell=String(row[0]).trim();
+    var cellUp=cell.toUpperCase().replace(/\n/g,'').trim();
+    // Department header?
+    if(DEPT_NAMES[cellUp]){ currentDept=DEPT_NAMES[cellUp]; continue; }
+    if(cellUp.includes('FOOD & BEVERAGE')||cellUp.includes('F&B')){ currentDept='restaurant'; continue; }
+    if(cellUp==='RESTAURANT') { currentDept='restaurant'; continue; }
+    if(SKIP_ROWS.has(cell.toLowerCase().trim())) continue;
+    if(!currentDept) continue;
+    var name=cell.split('\n')[0].trim();
+    var roleLine = cell.indexOf('\n')>-1 ? cell.split('\n')[1].trim() : '';
+    // Strip "- Role" suffix from name
+    if(name.indexOf(' - ')>-1){
+      var parts=name.split(' - ',2);
+      name=parts[0].trim();
+      if(!roleLine) roleLine=parts[1].trim();
+    }
+    if(!name) continue;
+    var role = ROLES[name] || roleLine;
+    var shifts=[]; for(var c=1;c<=7;c++) shifts.push(cleanShift(row[c]));
+    staff.push({dept:currentDept,name:name,role:role,shifts:shifts});
+  }
+  return staff;
+}
+
+function loadFile(file){
+  var reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      var wb = XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+      var staffParsed = parseSheet(wb);
+      if(!staffParsed.length){ $('status').textContent='⚠ Could not read any staff rows from the file. Is the sheet layout right?'; $('publishcard').style.display='block'; return; }
+      var monday = $('wk').value || nextMonday();
+      WEEK = { dates: datesFromMonday(monday), staff: staffParsed, days: dayLabels(monday) };
+      $('publishcard').style.display='block';
+      $('previewcard').style.display='block';
+      $('status').textContent='Parsed ' + staffParsed.length + ' staff from ' + file.name + '. Reading current rota…';
+      build();
+    } catch(err){ console.error(err); $('status').textContent='❌ Could not parse file: '+err.message; $('publishcard').style.display='block'; }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function onFile(files){
+  if(!files||!files.length) return;
+  loadFile(files[0]);
+}
+
+// Drag-drop
+var drop=$('drop');
+['dragenter','dragover'].forEach(function(ev){ drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.add('on'); }); });
+['dragleave','drop'].forEach(function(ev){ drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.remove('on'); }); });
+drop.addEventListener('drop',function(e){ e.preventDefault(); drop.classList.remove('on'); if(e.dataTransfer.files && e.dataTransfer.files.length) onFile(e.dataTransfer.files); });
+
+// Default date picker to next Monday
+$('wk').value = nextMonday();
+
 async function build(){
   if(!db){ $('status').textContent='⚠ Open this on the live site (brandon.hospro.co.uk) — no Firebase here.'; return; }
+  if(!WEEK){ return; }
   var cur={}; try{ var snap=await db.collection('hospro_public').doc('rota').get(); cur=snap.exists?(snap.data()||{}):{}; }catch(e){ $('status').textContent='⚠ Could not read current rota: '+e.message; return; }
   var exStaff=Array.isArray(cur.staff)?cur.staff.slice():[];
   var byName={},byFirst={},used={};
@@ -68,14 +209,15 @@ async function build(){
     p.shifts.forEach(function(sh,i){ rotaWeek[WEEK.dates[i]][s.id]=(sh&&sh!=='off')?sh:'off'; });
   });
   var depts=(cur.depts&&cur.depts.length)?cur.depts:DORDER.map(function(id){return {id:id,name:DLABEL[id]};});
+  if(!depts.find(function(d){return d.id==='spa';})) depts.push({id:'spa',name:DLABEL.spa});
   var mergedRota=Object.assign({},cur.rota||{}); WEEK.dates.forEach(function(d){ mergedRota[d]=rotaWeek[d]; });
   PLAN={staff:staff,depts:depts,rota:mergedRota,added:added,exCount:exStaff.length};
   $('status').textContent='✓ Ready — '+WEEK.staff.length+' people this week ('+added+' new, '+exStaff.length+' already on file). Other weeks kept.';
   $('status').className='';
   $('pub').disabled=false;
-  // preview grouped by dept
   var html=''; var byDept={}; resolved.forEach(function(r){ (byDept[r.p.dept]=byDept[r.p.dept]||[]).push(r); });
-  html+='<table><tr><th class="n">Team member</th>'+DAYS.map(function(d){return '<th>'+d+'</th>';}).join('')+'</tr>';
+  html+='<p class="muted" style="margin:0 0 10px">Week commencing <b>'+WEEK.dates[0]+'</b> through <b>'+WEEK.dates[6]+'</b></p>';
+  html+='<table><tr><th class="n">Team member</th>'+WEEK.days.map(function(d){return '<th>'+d+'</th>';}).join('')+'</tr>';
   DORDER.forEach(function(dep){ var list=byDept[dep]; if(!list||!list.length)return;
     html+='<tr><td class="dh" colspan="8">'+DLABEL[dep]+' · '+list.length+'</td></tr>';
     list.forEach(function(r){ html+='<tr><td class="n">'+r.p.name+(r.p.role?' <span class="muted" style="font-weight:400">· '+r.p.role+'</span>':'')+'</td>'+r.p.shifts.map(function(sh){return '<td class="'+cls(sh)+'">'+txt(sh)+'</td>';}).join('')+'</tr>'; });
@@ -83,12 +225,17 @@ async function build(){
   html+='</table>';
   $('preview').innerHTML=html;
 }
+
 async function publish(){
   if(!PLAN||!db) return; $('pub').disabled=true; $('status').textContent='Publishing…'; $('status').className='';
   try{
     await db.collection('hospro_public').doc('rota').set({staff:PLAN.staff,depts:PLAN.depts,rota:PLAN.rota,updated:new Date().toISOString()},{merge:true});
-    $('status').textContent='✅ Published! Open HosDesk → Staff Rota to see this week. ('+WEEK.staff.length+' people, week of 30 Nov)';
+    $('status').textContent='✅ Published! Open HosDesk → Staff Rota to see this week. ('+WEEK.staff.length+' people, week commencing '+WEEK.dates[0]+')';
   }catch(e){ $('status').textContent='❌ Publish failed: '+e.message; $('pub').disabled=false; }
 }
-build();
+
+// Re-build if date changes after upload
+$('wk').addEventListener('change',function(){
+  if(WEEK){ WEEK.dates=datesFromMonday(this.value); WEEK.days=dayLabels(this.value); build(); }
+});
 </script></body></html>
