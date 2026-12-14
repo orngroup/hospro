@@ -19,7 +19,7 @@
 
   /* ---------- people and permissions ----------
      modules: which tabs each person sees. fix: their HosFIX id (jobs they raise are logged under it). */
-  var ALL = ['home', 'today', 'stats', 'fb', 'otb', 'rota', 'time', 'desk', 'maint', 'hk', 'sales', 'venue', 'spa', 'finance', 'host', 'create', 'brand', 'pace', 'comp', 'perf', 'gm', 'viz', 'report', 'social', 'staff'];
+  var ALL = ['home', 'today', 'stats', 'fb', 'otb', 'rota', 'time', 'desk', 'maint', 'hk', 'sales', 'venue', 'spa', 'finance', 'host', 'create', 'brand', 'pace', 'comp', 'perf', 'gm', 'viz', 'report', 'social', 'staff', 'events'];
   var HOST_KEY = 'aria_token', HOST_USER = 'aria_user';   // the Host AI (/host/) reads these on the same site
   var USERS = {
     ajay: { name: 'Ajay Kawa', first: 'Ajay', init: 'AK', role: 'Chief Commercial Officer', modules: ALL, uid: 'hosbiz_ajay', fix: 'ajay', rotaEdit: true },
@@ -51,6 +51,7 @@
     viz: '<path d="M4 20V4M4 20h16"/><path d="M7 15l4-4 3 3 5-6"/><circle cx="19" cy="8" r="1.2" fill="currentColor" stroke="none"/>',
     report: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 13h7M9 17h5M9 9h3"/>',
     social: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/>',
+    events: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h3v3H8z"/>',
     staff: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7.5 18c.8-2.3 2.5-3.5 4.5-3.5s3.7 1.2 4.5 3.5"/>',
     brand: '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.8 2-1.8 0-1.4-1.2-1.7-1.2-2.9 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11.5" r="1.1"/><circle cx="10" cy="7.5" r="1.1"/><circle cx="14.8" cy="7.5" r="1.1"/>'
   };
@@ -81,6 +82,7 @@
     viz:    { label: 'Visualise', title: 'Visualise', tint: 'violet', desc: 'Line, bar and pie charts, build a report' },
     report: { label: 'Report', title: 'Your report', tint: 'violet', desc: 'Charts you added, ready to share' },
     social: { label: 'Social', title: 'Social', tint: 'rose', desc: 'Facebook and Instagram posts and reach' },
+    events: { label: 'Events', title: 'Conference & Events', tint: 'blue', desc: 'Functions booked, live from Guestline' },
     staff:  { label: 'Staff directory', title: 'Staff directory', tint: 'slate', desc: 'Everyone, who’s on now, call or text' }
   };
   Object.keys(MODULES).forEach(function (k) { MODULES[k].icon = ICON[k]; });
@@ -376,7 +378,7 @@
     var alertCard = (window.HosAlerts && !window.HosAlerts.on()) ? '<div class="acard"><b>Morning alerts</b><span>Low occupancy, missing A&amp;F, revenue under forecast and more, at 07:15.</span><button type="button" id="alert-cta">Set up alerts</button></div>' : '';
     var foot = alertCard + '<button class="share" type="button" id="share">Share brief</button>' +
       '<div class="foot-note">Closed days from Guestline to ' + labelShort(yd) + '. Net of VAT. Occupancy on ' + LET + ' lettable rooms.</div>';
-    return head + cards + fcCard + liveBtn + liveBox + last + foot;
+    return head + cards + evTile() + fcCard + liveBtn + liveBox + last + foot;
   }
 
   function liveHtml() {
@@ -468,6 +470,7 @@
     var ym = S.today.slice(0, 7), mp = monthPosition(ym), yd = S.latestClosed, parts = key.split(':'), kind = parts[0];
     if (kind === 'cs') return compDrill(parts[1]);
     if (kind === 'sal') return salesDrill(parts[1]);
+    if (kind === 'ev') return evDrill(parts.slice(1).join(':'));
     if (kind === 'att') return attDrill(parts[1]);
     if (kind === 'cnb') return cnbDrill(key.slice(4));
     if (kind === 'mclosed') {
@@ -1033,11 +1036,13 @@
   }
   function viewHome() {
     var u = me(), h = londonNow().hour, greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
-    var order = ['gm', 'today', 'perf', 'stats', 'viz', 'pace', 'comp', 'fb', 'otb', 'sales', 'venue', 'spa', 'finance', 'social', 'rota', 'time', 'staff', 'desk', 'maint', 'hk', 'create', 'brand'].filter(canSee);
+    var order = ['gm', 'today', 'events', 'perf', 'stats', 'viz', 'pace', 'comp', 'fb', 'otb', 'sales', 'venue', 'spa', 'finance', 'social', 'rota', 'time', 'staff', 'desk', 'maint', 'hk', 'create', 'brand'].filter(canSee);
     var html = '<div class="bhead"><h1>' + greet + (u ? ', ' + esc(u.first) : '') + '</h1><div class="bdate">' + labelDay(S.today || londonNow().day) + '</div></div>';
     html += '<div class="tgrid">' + order.map(function (k) {
       var m = MODULES[k];
-      return '<button type="button" class="tl t-' + m.tint + '" data-go="' + k + '"><span class="tl-ic"><svg viewBox="0 0 24 24">' + ICON[k] + '</svg></span><b>' + m.label + '</b><span class="tl-d">' + m.desc + '</span></button>';
+      var d = m.desc;
+      if (k === 'events') { var F = fnReady(); if (F) d = '<b class="tl-k">' + fmtInt(F.next14.count) + '</b> in the next 14 days · ' + fmtGBP(F.next14.revenue); }
+      return '<button type="button" class="tl t-' + m.tint + '" data-go="' + k + '"><span class="tl-ic"><svg viewBox="0 0 24 24">' + ICON[k] + '</svg></span><b>' + m.label + '</b><span class="tl-d">' + d + '</span></button>';
     }).join('') + '</div>';
     return html + '<div class="foot-note">Host by HosPRO · Brandon Hall Hotel &amp; Spa</div>';
   }
@@ -1161,6 +1166,7 @@
     viz: 'Turn any of Host’s figures into a line, bar or pie chart. Add the ones you want to a report, then share it or save it as a PDF.',
     report: 'The charts you added from Visualise, each with a one-line summary. Share the summary or save the whole report as a PDF.',
     social: 'What Brandon Hall has posted on Facebook and Instagram, and how each post did: reactions, comments, shares and reach. Read-only.',
+    events: 'Every conference, meeting and wedding booked in Guestline, refreshed each morning at 07:15. Filter by the next 7, 14 or 30 days, all forward or cancelled, and tap a row for the full booking.',
     staff: 'Everyone on the team by department, with today’s shift and who is on now. Tap a name for their week and to call, text or WhatsApp them.',
     brand: 'Logos, brand guidelines, menus and photos, ready to download.'
   };
@@ -1437,6 +1443,75 @@
     var day = S.view === 'rota' && window.HB && HB.rotaDay ? HB.rotaDay() : (S.attDay || S.today), A = (S.att || {})[day]; if (!A || A.error) return '';
     var st = { on: 'on_time', late: 'late', missed: 'missed_in' }[k];
     return drillHead((ATT_LABEL[st] || [''])[0], labelShort(day)) + '<div class="card">' + (A.rows.filter(function (r) { return r.status === st; }).map(attRow).join('') || '<div class="bs2">Nobody.</div>') + '</div>';
+  }
+
+  /* ================= v18 · EVENTS (live Conference & Events from hosfunc_functions) =================
+     Same feed and rules as the HOD Daily Report Section 8: functions keyed by bookRef, refreshed daily at 07:15.
+     The tile counts PreArrival + Resident functions arriving today to today+14, revenue = totalCostGross. */
+  var EV_STATUS = { PreArrival: ['Booked', 'amber'], Resident: ['In house', 'green'], CheckedOut: ['Checked out', 'grey'], Cancelled: ['Cancelled', 'red'] };
+  /* Friendly names for Guestline function type codes. Fill these in from the hotel's list; until then the code shows. */
+  var EV_TYPES = { WED: 'Wedding' };
+  var EV_FILTERS = [['n7', 'Next 7 days'], ['n14', 'Next 14 days'], ['n30', 'Next 30 days'], ['fwd', 'All forward'], ['canc', 'Cancelled']];
+  function loadFunc(force) {
+    if (S._fnLoading) return; S._fnLoading = true;
+    authGet(BASE + 'hosbizFunctions' + (force ? '?t=' + Date.now() : '')).then(function (j) { S.fn = j && j.ok ? j : { error: (j && j.error) || 'Events couldn’t be loaded.' }; S._fnAt = Date.now(); })
+      .catch(function (e) { S.fn = { error: e && e.auth ? 'Sign in again to see events.' : 'Events aren’t switched on yet, or there’s no signal.' }; S._fnAt = Date.now(); })
+      .then(function () { S._fnLoading = false; if (['events', 'today', 'home'].indexOf(S.view) >= 0) paint(); });
+  }
+  function fnReady() { if (!S.fn || Date.now() - (S._fnAt || 0) > 5 * 60000) loadFunc(); return S.fn && !S.fn.error ? S.fn : null; }
+  function evType(c) { return c ? (EV_TYPES[c] ? EV_TYPES[c] : c) : '–'; }
+  function evRange(r) { return r.to && r.to !== r.from ? labelShort(r.from) + ' → ' + labelShort(r.to) : labelShort(r.from); }
+  function evPill(s) { var L = EV_STATUS[s] || [s || '–', 'grey']; return '<span class="pill ' + L[1] + '">' + L[0] + '</span>'; }
+  function evFilter(rows, k) {
+    var t = S.today, live = function (r) { return r.status === 'PreArrival' || r.status === 'Resident'; };
+    if (k === 'canc') return rows.filter(function (r) { return r.status === 'Cancelled'; });
+    if (k === 'fwd') return rows.filter(function (r) { return live(r) && r.to >= t; });
+    var n = k === 'n7' ? 7 : k === 'n30' ? 30 : 14, end = shift(t, n);
+    return rows.filter(function (r) { return live(r) && r.from <= end && r.to >= t; });
+  }
+  function evTile() {
+    var F = fnReady();
+    if (!F) return S.fn && S.fn.error ? '' : '<div class="ev-tile"><span class="spin dark"></span> &nbsp;Reading events…</div>';
+    var x = F.next14;
+    return '<button type="button" class="ev-tile" data-go="events"><span class="ev-l">Events · next 14 days</span><span class="ev-n"><b>' + fmtInt(x.count) + '</b> function' + (x.count === 1 ? '' : 's') + '</span><span class="ev-v">' + fmtGBP(x.revenue) + ' <small>forward revenue, inc VAT</small></span>' +
+      '<span class="ev-s">' + (x.delegates ? fmtInt(x.delegates) + ' delegates · ' : '') + (F.today ? F.today + ' on today · ' : '') + 'tap for every event <i class="chev">›</i></span></button>';
+  }
+  function viewEvents() {
+    var F = fnReady();
+    if (!F) return S.fn && S.fn.error ? '<div class="note warn">' + esc(S.fn.error) + '</div><button type="button" class="live-btn" id="ev-retry">Try again</button>' : '<div class="empty"><span class="spin dark"></span> &nbsp;Reading Conference &amp; Events…</div>';
+    var k = S.evF || 'n14', rows = evFilter(F.rows || [], k), tot = rows.reduce(function (a, r) { return a + (r.revenue || 0); }, 0), del = rows.reduce(function (a, r) { return a + (r.delegates || 0); }, 0);
+    var h = '<div class="grid2">' + kpi('Next 14 days', fmtInt(F.next14.count), fmtGBP(F.next14.revenue) + ' inc VAT' + (F.next14.delegates ? ' · ' + fmtInt(F.next14.delegates) + ' delegates' : '')) +
+      kpi('All forward', fmtInt(F.forward.count), fmtGBP(F.forward.revenue) + ' inc VAT') + '</div>';
+    h += seg('evf', EV_FILTERS, k);
+    h += '<div class="ev-sum">' + fmtInt(rows.length) + ' function' + (rows.length === 1 ? '' : 's') + ' · ' + fmtGBP(tot) + (del ? ' · ' + fmtInt(del) + ' delegates' : '') + '</div>';
+    if (!rows.length) return h + '<div class="empty">No functions ' + (k === 'canc' ? 'cancelled' : 'in this period') + '.</div>' + evFoot(F);
+    h += '<div class="ev-wrap"><table class="ev-t"><thead><tr><th>Dates</th><th>Type</th><th>Location</th><th>Contact</th><th>Company</th><th>Description</th><th class="r">Delegates</th><th>Status</th><th class="r">Revenue</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr class="tap" data-drill="ev:' + esc(r.bookRef) + '"><td class="nw">' + evRange(r) + '</td><td>' + esc(evType(r.functionType)) + '</td><td>' + esc(r.location || '–') + '</td><td>' + esc(r.contact || '–') + '</td><td>' + esc(r.company || '–') + '</td><td class="ev-d">' + esc(r.description || '') + '</td><td class="r">' + (r.delegates != null ? fmtInt(r.delegates) : '–') + '</td><td>' + evPill(r.status) + '</td><td class="r nw">' + fmtGBP(r.revenue) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    h += '<div class="ev-cards">' + rows.map(function (r) {
+      return '<button type="button" class="ev-c" data-drill="ev:' + esc(r.bookRef) + '"><span class="ev-c1"><b>' + evRange(r) + '</b>' + evPill(r.status) + '</span>' +
+        '<span class="ev-c2">' + esc(r.company || r.contact || '–') + (r.company && r.contact ? ' · ' + esc(r.contact) : '') + '</span>' +
+        (r.description ? '<span class="ev-c3">' + esc(r.description) + '</span>' : '') +
+        '<span class="ev-c4"><span>' + esc(evType(r.functionType)) + ' · ' + esc(r.location || '–') + (r.delegates != null ? ' · ' + fmtInt(r.delegates) + ' delegates' : '') + '</span><b>' + fmtGBP(r.revenue) + '</b></span></button>';
+    }).join('') + '</div>';
+    return h + evFoot(F);
+  }
+  function evFoot(F) {
+    return '<div class="foot-note">Live from Guestline (hosfunc_functions), refreshed daily at 07:15' + (F.pulledAt ? ', last pulled ' + sinceTxt(F.pulledAt) : '') + '. Revenue is the booking’s total including VAT. Tap a row for the full booking' + (glFnUrl('X') ? ' and a link into Guestline' : '') + '.</div>';
+  }
+  /* Guestline deep link: pattern from Firestore hosbiz_meta/config.glFunctionUrl (with {bookRef}), sent by hosbizFunctions; empty until Guestline confirms it. */
+  function glFnUrl(ref) { var p = (S.fn && S.fn.glFunctionUrl) || ''; return p && ref ? p.replace(/\{bookRef\}/g, encodeURIComponent(ref)) : null; }
+  function evDrill(ref) {
+    var F = S.fn || {}, r = (F.rows || []).filter(function (x) { return x.bookRef === ref; })[0];
+    if (!r) return '';
+    var url = glFnUrl(r.bookRef);
+    var stamp = function (iso) { var t = new Date(iso); return isNaN(t) ? '–' : t.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }); };
+    return drillHead(esc(r.description || r.company || 'Function'), evRange(r)) + '<div class="ev-dpill">' + evPill(r.status) + '</div>' + detailList([
+      ['Type', evType(r.functionType) + (r.functionType && EV_TYPES[r.functionType] ? ' (' + r.functionType + ')' : '')], ['Location', r.location || '–'],
+      ['Segment', r.segment || '–'], ['Contact', r.contact || '–'], ['Company', r.company || '–'], ['Delegates', r.delegates != null ? fmtInt(r.delegates) : '–'],
+      ['Revenue', fmtGBP2(r.revenue) + ' inc VAT · ' + fmtGBP2(r.revenueNet) + ' net'], ['Guestline ref', r.bookRef], ['Last edited in Guestline', r.lastEdited ? stamp(r.lastEdited) : '–']]) +
+      (url ? '<a class="primary dbtn" href="' + esc(url) + '" target="_blank" rel="noopener">Open in Guestline</a>' : '<button type="button" class="ghost dbtn" data-copy="' + esc(r.bookRef) + '">Copy ' + esc(r.bookRef) + ' to search Guestline</button>');
   }
 
   /* ================= v17 · VISUALISE (charts from Host's own data) and REPORT ================= */
@@ -2800,6 +2875,7 @@
     if (S.view === 'viz') { host.innerHTML = viewViz(); wireView(); wireViz(); return; }
     if (S.view === 'report') { host.innerHTML = viewReport(); wireView(); wireViz(); return; }
     if (S.view === 'social') { host.innerHTML = viewSocial(); wireView(); return; }
+    if (S.view === 'events') { host.innerHTML = viewEvents(); wireView(); return; }
     if (S.view === 'brand') { host.innerHTML = viewBrand(); wireView(); return; }
     if (!S.data) { if (S.view === 'stats' || S.view === 'today') host.innerHTML = '<div class="empty"><span class="spin dark"></span> &nbsp;Loading Guestline…</div>'; return; }
     if (S.view === 'stats') { host.innerHTML = viewStats(); wireView(); return; }
@@ -2844,6 +2920,8 @@
     if ((b = $('cnb-retry'))) b.addEventListener('click', function () { S.cnb = null; S._cnbAt = 0; paint(); });
     if ((b = $('soc-refresh'))) b.addEventListener('click', function () { S.soc = null; loadSocial(true); paint(); });
     segWire('socf', function (k) { S.socF = k; paint(); });
+    segWire('evf', function (k) { S.evF = k; paint(); });
+    if ((b = $('ev-retry'))) b.addEventListener('click', function () { S.fn = null; loadFunc(true); paint(); });
     Array.prototype.forEach.call(document.querySelectorAll('#main [data-finm]'), function (x) { x.addEventListener('click', function () { S.finM = x.getAttribute('data-finm'); paint(); }); });
     if ((b = $('at-prev'))) b.addEventListener('click', function () { S.attDay = shift(S.attDay || S.today, -1); paint(); });
     if ((b = $('at-next'))) b.addEventListener('click', function () { var d = shift(S.attDay || S.today, 1); S.attDay = d > S.today ? S.today : d; paint(); });
@@ -3015,6 +3093,11 @@
   function boot() {
     wire();
     var hv = (location.hash || '').slice(1); if (hv && MODULES[hv]) S.view = hv;
+    document.addEventListener('click', function (e) {
+      var c = e.target.closest && e.target.closest('[data-copy]'); if (!c) return;
+      var v = c.getAttribute('data-copy');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(function () { toast(v + ' copied'); }); else toast(v);
+    });
     if (getToken() && me()) { showApp(); loadData(); }
     else showSignIn(ls(UKEY) && !getToken() ? 'Enter your PIN to carry on.' : '');
   }
