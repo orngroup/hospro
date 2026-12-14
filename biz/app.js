@@ -1480,10 +1480,11 @@
     var F = fnReady();
     if (!F) return S.fn && S.fn.error ? '<div class="note warn">' + esc(S.fn.error) + '</div><button type="button" class="live-btn" id="ev-retry">Try again</button>' : '<div class="empty"><span class="spin dark"></span> &nbsp;Reading Conference &amp; Events…</div>';
     var k = S.evF || 'n14', rows = evFilter(F.rows || [], k), tot = rows.reduce(function (a, r) { return a + (r.revenue || 0); }, 0), del = rows.reduce(function (a, r) { return a + (r.delegates || 0); }, 0);
-    var h = '<div class="grid2">' + kpi('Next 14 days', fmtInt(F.next14.count), fmtGBP(F.next14.revenue) + ' inc VAT' + (F.next14.delegates ? ' · ' + fmtInt(F.next14.delegates) + ' delegates' : '')) +
-      kpi('All forward', fmtInt(F.forward.count), fmtGBP(F.forward.revenue) + ' inc VAT') + '</div>';
-    h += seg('evf', EV_FILTERS, k);
-    h += '<div class="ev-sum">' + fmtInt(rows.length) + ' function' + (rows.length === 1 ? '' : 's') + ' · ' + fmtGBP(tot) + (del ? ' · ' + fmtInt(del) + ' delegates' : '') + '</div>';
+    var lbl = { n7: 'Next 7 days', n14: 'Next 14 days', n30: 'Next 30 days', fwd: 'All forward', canc: 'Cancelled' }[k];
+    /* Filters sit at the top and the boxes beneath them follow the filter picked, so a tap visibly changes the screen */
+    var h = seg('evf', EV_FILTERS, k);
+    h += '<div class="grid2">' + kpi(lbl, fmtInt(rows.length) + ' function' + (rows.length === 1 ? '' : 's'), k === 'canc' ? 'no longer happening' : (F.today && k !== 'canc' ? F.today + ' on today' : 'booked in Guestline')) +
+      kpi(k === 'canc' ? 'Value cancelled' : 'Revenue', fmtGBP(tot), 'inc VAT' + (del ? ' · ' + fmtInt(del) + ' delegates' : '')) + '</div>';
     if (!rows.length) return h + '<div class="empty">No functions ' + (k === 'canc' ? 'cancelled' : 'in this period') + '.</div>' + evFoot(F);
     h += '<div class="ev-wrap"><table class="ev-t"><thead><tr><th>Dates</th><th>Type</th><th>Location</th><th>Contact</th><th>Company</th><th>Description</th><th class="r">Delegates</th><th>Status</th><th class="r">Revenue</th></tr></thead><tbody>' +
       rows.map(function (r) {
