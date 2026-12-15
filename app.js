@@ -5827,47 +5827,57 @@ function renderModuleLanding(moduleId){
   // ── HosSALES landing: no hero, flow-first, colour-coded section ROWS ──
   //    Each section is a full-width band (coloured header) with its cards across.
   if(moduleId==='hossales'){
-    // Start new enquiry + Home
-    const topbar=document.createElement('div');
-    topbar.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px";
-    topbar.innerHTML=`<button id="hp-start-enq" style="display:inline-flex;align-items:center;gap:9px;padding:14px 22px;border:none;border-radius:12px;background:#c0392b;color:#fff;font:800 15px Lato;cursor:pointer;box-shadow:0 4px 16px rgba(192,57,43,.35)">➕ Start new enquiry</button>
-      <button onclick="switchTab('home')" class="hp-hero-home">🏠 Home</button>`;
-    content.appendChild(topbar);
-    setTimeout(()=>{ const b=document.getElementById('hp-start-enq'); if(b) b.onclick=()=>startNewEnquiry(); },0);
-    // Today at a glance — stats at the top
-    try{
-      const stats=(typeof hpModuleStats==="function"?hpModuleStats("hossales"):[])||[];
-      if(stats.length){
-        const g=document.createElement("div"); g.className="hp-land-extras";
-        g.innerHTML=`<div class="hp-sec-h">Today at a glance</div>
-          <div class="hp-glance">${stats.map(([vv,l,tab,col,alert])=>{ const hot=alert&&Number(vv)>0;
-            return `<button class="hp-stat${hot?' hot':''}" onclick="switchTab('${tab}')" style="--acc:${hot?'#b3261e':m.colour}"><span class="hp-stat-v">${vv}</span><span class="hp-stat-l">${l}</span><span class="hp-stat-go">Open →</span></button>`; }).join("")}</div>`;
-        content.appendChild(g);
-      }
-    }catch(e){ console.warn('[HosPRO] sales glance failed',e); }
-    // Sales-flow infographic
-    try{ content.appendChild(hpSalesFlowInfographic(m.colour)); }catch(e){ console.warn('[HosPRO] sales flow infographic failed',e); }
-    // Colour-coded section rows
     const SEC_COL={ "Sales":"#6E4E7A", "Aftersales":"#2F7A72", "Operations":"#B07A3C", "Corporate Business":"#2F6F9E" };
     const SEC_TAG={ "Sales":"Win the business", "Aftersales":"Close & collect", "Operations":"Deliver the event", "Corporate Business":"Accounts & rates" };
-    const order=[]; subcards.forEach(sc=>{ if(order.indexOf(sc.section)<0) order.push(sc.section); });
-    order.forEach(secName=>{
+    // ── Top bar: Start new enquiry + at-a-glance chips (button height, across) + Home ──
+    let statsHTML="";
+    try{
+      const stats=(typeof hpModuleStats==="function"?hpModuleStats("hossales"):[])||[];
+      statsHTML=stats.map(([vv,l,tab,col,alert])=>{ const hot=alert&&Number(vv)>0; const acc=hot?'#b3261e':m.colour;
+        return `<button class="hp-gchip" onclick="switchTab('${tab}')" style="display:flex;align-items:center;gap:9px;background:${hot?'#fdeceb':'rgba(255,255,255,.96)'};border:none;border-left:4px solid ${acc};border-radius:10px;padding:0 14px;height:50px;cursor:pointer;text-align:left;min-width:0">
+          <span style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:${hot?'#b3261e':'#1a2b3a'};line-height:1;white-space:nowrap">${vv}</span>
+          <span style="font-size:12px;font-weight:600;color:#3a4654;line-height:1.15">${l}</span></button>`; }).join("");
+    }catch(e){ console.warn('[HosPRO] sales glance failed',e); }
+    const topRow=document.createElement('div');
+    topRow.style.cssText="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 18px";
+    topRow.innerHTML=`<button id="hp-start-enq" style="display:inline-flex;align-items:center;gap:9px;height:50px;padding:0 20px;border:none;border-radius:12px;background:#c0392b;color:#fff;font:800 15px Lato;cursor:pointer;box-shadow:0 4px 16px rgba(192,57,43,.35);white-space:nowrap">➕ Start new enquiry</button>
+      <div style="flex:1;min-width:220px;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">${statsHTML}</div>
+      <button onclick="switchTab('home')" class="hp-hero-home" style="height:50px">🏠 Home</button>`;
+    content.appendChild(topRow);
+    setTimeout(()=>{ const b=document.getElementById('hp-start-enq'); if(b) b.onclick=()=>startNewEnquiry(); },0);
+    // ── Sales-flow infographic ──
+    try{ content.appendChild(hpSalesFlowInfographic(m.colour)); }catch(e){ console.warn('[HosPRO] sales flow infographic failed',e); }
+    // ── Section bands ──
+    function makeBand(secName, across){
       const C=SEC_COL[secName]||m.colour;
       const block=document.createElement("div");
       block.id="hpsec-"+hpSlug(secName);
-      block.style.cssText="margin:0 0 16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:16px;overflow:hidden;scroll-margin-top:16px";
+      block.style.cssText="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:16px;overflow:hidden;scroll-margin-top:16px";
       const head=document.createElement("div");
-      head.style.cssText="background:"+C+";padding:11px 16px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap";
-      head.innerHTML=`<span style="font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:700;color:#fff;letter-spacing:.4px;text-transform:uppercase">${secName}</span>
-        <span style="color:rgba(255,255,255,.82);font-size:12px;font-weight:600;letter-spacing:.3px">${SEC_TAG[secName]||""}</span>`;
+      head.style.cssText="background:"+C+";padding:11px 16px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap";
+      head.innerHTML=`<span style="font-family:'Cormorant Garamond',serif;font-size:${across?21:18}px;font-weight:700;color:#fff;letter-spacing:.4px;text-transform:uppercase">${secName}</span>
+        <span style="color:rgba(255,255,255,.82);font-size:11.5px;font-weight:600;letter-spacing:.3px">${SEC_TAG[secName]||""}</span>`;
       block.appendChild(head);
-      const grid=document.createElement("div");
-      grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;padding:14px";
-      subcards.filter(sc=>sc.section===secName).forEach(sc=>grid.appendChild(makeCard(sc,C)));
-      block.appendChild(grid);
-      content.appendChild(block);
-    });
-    // (No "Related" block for HosSALES — every related tool already appears in the sections above.)
+      const body=document.createElement("div");
+      body.style.cssText = across
+        ? "display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;padding:14px"
+        : "display:flex;flex-direction:column;gap:10px;padding:14px";
+      subcards.filter(sc=>sc.section===secName).forEach(sc=>body.appendChild(makeCard(sc,C)));
+      block.appendChild(body);
+      return block;
+    }
+    const order=[]; subcards.forEach(sc=>{ if(order.indexOf(sc.section)<0) order.push(sc.section); });
+    const salesSec = order.indexOf("Sales")>=0 ? "Sales" : order[0];
+    // Sales — full width across the top
+    const salesBand = makeBand(salesSec, true); salesBand.style.marginBottom="16px"; content.appendChild(salesBand);
+    // The rest — up to 3 columns side by side
+    const rest = order.filter(s=>s!==salesSec);
+    if(rest.length){
+      const cols=document.createElement("div");
+      cols.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start";
+      rest.forEach(s=>cols.appendChild(makeBand(s, false)));
+      content.appendChild(cols);
+    }
     wrap.appendChild(content);
     v.appendChild(wrap);
     return;
