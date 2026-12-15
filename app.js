@@ -6707,20 +6707,42 @@ function hpProforma(q){
   win.document.close();
 }
 
+/* Open the quote builder to revise a client's proposal after they've requested changes.
+   Preloads the client's enquiry and their last saved quote config, same as the deal-track flow. */
+function hpReviseQuote(eid){
+  const enq = eid ? ((typeof pipelineData==="function"?pipelineData():[]).find(x=>x.id===eid)||null) : null;
+  if(!enq){ if(typeof toast==="function") toast("Open this client's enquiry in the Sales Pipeline to revise."); switchTab("pipeline"); return; }
+  quoteEnquiry=enq;
+  QUOTE_ROOMS=[]; QUOTE_ACC=[]; QUOTE_CUSTOM=[]; QUOTE_PAY=[]; QUOTE_OPTIONS=[];
+  try{
+    if(enq.quoteOptions&&enq.quoteOptions.length) QUOTE_OPTIONS=JSON.parse(JSON.stringify(enq.quoteOptions));
+    if(enq.quoteAcc&&enq.quoteAcc.length) QUOTE_ACC=JSON.parse(JSON.stringify(enq.quoteAcc));
+    if(enq.quoteCustom&&enq.quoteCustom.length) QUOTE_CUSTOM=JSON.parse(JSON.stringify(enq.quoteCustom));
+    if(enq.quotePay&&enq.quotePay.length) QUOTE_PAY=JSON.parse(JSON.stringify(enq.quotePay));
+  }catch(e){}
+  window._editingQuoteId = enq.quoteId || null;
+  switchTab("quote");
+  if(typeof toast==="function") toast("Revise the quote, then send the updated proposal.");
+}
 function renderQuotesList(v){
   v.appendChild(head("Quotes","Every proposal you've created — open, copy the link, email it, or re-open in the builder."));
   const all=(typeof QuoteStore!=="undefined")?QuoteStore.all():[];
   const origin=location.href.split("#")[0].replace(/index\.html$/,"").replace(/\/$/,"");
   const fmt=d=>d&&/^\d{4}-\d{2}-\d{2}/.test((d||"").slice(0,10))?new Date(d).toLocaleDateString("en-GB"):(d?new Date(d).toLocaleDateString("en-GB"):"—");
 
+  // A quote counts as "accepted" only when the client chose to proceed — not when they asked
+  // for changes, declined, or are still considering (those also stamp a responder name).
+  const QACC = q => q.status==="accepted" || (!!q.acceptedBy && !["considering","declined","amend"].includes(q.status));
   // stat cards
-  const issued=all.filter(q=>q.status==="issued"||q.status==="saved").length;
-  const accepted=all.filter(q=>q.acceptedBy||q.status==="accepted").length;
+  const amendN=all.filter(q=>q.status==="amend").length;
+  const issued=all.filter(q=>(q.status==="issued"||q.status==="saved")).length;
+  const accepted=all.filter(QACC).length;
   const totVal=all.reduce((s,q)=>s+(q.subtotal||q.value||0),0);
   const stats=el("div","stat-cards");
   stats.innerHTML=`
     <div class="stat-card"><div class="sc-v">${all.length}</div><div class="sc-k">Total quotes</div></div>
     <div class="stat-card"><div class="sc-v">${issued}</div><div class="sc-k">Issued / awaiting</div></div>
+    <div class="stat-card"><div class="sc-v" style="color:#c47d00">${amendN}</div><div class="sc-k">Changes requested</div></div>
     <div class="stat-card"><div class="sc-v" style="color:#4a9d6a">${accepted}</div><div class="sc-k">Accepted</div></div>
     <div class="stat-card"><div class="sc-v">${money(Math.round(totVal))}</div><div class="sc-k">Total value</div></div>`;
   v.appendChild(stats);
@@ -6732,7 +6754,7 @@ function renderQuotesList(v){
   }
 
   // ── Accepted — ready to convert (call client, send proforma + agreement) ──
-  const acceptedList=all.filter(q=>q.acceptedBy||q.status==="accepted")
+  const acceptedList=all.filter(QACC)
     .sort((a,b)=>(b.acceptedDate||b.created||"").localeCompare(a.acceptedDate||a.created||""));
   if(acceptedList.length){
     const ap=el("div","quote-panel");
@@ -6761,6 +6783,35 @@ function renderQuotesList(v){
     ap.querySelectorAll(".qa-agreement").forEach(b=>b.onclick=()=>{ const q=all.find(x=>x.id===b.dataset.id); if(typeof openAgreementDialog==="function") openAgreementDialog(hpAcceptedEnquiry(q)); });
   }
 
+  // ── Changes requested — the client asked for amendments (revise & resend) ──
+  const amendList=all.filter(q=>q.status==="amend")
+    .sort((a,b)=>(b.acceptedAt||b.respondedAt||b.created||"").localeCompare(a.acceptedAt||a.respondedAt||a.created||""));
+  if(amendList.length){
+    const esc=s=>String(s||"").replace(/[<>]/g,c=>({'<':'&lt;','>':'&gt;'}[c]));
+    const mp=el("div","quote-panel");
+    mp.style.cssText="border-left:4px solid #c47d00;margin-bottom:16px";
+    mp.innerHTML=`<h3 style="margin-top:0">✏️ Changes requested — revise &amp; resend</h3>
+      <p class="qs-sub">The client has asked for changes. Revise the quote and send them the updated proposal.</p>
+      <div class="tbl-scroll"><table class="ct-table">
+        <tr><th>Client</th><th>Event</th><th>Requested changes</th><th>When</th><th>Actions</th></tr>
+        ${amendList.map(q=>`<tr class="ct-row">
+          <td><b>${q.client||"—"}</b>${q.company&&q.company!==q.client?`<br><span class="qs-sub">${q.company}</span>`:""}</td>
+          <td>${q.eventType||"—"}${q.eventDate?`<br><span class="qs-sub">${fmt(q.eventDate)}</span>`:""}</td>
+          <td style="max-width:300px;white-space:normal;font-size:12.5px">${esc(q.responseNote)||"—"}</td>
+          <td>${fmt(q.acceptedDate||q.respondedAt)}${(q.respondedBy||q.acceptedBy)?`<br><span class="qs-sub">${esc(q.respondedBy||q.acceptedBy)}</span>`:""}</td>
+          <td class="q-actions">
+            <button class="mini-btn qa-revise" data-eid="${q.enquiryId||""}" title="Revise quote">📝 Revise</button>
+            <a class="mini-btn" href="${origin}/quote.html?q=${q.id}" target="_blank" title="Open proposal">Open</a>
+            <button class="mini-btn qa-amreply" data-id="${q.id}" title="Email client">✉ Reply</button>
+          </td></tr>`).join("")}
+      </table></div>`;
+    v.appendChild(mp);
+    mp.querySelectorAll(".qa-revise").forEach(b=>b.onclick=()=>hpReviseQuote(b.dataset.eid));
+    mp.querySelectorAll(".qa-amreply").forEach(b=>b.onclick=()=>{ const q=all.find(x=>x.id===b.dataset.id); if(!q)return;
+      const body=`Dear ${(q.client||"there").split(" ")[0]},\n\nThank you for your note about your proposal — we're happy to make those changes and will send you an updated version shortly.\n\nKind regards,\n${SESSION?.name||"The Events Team"}\nBrandon Hall Hotel and Spa`;
+      window.location.href=`mailto:${encodeURIComponent(q.clientEmail||"")}?cc=${encodeURIComponent("events@brandonhallhotelandspa.com")}&subject=${encodeURIComponent("Your revised proposal — Brandon Hall Hotel and Spa")}&body=${encodeURIComponent(body)}`; });
+  }
+
   // filter bar
   const bar=el("div","pipe-toolbar");
   bar.innerHTML=`<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
@@ -6768,7 +6819,10 @@ function renderQuotesList(v){
     <select id="qf-status" style="padding:9px 12px;border:1px solid var(--line);border-radius:9px">
       <option value="">All statuses</option>
       <option value="issued" ${QUOTES_FILTER.status==="issued"?"selected":""}>Issued / awaiting</option>
+      <option value="amend" ${QUOTES_FILTER.status==="amend"?"selected":""}>Changes requested</option>
       <option value="accepted" ${QUOTES_FILTER.status==="accepted"?"selected":""}>Accepted</option>
+      <option value="considering" ${QUOTES_FILTER.status==="considering"?"selected":""}>Considering</option>
+      <option value="declined" ${QUOTES_FILTER.status==="declined"?"selected":""}>Declined</option>
       <option value="saved" ${QUOTES_FILTER.status==="saved"?"selected":""}>Draft</option>
     </select></div>`;
   v.appendChild(bar);
@@ -6779,15 +6833,21 @@ function renderQuotesList(v){
   let list=all.slice().sort((a,b)=>(b.created||"").localeCompare(a.created||""));
   if(QUOTES_FILTER.search){ const s=QUOTES_FILTER.search.toLowerCase();
     list=list.filter(q=>`${q.client||""} ${q.ref||""} ${q.company||""}`.toLowerCase().includes(s)); }
-  if(QUOTES_FILTER.status){ list=list.filter(q=> QUOTES_FILTER.status==="accepted" ? (q.acceptedBy||q.status==="accepted") : q.status===QUOTES_FILTER.status); }
+  if(QUOTES_FILTER.status){ list=list.filter(q=> QUOTES_FILTER.status==="accepted" ? QACC(q) : q.status===QUOTES_FILTER.status); }
 
   const panel=el("div","quote-panel");
   panel.innerHTML=`<div class="tbl-scroll"><table class="ct-table">
     <tr><th>Client</th><th>Ref</th><th>Event</th><th>Date</th><th>Value</th><th>Status</th><th>Actions</th></tr>
     ${list.map(q=>{
       const val=q.subtotal||q.value||0;
-      const acc=q.acceptedBy||q.status==="accepted";
-      const st = acc?["Accepted","#4a9d6a"] : (q.status==="saved")?["Draft","#7a8494"] : ["Issued","#2f6f9e"];
+      const st =
+        (q.status==="declined")?["Declined","#b4231f"] :
+        (q.status==="amend")?["Changes requested","#c47d00"] :
+        (q.status==="considering")?["Considering","#8a5a00"] :
+        QACC(q)?["Accepted","#4a9d6a"] :
+        (q.status==="saved")?["Draft","#7a8494"] : ["Issued","#2f6f9e"];
+      const noteLine = ((q.status==="amend"||q.status==="declined")&&q.responseNote)
+        ? `<br><span class="qs-sub" title="${String(q.responseNote).replace(/"/g,'&quot;')}">${String(q.responseNote).replace(/[<>]/g,'').slice(0,40)}${String(q.responseNote).length>40?'…':''}</span>` : "";
       const nopt = q.options&&q.options.length?` <span class="qs-sub">(${q.options.length} options)</span>`:"";
       return `<tr class="ct-row">
         <td><b>${q.client||"—"}</b>${q.company?`<br><span class="qs-sub">${q.company}</span>`:""}</td>
@@ -6795,7 +6855,7 @@ function renderQuotesList(v){
         <td>${q.eventType||"—"}${nopt}</td>
         <td>${fmt(q.eventDate)}</td>
         <td>${money(Math.round(val))}</td>
-        <td><span class="pay-pill" style="background:${st[1]}22;color:${st[1]}">${st[0]}</span></td>
+        <td><span class="pay-pill" style="background:${st[1]}22;color:${st[1]}">${st[0]}</span>${noteLine}</td>
         <td class="q-actions">
           <a class="mini-btn" href="${origin}/quote.html?q=${q.id}" target="_blank" title="Open">Open</a>
           <button class="mini-btn q-copy" data-url="${origin}/quote.html?q=${q.id}" title="Copy link">Copy</button>

@@ -171,7 +171,7 @@ async function load(){
 function termsHTML(){ return (typeof CONTRACT_TERMS==="undefined")?"":CONTRACT_TERMS.map(t=>`<div class="term"><b>${t.h}</b><p>${t.t}</p></div>`).join(""); }
 
 function render(q){
-  const accepted=!!q.acceptedBy;
+  const accepted=!!q.acceptedBy||!!q.respondedBy||["accepted","considering","declined","amend"].includes(q.status||"");
   const total = q.subtotal!=null ? q.subtotal : q.value;
   const hero = q.hero || (q.gallery&&q.gallery[0]) || "";
   // rooms/spaces
@@ -267,12 +267,20 @@ function render(q){
 function acceptBody(q, accepted){
   const money=v=>"£"+(Math.round(v)||0).toLocaleString();
   if(accepted){
+    const who=((q.acceptedBy||q.respondedBy||"")+"").split(" ")[0];
+    const when=fmt(q.acceptedDate||(q.respondedAt||"").slice(0,10));
     const optLabel=q.acceptedOption?`<br><span style="font-size:13px;color:#4a6147">Selected: ${q.acceptedOption}</span>`:"";
+    if(q.status==="declined"){
+      return `<div class="status done" style="background:#fdecea;color:#8a2b22;border:1px solid #f0c0ba">Thank you, ${who} — we've noted that you don't wish to proceed at this time.${q.responseNote?`<br><br><span style="font-size:13px">“${q.responseNote}”</span>`:""}<br><br>If anything changes we'd be delighted to help — just get in touch.</div>`;
+    }
+    if(q.status==="amend"){
+      return `<div class="status done" style="background:#eef4fb;color:#1f4e79;border:1px solid #c2d6ec">Thank you, ${who} — we've received your requested changes and our team will revise your proposal and send you an updated version.${q.responseNote?`<br><br><span style="font-size:13px">You asked: “${q.responseNote}”</span>`:""}</div>`;
+    }
     // "considering" = received the quote, deciding within a week; otherwise proceeding to contract
     if(q.status==="considering"){
-      return `<div class="status done" style="background:#fff6e6;color:#8a5a00;border:1px solid #f0d9a8">✓ Thank you, ${(q.acceptedBy||"").split(" ")[0]} — we've noted that you've received this proposal on ${fmt(q.acceptedDate)} and will make a decision within a week.${optLabel}<br><br>There's nothing more you need to do for now — we'll be in touch, and you're welcome to come back here to proceed whenever you're ready.</div>`;
+      return `<div class="status done" style="background:#fff6e6;color:#8a5a00;border:1px solid #f0d9a8">✓ Thank you, ${who} — we've noted that you've received this proposal on ${when} and will make a decision within a week.${optLabel}<br><br>There's nothing more you need to do for now — we'll be in touch, and you're welcome to come back here to proceed whenever you're ready.</div>`;
     }
-    return `<div class="status done">✓ Thank you, ${(q.acceptedBy||"").split(" ")[0]} — you accepted this proposal on ${fmt(q.acceptedDate)}.${optLabel} Our team will now prepare your contract to sign.</div>`;
+    return `<div class="status done">✓ Thank you, ${who} — you accepted this proposal on ${when}.${optLabel} Our team will now prepare your contract to sign.</div>`;
   }
   const optHTML = (q.options&&q.options.length>1) ? `
     <div style="margin-bottom:16px">
@@ -296,10 +304,22 @@ function acceptBody(q, accepted){
         <input type="radio" name="resp-choice" value="proceed" checked style="margin-top:2px">
         <span><b style="color:var(--navy)">I'd like to proceed</b><br><span style="font-size:13px;color:#5a6b7a">Please send me the contract.</span></span>
       </label>
-      <label style="display:flex;gap:10px;align-items:flex-start;padding:13px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer">
+      <label style="display:flex;gap:10px;align-items:flex-start;padding:13px 14px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;cursor:pointer">
+        <input type="radio" name="resp-choice" value="amend" style="margin-top:2px">
+        <span><b style="color:var(--navy)">I'd like some changes</b><br><span style="font-size:13px;color:#5a6b7a">Tell us what to adjust and we'll send a revised proposal.</span></span>
+      </label>
+      <label style="display:flex;gap:10px;align-items:flex-start;padding:13px 14px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;cursor:pointer">
         <input type="radio" name="resp-choice" value="considering" style="margin-top:2px">
         <span><b style="color:var(--navy)">I've received the quote</b><br><span style="font-size:13px;color:#5a6b7a">I'll make a decision within a week.</span></span>
       </label>
+      <label style="display:flex;gap:10px;align-items:flex-start;padding:13px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer">
+        <input type="radio" name="resp-choice" value="decline" style="margin-top:2px">
+        <span><b style="color:var(--navy)">I don't wish to proceed</b><br><span style="font-size:13px;color:#5a6b7a">That's no problem — a quick reason helps us improve.</span></span>
+      </label>
+    </div>
+    <div id="resp-note-wrap" style="display:none;margin:-4px 0 16px">
+      <label id="resp-note-label" style="display:block;font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px">Your message</label>
+      <textarea id="resp-note" rows="3" style="width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:9px;font-size:15px;font-family:inherit" placeholder="Type your message…"></textarea>
     </div>
     <div style="margin:14px 0"><label style="display:block;font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px">Your name</label>
       <input id="a-name" style="width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:9px;font-size:16px;font-family:inherit" placeholder="Your full name" value="${q.client||""}"></div>
@@ -310,10 +330,10 @@ function acceptBody(q, accepted){
 function wire(q, accepted){
   if(accepted) return;
   const cs=$("#a-consent"), btn=$("#a-accept");
-  // adapt the button + consent wording to the chosen response
+  const noteWrap=$("#resp-note-wrap"), noteLbl=$("#resp-note-label"), noteEl=$("#resp-note");
+  // adapt the button, consent and message box to the chosen response
   function syncResp(){
     const resp=(document.querySelector("input[name=resp-choice]:checked")||{}).value||"proceed";
-    const consenting = resp==="proceed";
     const ctxt=$("#a-consent-txt"), cwrap=cs?cs.closest(".consent"):null;
     if(resp==="proceed"){
       if(ctxt) ctxt.textContent="I confirm I am happy to accept this proposal and proceed to a formal contract.";
@@ -322,9 +342,15 @@ function wire(q, accepted){
       btn.disabled = !(cs&&cs.checked);
     } else {
       if(cwrap) cwrap.style.display="none";
-      btn.textContent="Send my response";
-      btn.disabled = false;   // no consent needed just to acknowledge receipt
+      btn.textContent = resp==="amend" ? "Send my request" : "Send my response";
+      btn.disabled = false;   // no consent needed to ask for changes, acknowledge or decline
     }
+    // message box: required for changes, optional reason for declining
+    if(resp==="amend"||resp==="decline"){
+      if(noteWrap) noteWrap.style.display="";
+      if(noteLbl) noteLbl.textContent = resp==="amend" ? "What would you like changed?" : "Reason (optional)";
+      if(noteEl) noteEl.placeholder = resp==="amend" ? "e.g. move the date, adjust numbers, a different menu…" : "Anything you'd like us to know (optional)";
+    } else if(noteWrap){ noteWrap.style.display="none"; }
   }
   document.querySelectorAll("input[name=resp-choice]").forEach(r=>r.onchange=syncResp);
   if(cs) cs.onchange=syncResp;
@@ -333,11 +359,19 @@ function wire(q, accepted){
     const name=$("#a-name").value.trim();
     if(!name){ $("#a-msg").textContent="Please type your name."; return; }
     const resp=(document.querySelector("input[name=resp-choice]:checked")||{}).value||"proceed";
+    const note=(noteEl?noteEl.value.trim():"");
+    if(resp==="amend" && !note){ $("#a-msg").textContent="Please tell us what you'd like changed."; return; }
     const optChoice=document.querySelector("input[name=opt-choice]:checked");
     btn.disabled=true;
-    const patch={ acceptedBy:name, acceptedDate:new Date().toISOString().slice(0,10),
-      acceptedAt:new Date().toISOString(), status: resp==="considering"?"considering":"accepted",
-      acceptedOption: optChoice?optChoice.value:"" };
+    const statusMap={proceed:"accepted",considering:"considering",amend:"amend",decline:"declined"};
+    const now=new Date();
+    const patch={ respondedBy:name, respondedAt:now.toISOString(),
+      acceptedDate:now.toISOString().slice(0,10),
+      status: statusMap[resp]||"accepted",
+      responseNote: (resp==="amend"||resp==="decline")?note:"",
+      acceptedOption: resp==="proceed"&&optChoice?optChoice.value:"" };
+    // keep acceptedBy/acceptedAt for proceed & considering (the sales "accepted" view reads these)
+    if(resp==="proceed"||resp==="considering"){ patch.acceptedBy=name; patch.acceptedAt=now.toISOString(); }
     let ok=false;
     if(db){ try{ await db.collection("quotes").doc(q.id).update(patch); ok=true; }catch(e){ console.warn(e.message); } }
     if(!ok){ const l=JSON.parse(localStorage.getItem("bh_quotes")||"[]"); const i=l.findIndex(x=>x.id===q.id); if(i>=0){ Object.assign(l[i],patch); localStorage.setItem("bh_quotes",JSON.stringify(l)); } }
