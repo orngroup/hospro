@@ -85,6 +85,7 @@ const todayKey = new Date().toISOString().slice(0,10);
 $("#today").textContent = new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 
 const norm = s => String(s||"").trim().toLowerCase().replace(/\s+/g," ");
+const nameKey = s => String(s||"").toLowerCase().replace(/[^a-z]/g,"");   // letters only — matches clock-ins to the rota reliably
 const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // a rota cell counts as a working shift unless it's blank or an off/leave marker
 function isWorking(v){ const shift=(v&&typeof v==="object")?v.shift:v; const t=norm(shift); if(!t) return false;
@@ -111,45 +112,38 @@ async function refresh(){
     await ensureAuth();
     const roster = await loadRoster();
     const snap = await db.collection("clock_punches").where("date","==",todayKey).get();
-    // index punches by staff code and by name
+    // index punches by staff code and by letters-only name
     const byCode={}, byName={};
-    snap.forEach(doc=>{ const p=doc.data(); if(p.staffCode) (byCode[String(p.staffCode)]=byCode[String(p.staffCode)]||[]).push(p); const n=norm(p.name); if(n)(byName[n]=byName[n]||[]).push(p); });
-    const punchesFor = s => (s.staffCode && byCode[String(s.staffCode)]) || byName[norm(s.name)] || [];
+    snap.forEach(doc=>{ const p=doc.data(); if(p.staffCode) (byCode[String(p.staffCode)]=byCode[String(p.staffCode)]||[]).push(p); const n=nameKey(p.name); if(n)(byName[n]=byName[n]||[]).push(p); });
+    const punchesFor = s => (s.staffCode && byCode[String(s.staffCode)]) || byName[nameKey(s.name)] || [];
     const latest = arr => arr.slice().sort((a,b)=>String(a.ts||a.time||"").localeCompare(String(b.ts||b.time||"")))[arr.length-1];
 
     const todayRota = roster.rota[todayKey] || {};
+    // Only staff scheduled (rostered) today — matched against the published rota.
     const rostered = (roster.staff||[]).filter(s=>isWorking(todayRota[s.id]));
-    const matchedKeys = new Set();
+
+    if(!(roster.staff||[]).length){
+      $("#root").innerHTML=`<div class="msg">Today's rota hasn't been published yet. Ask the office to publish the rota in HosPRO, then this page will show who's scheduled and who's clocked in.</div>`;
+      $("#updated").textContent="Updated "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+      return;
+    }
 
     const onSite=[], notIn=[], out=[];
     rostered.forEach(s=>{
       const arr=punchesFor(s);
       const dept=deptMap[s.dept]||s.dept||"";
       const shift=shiftText(todayRota[s.id]);
-      arr.forEach(p=>{ if(p.staffCode) matchedKeys.add("c:"+p.staffCode); matchedKeys.add("n:"+norm(p.name)); });
       if(!arr.length){ notIn.push({name:s.name,dept,shift}); return; }
       const last=latest(arr);
       if(last && last.type==="in") onSite.push({name:s.name,dept,shift,since:last.time||""});
       else out.push({name:s.name,dept,shift,last:(last&&last.time)||""});
     });
 
-    // people who clocked in but are NOT on today's rota
-    const extra=[];
-    const seen=new Set();
-    snap.forEach(doc=>{ const p=doc.data();
-      const key = p.staffCode?("c:"+p.staffCode):("n:"+norm(p.name));
-      if(matchedKeys.has("c:"+p.staffCode) || matchedKeys.has("n:"+norm(p.name))) return;
-      if(seen.has(norm(p.name))) return;
-      const all=(p.staffCode&&byCode[String(p.staffCode)])||byName[norm(p.name)]||[p];
-      const last=latest(all);
-      if(last && last.type==="in"){ seen.add(norm(p.name)); extra.push({name:p.name,since:last.time||""}); }
-    });
-
     onSite.sort((a,b)=>(a.dept+a.name).localeCompare(b.dept+b.name));
     notIn.sort((a,b)=>(a.dept+a.name).localeCompare(b.dept+b.name));
-    out.sort((a,b)=>a.name.localeCompare(b.name));
+    out.sort((a,b)=>(a.dept+a.name).localeCompare(b.dept+b.name));
 
-    render({onSite,notIn,out,extra});
+    render({onSite,notIn,out});
     const now=new Date();
     $("#updated").textContent="Updated "+now.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
   }catch(e){
@@ -176,9 +170,8 @@ function render(d){
       <div class="tile off"><div class="n">${d.notIn.length}</div><div class="k">Not clocked in</div></div>
       <div class="tile out"><div class="n">${d.out.length}</div><div class="k">Clocked out</div></div>
     </div>
-    ${section("#2a9d6a","On site now","🟢 "+d.onSite.length,"on","on","On site",d.onSite,"No one is clocked in yet.")}
+    ${section("#2a9d6a","On site now","🟢 "+d.onSite.length,"on","on","On site",d.onSite,"No one rostered is clocked in yet.")}
     ${section("#c0392b","Not clocked in yet","🔴 "+d.notIn.length,"off","off","Not in",d.notIn,"Everyone rostered today has clocked in. ✓")}
-    ${d.extra.length?section("#c07a3e","Clocked in — not on today's rota",d.extra.length,"extra","extra","Extra",d.extra,""):""}
     ${section("#64707c","Clocked out",String(d.out.length),"out","out","Out",d.out,"No one has clocked out yet.")}`;
 }
 
