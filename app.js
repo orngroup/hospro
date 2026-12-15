@@ -1888,9 +1888,49 @@ function ragStatus(e){
    PIPE_CAL_DOW  = "" shows the next N consecutive days; 0–6 shows the next 8
    occurrences of that weekday only (e.g. find the next free Saturdays fast). */
 let PIPE_CAL_DAYS=7, PIPE_CAL_DOW="", PIPE_CAL_START=null;
+let PIPE_DIARY_VIEW="diary"; // "diary" = date columns · "venue" = room-by-room availability grid
 const DOW_NAMES=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+/* Rooms that are sub-divisions of each other — booking a combined space blocks its parts, and vice versa. */
+const ROOM_COMBOS={ "brandon-suite":["brandon-1","brandon-2"], "wolston-suite":["wolston-1","wolston-2","wolston-3"], "woodlands":["woodlands-1","woodlands-2"] };
+const ROOM_PARENT=(function(){ const m={}; Object.entries(ROOM_COMBOS).forEach(([p,parts])=>parts.forEach(c=>m[c]=p)); return m; })();
+/* The set of room-ids a booking in `id` makes unavailable: itself, its parts (if combined), and its parent (if it is a part). */
+function roomConflicts(id){ const s=new Set([id]); (ROOM_COMBOS[id]||[]).forEach(c=>s.add(c)); if(ROOM_PARENT[id]) s.add(ROOM_PARENT[id]); return s; }
+/* Resolve an enquiry to a known function-room id (by id, else by matching its roomName). Null = not mapped to a room. */
+function eventRoomId(e){
+  if(e.room && typeof ROOMS!=="undefined" && ROOMS.some(r=>r.id===e.room)) return e.room;
+  if(e.roomName && typeof ROOMS!=="undefined"){ const r=ROOMS.find(r=>r.name.toLowerCase()===String(e.roomName).trim().toLowerCase()); if(r) return r.id; }
+  return null;
+}
+function venueGridStyle(){
+  if(document.getElementById('vg-style')) return;
+  const s=document.createElement('style'); s.id='vg-style';
+  s.textContent=`
+  .vg-wrap{overflow-x:auto;border:1px solid var(--line,#e3e8ef);border-radius:12px;max-height:620px}
+  .vg{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
+  .vg th,.vg td{border-bottom:1px solid var(--line,#eceff3);border-right:1px solid var(--line,#eceff3);padding:0}
+  .vg thead th{position:sticky;top:0;z-index:3;background:var(--panel,#fff);text-align:center;padding:7px 6px;font-weight:700;white-space:nowrap;line-height:1.2}
+  .vg thead th.vg-th-today{background:#eaf5f3;color:#14746a}
+  .vg .vg-room{position:sticky;left:0;z-index:2;background:var(--panel,#fff);text-align:left;padding:7px 10px;font-weight:600;white-space:nowrap;min-width:150px}
+  .vg thead .vg-room{z-index:4}
+  .vg .vg-room small{display:block;font-weight:500;color:#8a94a3;font-size:10.5px}
+  .vg .vg-room.vg-combo{background:#faf7ef}
+  .vg-cell{height:38px;min-width:98px;text-align:center;vertical-align:middle}
+  .vg-cell.vg-free{background:#f3faf6}
+  .vg-cell.vg-conf{background:#f8dcd7;cursor:pointer}
+  .vg-cell.vg-held{background:#fbeecf;cursor:pointer}
+  .vg-cell.vg-indirect .vg-tag{opacity:.6;font-style:italic}
+  .vg-cell.vg-col-today{box-shadow:inset 2px 0 0 #14746a}
+  .vg-tag{display:block;padding:3px 7px;font-weight:600;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;margin:0 auto}
+  .vg-conf .vg-tag{color:#8f2c1e}.vg-held .vg-tag{color:#9a6a1e}
+  .vg-legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:12px;color:#55606e}
+  .vg-sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px;border:1px solid rgba(0,0,0,.06)}
+  .diary-vtoggle{display:inline-flex;gap:4px;margin-right:auto}
+  `;
+  document.head.appendChild(s);
+}
 function renderPipeDiary(){
   const box=$("#pipe-diary"); if(!box) return;
+  venueGridStyle();
   const data=(window._diaryData||[]);
   const today=new Date(); today.setHours(0,0,0,0);
   const start=PIPE_CAL_START?new Date(PIPE_CAL_START):new Date(today);
@@ -1931,9 +1971,60 @@ function renderPipeDiary(){
   const rangeLbl = PIPE_CAL_DOW===""
     ? `${days[0].toLocaleDateString('en-GB',{day:'numeric',month:'short'})} – ${days[days.length-1].toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`
     : `Next 8 ${DOW_NAMES[+PIPE_CAL_DOW]}s`;
+  // ---- VENUE view: room-by-room availability grid (rooms × dates) ----
+  function venueGridHTML(){
+    if(typeof ROOMS==="undefined") return `<div class="ap-empty">Room list unavailable.</div>`;
+    const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    // Pick the one booking/hold that controls a given room on a given date (confirmed beats held; a direct booking beats a combination block).
+    const cellFor=(roomId,dk)=>{
+      let best=null;
+      (evByDate[dk]||[]).forEach(e=>{
+        if(e.status==="cancelled") return;
+        const rid=eventRoomId(e); if(!rid) return;
+        if(!roomConflicts(rid).has(roomId)) return;
+        const confirmed=e.status==="confirmed";
+        const held=!confirmed && (e.status==="provisional" || !!e.spaceHeld);
+        if(!confirmed && !held) return;            // a plain enquiry with no hold does not block the room
+        const rank=confirmed?2:1, direct=rid===roomId;
+        const cand={rank,direct,confirmed,e,rid};
+        if(!best || cand.rank>best.rank || (cand.rank===best.rank && cand.direct && !best.direct)) best=cand;
+      });
+      return best;
+    };
+    const headCols=days.map(d=>{ const t=iso(d)===iso(today);
+      return `<th class="${t?'vg-th-today':''}">${d.toLocaleDateString('en-GB',{weekday:'short'})}<br>${d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</th>`; }).join("");
+    const rows=ROOMS.map(r=>{
+      const isCombo=!!ROOM_COMBOS[r.id];
+      const sub=isCombo ? ROOM_COMBOS[r.id].map(id=>ROOMS.find(x=>x.id===id)?.name||id).join(" + ")
+        : (ROOM_PARENT[r.id] ? "part of "+(ROOMS.find(x=>x.id===ROOM_PARENT[r.id])?.name||"") : (r.m2?r.m2+" m²":""));
+      const cells=days.map(d=>{
+        const dk=iso(d), t=iso(d)===iso(today)?' vg-col-today':'';
+        const b=cellFor(r.id,dk);
+        if(!b) return `<td class="vg-cell vg-free${t}"></td>`;
+        const et=EVENT_TYPES.find(x=>x.id===b.e.event);
+        const icon=et?et.icon:(b.confirmed?"●":"◐");
+        const viaName=ROOMS.find(x=>x.id===b.rid)?.name||"";
+        const label=b.direct ? b.e.name : (b.confirmed?"Booked":"Held")+" · "+viaName;
+        const title=`${b.e.name} — ${b.confirmed?"confirmed":"provisional / held"}${b.direct?"":" (via "+viaName+")"}`;
+        return `<td class="vg-cell ${b.confirmed?'vg-conf':'vg-held'}${b.direct?'':' vg-indirect'}${t}" data-id="${esc(b.e.id)}" title="${esc(title)}"><span class="vg-tag">${icon} ${esc(label)}</span></td>`;
+      }).join("");
+      return `<tr><td class="vg-room ${isCombo?'vg-combo':''}">${esc(r.name)}<small>${esc(sub)}</small></td>${cells}</tr>`;
+    }).join("");
+    return `<div class="vg-wrap"><table class="vg"><thead><tr><th class="vg-room">Room</th>${headCols}</tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="vg-legend">
+        <span><i class="vg-sw" style="background:#f8dcd7"></i>Confirmed booking</span>
+        <span><i class="vg-sw" style="background:#fbeecf"></i>Provisional / held</span>
+        <span><i class="vg-sw" style="background:#f3faf6"></i>Available</span>
+        <span style="color:#8a94a3">Faded = blocked because a combined or part room is taken</span>
+      </div>`;
+  }
+
   box.innerHTML=`<div class="diary-panel">
     <div class="diary-head">
-      <h3>📅 Diary</h3>
+      <div class="diary-vtoggle" role="group">
+        <button class="dseg ${PIPE_DIARY_VIEW==='diary'?'on':''}" id="dv-diary">📅 Diary</button>
+        <button class="dseg ${PIPE_DIARY_VIEW==='venue'?'on':''}" id="dv-venue">🏛️ Venue</button>
+      </div>
       <div class="diary-ctrls">
         <span class="diary-seg" role="group">
           ${[5,7,10].map(n=>`<button class="dseg ${PIPE_CAL_DAYS===n&&PIPE_CAL_DOW===''?'on':''}" data-days="${n}">${n}-day</button>`).join("")}
@@ -1948,10 +2039,14 @@ function renderPipeDiary(){
         <span class="diary-range">${rangeLbl}</span>
       </div>
     </div>
-    <div class="diary-grid" style="grid-template-columns:repeat(${days.length},minmax(120px,1fr))">${col}</div>
-    <div class="diary-legend"><span class="diary-chip dc-conf">Confirmed</span><span class="diary-chip dc-prov">Provisional</span><span class="diary-chip dc-enq">Enquiry</span><span class="diary-free-k">Available = no event booked</span></div>
+    ${PIPE_DIARY_VIEW==='venue'
+      ? venueGridHTML()
+      : `<div class="diary-grid" style="grid-template-columns:repeat(${days.length},minmax(120px,1fr))">${col}</div>
+    <div class="diary-legend"><span class="diary-chip dc-conf">Confirmed</span><span class="diary-chip dc-prov">Provisional</span><span class="diary-chip dc-enq">Enquiry</span><span class="diary-free-k">Available = no event booked</span></div>`}
   </div>`;
-  box.querySelectorAll(".dseg").forEach(b=>b.onclick=()=>{ PIPE_CAL_DAYS=+b.dataset.days; PIPE_CAL_DOW=""; renderPipeDiary(); });
+  $("#dv-diary").onclick=()=>{ PIPE_DIARY_VIEW='diary'; renderPipeDiary(); };
+  $("#dv-venue").onclick=()=>{ PIPE_DIARY_VIEW='venue'; renderPipeDiary(); };
+  box.querySelectorAll(".diary-seg .dseg").forEach(b=>b.onclick=()=>{ PIPE_CAL_DAYS=+b.dataset.days; PIPE_CAL_DOW=""; renderPipeDiary(); });
   $("#diary-dow").onchange=e=>{ PIPE_CAL_DOW=e.target.value; renderPipeDiary(); };
   const step=PIPE_CAL_DOW===""?PIPE_CAL_DAYS:56;
   $("#diary-prev").onclick=()=>{ const s=new Date(start); s.setDate(s.getDate()-step); PIPE_CAL_START=s.toISOString().slice(0,10); renderPipeDiary(); };
@@ -1959,6 +2054,8 @@ function renderPipeDiary(){
   $("#diary-today").onclick=()=>{ PIPE_CAL_START=null; renderPipeDiary(); };
   box.querySelectorAll(".diary-chip[data-id]").forEach(ch=>ch.onclick=()=>{
     const e=data.find(x=>x.id===ch.dataset.id); if(e) openEnquiryDetail(e); });
+  box.querySelectorAll(".vg-cell[data-id]").forEach(c=>c.onclick=()=>{
+    const e=data.find(x=>x.id===c.dataset.id); if(e) openEnquiryDetail(e); });
 }
 function renderPipeRows(){
   const box=$("#pipe-table"); if(!box)return;
