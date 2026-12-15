@@ -217,7 +217,7 @@ function render(q){
 
     <div class="doc">
       <h1>Your event at Brandon Hall Hotel and Spa</h1>
-      <p class="intro">Dear ${(q.client||"Guest").split(" ")[0]}, thank you for your interest in Brandon Hall Hotel and Spa. We'd love to host your ${(q.eventType||"event").toLowerCase()}. Please find your full proposal below — everything's here to review, and you can accept online when you're ready.</p>
+      <p class="intro">Dear ${(q.client||"Guest").split(" ")[0]}, ${q.intro || (typeof eventCopy==="function" ? eventCopy(q.evId).intro : "thank you for your interest in Brandon Hall Hotel and Spa. Please find your full proposal below.")} You can review everything here and accept online when you're ready.</p>
       ${galHTML}
       <div class="facts">
         <div><b>${q.rooms?q.rooms.length:1}</b><span>${q.rooms&&q.rooms.length>1?"Spaces":"Space"}</span></div>
@@ -228,13 +228,19 @@ function render(q){
 
       <h2>Why Brandon Hall Hotel and Spa</h2>
       <div class="why">
-        <div class="why-i"><b>Exclusive feel, sensible price</b><p>A stunning country-house setting that feels exclusively yours.</p></div>
-        <div class="why-i"><b>Everyone under one roof</b><p>Beautiful accommodation so friends and family can stay and celebrate together.</p></div>
-        <div class="why-i"><b>Tailored to you</b><p>Be as selective or extravagant as you like — every event is bespoke.</p></div>
-        <div class="why-i"><b>All in one place</b><p>Ceremony, dining and celebration, all under one roof.</p></div>
+        ${((q.why&&q.why.length)?q.why:(typeof eventCopy==="function"?eventCopy(q.evId).why:[
+          {h:"A beautiful setting",p:"A country-house hotel in 17 acres, yet easy to reach."},
+          {h:"Flexible spaces",p:"Rooms to suit everything from meetings to celebrations."},
+          {h:"Everyone under one roof",p:"120 bedrooms so guests can stay over."},
+          {h:"Looked after throughout",p:"A dedicated host and genuinely good food."}
+        ])).map(w=>`<div class="why-i"><b>${w.h}</b><p>${w.p}</p></div>`).join("")}
       </div>
 
       ${roomsHTML?`<h2>Your spaces</h2>${roomsHTML}`:""}
+
+      ${(q.runningOrder&&q.runningOrder.length)?`<h2>Your day — running order</h2>
+        <table class="cost">${q.runningOrder.map(r=>`<tr><td style="width:84px;font-weight:700;color:var(--navy);white-space:nowrap">${r.time}</td><td>${r.label}${r.loc?` <span class="cost-sub">· ${r.loc}</span>`:""}</td></tr>`).join("")}</table>
+        <p class="cost-sub" style="margin-top:6px">Timings are a guide and can be tailored to your day.</p>`:""}
 
       <h2>${q.options&&q.options.length?"Your options":"Your proposal"}</h2>
       ${costHTML}

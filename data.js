@@ -140,7 +140,13 @@ const PACKAGES = [
   { id:"celebrate-special", name:"Celebration Party — Special", per:"pp", from:53, min:30,
     includes:["Private room hire","Arrival drink","3-course set classic menu","White linen","Tea & coffee"] },
   { id:"xmas-private", name:"Christmas — Private Party", per:"pp", from:68, min:1,
-    includes:["Room hire","Arrival drink","3-course menu","DJ","½ bottle wine pp"] }
+    includes:["Room hire","Arrival drink","3-course menu","DJ","½ bottle wine pp"] },
+  { id:"celebration-of-life-classic", name:"Celebration of Life — Classic", per:"pp", from:22.50, min:30,
+    includes:["Room hire","Cream tea","Fruit scone, clotted cream & jam","Unlimited tea & coffee"] },
+  { id:"celebration-of-life-special", name:"Celebration of Life — Special", per:"pp", from:27.50, min:30,
+    includes:["Private room hire","Finger sandwiches, scones & cakes","Unlimited tea & coffee"] },
+  { id:"baby-shower", name:"Baby Shower", per:"pp", from:22.50, min:30,
+    includes:["Private room hire","Afternoon tea — finger sandwiches, scones & cakes","Unlimited tea & coffee","White linen","Optional add-on: Prosecco on arrival","Optional add-on: Jugs of soft drinks","Optional add-on: Bottles of wine"] }
 ];
 
 /* ---- BANK / PAYMENT DETAILS (for proforma invoices & contracts) ---- */
@@ -267,19 +273,67 @@ const ROOM_IMG = {
 };
 function hashIdx(id, len){ return Math.abs([...String(id)].reduce((a,c)=>a+c.charCodeAt(0),0)) % len; }
 function imgPoolFor(evId){
-  return (["wedding","celebration","birthday","baby-shower","funeral","christmas"].includes(evId)) ? IMG_POOLS.wedding : IMG_POOLS.event;
+  // Only weddings use the wedding photography; every other event type uses the
+  // general venue event photos (fixes wedding images appearing on every quote).
+  return (evId==="wedding") ? IMG_POOLS.wedding : IMG_POOLS.event;
 }
 /* Per-room image — the correct Brandon Hall photo for that room and event.
    Restaurant → Clarendon · weddings → wedding shots · function rooms → their
    fixed event photo. Nothing random. */
 function roomImage(room, evId){
   const id = (room && room.id) ? room.id : (typeof room==="string"? room : "");
-  const wedding = ["wedding","celebration","birthday","baby-shower","funeral","christmas"].includes(evId);
+  const wedding = (evId==="wedding");   // only weddings use wedding photography
   if((room && room.restaurant) || id==="clarendon-restaurant") return CLARENDON_IMGS[id?hashIdx(id,CLARENDON_IMGS.length):0];
   if(wedding){ return id? WEDDING_IMGS[hashIdx(id,WEDDING_IMGS.length)] : WEDDING_IMGS[0]; }
   if(id && ROOM_IMG[id]) return ROOM_IMG[id];
   return id? EVENTS_IMGS[hashIdx(id,EVENTS_IMGS.length)] : EVENTS_IMGS[0];
 }
+/* ---- Per-event-type proposal copy (intro + "Why Brandon Hall" tiles) ----
+   So a baby shower, meeting or celebration-of-life proposal no longer carries
+   wedding wording. eventCopy(evId) always returns a usable block. */
+const EVENT_COPY = {
+  meeting: { intro:"thank you for considering Brandon Hall Hotel and Spa for your meeting. Set in 17 acres of Warwickshire grounds yet easy to reach, we offer bright, well-equipped spaces and attentive service to keep your day running smoothly. Your full proposal is below.",
+    why:[ {h:"Easy to reach, miles away in feel",p:"Minutes from the M6/M69 with free parking, yet set in peaceful countryside."},
+      {h:"Flexible, well-equipped spaces",p:"Rooms for boardrooms to conferences, with screens, Wi-Fi and natural light."},
+      {h:"Day or residential",p:"Day delegate and 24-hour packages, with 120 bedrooms if your team stays over."},
+      {h:"Looked after all day",p:"A dedicated host, good coffee and genuinely tasty food to keep everyone going."} ] },
+  wedding: { intro:"thank you for considering Brandon Hall Hotel and Spa for your wedding. A stunning country-house setting that feels exclusively yours, with beautiful spaces for every part of your day. Your full proposal is below.",
+    why:[ {h:"Exclusive feel, sensible price",p:"A stunning country-house setting that feels exclusively yours."},
+      {h:"Everyone under one roof",p:"Beautiful accommodation so friends and family can stay and celebrate together."},
+      {h:"Tailored to you",p:"Be as selective or extravagant as you like — every wedding is bespoke."},
+      {h:"All in one place",p:"Ceremony, dining and celebration, all under one roof."} ] },
+  "baby-shower": { intro:"thank you for considering Brandon Hall Hotel and Spa for your baby shower. A relaxed, pretty setting with lovely afternoon tea and space for family and friends to gather. Your full proposal is below.",
+    why:[ {h:"A pretty, relaxed setting",p:"Elegant private rooms and 17 acres of grounds for photos."},
+      {h:"Lovely afternoon tea",p:"Finger sandwiches, scones and cakes, with add-ons like prosecco on arrival."},
+      {h:"Space for everyone",p:"Room for family and friends to relax and celebrate together."},
+      {h:"We handle the details",p:"A dedicated host so you can simply enjoy the day."} ] },
+  birthday: { intro:"thank you for considering Brandon Hall Hotel and Spa for your celebration. A characterful country-house setting with private rooms, great food and space to party. Your full proposal is below.",
+    why:[ {h:"A room that's yours",p:"Private spaces for intimate dinners through to a party with a DJ."},
+      {h:"Food worth celebrating",p:"From sit-down menus to buffets, tailored to your group."},
+      {h:"Stay the night",p:"120 bedrooms so guests can celebrate and stay over."},
+      {h:"We handle the details",p:"A dedicated host so you can relax and enjoy it."} ] },
+  celebration: { intro:"thank you for considering Brandon Hall Hotel and Spa for your celebration. A characterful country-house setting with private rooms, great food and space to party. Your full proposal is below.",
+    why:[ {h:"A room that's yours",p:"Private spaces for intimate dinners through to a party with a DJ."},
+      {h:"Food worth celebrating",p:"From sit-down menus to buffets, tailored to your group."},
+      {h:"Stay the night",p:"120 bedrooms so guests can celebrate and stay over."},
+      {h:"We handle the details",p:"A dedicated host so you can relax and enjoy it."} ] },
+  funeral: { intro:"thank you for considering Brandon Hall Hotel and Spa for your celebration of life. A calm, dignified setting with private rooms and warm, discreet service for family and friends. Your full proposal is below.",
+    why:[ {h:"A calm, private space",p:"Dignified private rooms set in peaceful grounds."},
+      {h:"Warm, discreet service",p:"A caring team to look after you and your guests throughout."},
+      {h:"Thoughtful catering",p:"Cream teas and finger buffets, served simply and with care."},
+      {h:"Everything in one place",p:"Easy to reach, with parking and space for everyone to gather."} ] },
+  christmas: { intro:"thank you for considering Brandon Hall Hotel and Spa for your festive celebration. A warm country-house setting with private parties, great food and a dancefloor. Your full proposal is below.",
+    why:[ {h:"Festive and private",p:"Your own room for a party to remember, with a DJ and dancing."},
+      {h:"Food and fizz",p:"A three-course festive menu with arrival drinks and wine."},
+      {h:"Stay the night",p:"120 bedrooms so no one has to worry about getting home."},
+      {h:"We handle the details",p:"A dedicated host so you can simply enjoy the night."} ] },
+  _default: { intro:"thank you for your interest in Brandon Hall Hotel and Spa. Set in 17 acres of Warwickshire grounds, we offer elegant spaces and attentive service for every occasion. Your full proposal is below.",
+    why:[ {h:"A beautiful setting",p:"A country-house hotel in 17 acres, yet easy to reach."},
+      {h:"Flexible spaces",p:"Rooms to suit everything from meetings to celebrations."},
+      {h:"Everyone under one roof",p:"120 bedrooms so guests can stay over."},
+      {h:"Looked after throughout",p:"A dedicated host and genuinely good food."} ] }
+};
+function eventCopy(evId){ return EVENT_COPY[evId] || EVENT_COPY._default; }
 
 /* ---- TECH / CONNECTIVITY PER ROOM ----
    REAL DATA from M&E audit (20 Mar 2026). Standard DDR/24hr inclusions
@@ -642,6 +696,14 @@ const EVENT_TEMPLATES = {
       { type:"dinner", label:"Dinner", time:"19:00", layout:"cabaret", hire:"none", pkg:"" },
       { type:"breakfast", label:"Breakfast", time:"08:00", layout:"cabaret", hire:"none", pkg:"" },
       { type:"meeting", label:"Day 2 meeting", time:"09:00", layout:"boardroom", hire:"full", pkg:"" }
+    ]},
+  "room-hire": { label:"Room Hire Only", event:"meeting",
+    functions:[
+      { type:"meeting", label:"Room hire", time:"09:00", layout:"boardroom", hire:"full", pkg:"" }
+    ]},
+  "interview": { label:"Interviews", event:"meeting",
+    functions:[
+      { type:"meeting", label:"Interview room", time:"09:00", layout:"boardroom", hire:"full", pkg:"" }
     ]}
 };
 
@@ -1182,19 +1244,19 @@ const MODULE_SUBCARDS = {
      Room Planner & Venue Calendar are added in their own build steps.
      Hidden from this menu but still working by direct link: dining, beverage, fbTracker, chat, quotes. */
   "hossales": [
-    // ── SALES ──
-    {tab:"pipeline",   label:"Sales Pipeline",       icon:"📊", desc:"Active enquiries, leads & deals", section:"Sales"},
-    {tab:"profit",     label:"Profit Tool",          icon:"💰", desc:"P&L and margin calculator", section:"Sales"},
-    {tab:"groupconfig",label:"Room Configurator",    icon:"⚙️", desc:"Layouts & room configurations", section:"Sales"},
-    {tab:"localEvents",label:"Local Events & Shows",  short:"Local Events", icon:"🎟", desc:"Concerts, shows & sport within 20 miles", section:"Sales"},
+    // ── SALES — win the business (ordered to match the workflow) ──
+    {tab:"pipeline",   label:"Sales Pipeline",       icon:"📊", desc:"Enquiries, leads, deals & venue calendar", section:"Sales"},
     {tab:"packages",   label:"Packages",             icon:"📦", desc:"Room & event packages — editable", section:"Sales"},
-    // ── AFTERSALES ──
-    {tab:"contracts",  label:"Agreements",           icon:"📝", desc:"Signed contracts & agreements", section:"Aftersales"},
+    {tab:"rooms",      label:"Meeting Rooms",        icon:"🛏", desc:"Room availability, capacities & specs", section:"Sales"},
+    {tab:"groupconfig",label:"Room Configurator",    icon:"⚙️", desc:"Layouts & room configurations", section:"Sales"},
+    {tab:"profit",     label:"Profit Tool",          icon:"💰", desc:"P&L and margin calculator", section:"Sales"},
+    {tab:"localEvents",label:"Local Events & Shows",  short:"Local Events", icon:"🎟", desc:"Concerts, shows & sport within 20 miles", section:"Sales"},
+    // ── AFTERSALES — close & collect ──
+    {tab:"contracts",  label:"Agreements",           icon:"📝", desc:"E-sign contracts & agreements", section:"Aftersales"},
     {tab:"payments",   label:"Payments",             icon:"💳", desc:"Payment schedules & tracking", section:"Aftersales"},
-    // ── SALES OPERATIONS ──
-    {tab:"eventPack",  label:"Event Pack",           icon:"🎁", desc:"Table numbers, menus, signs & TV screens from one form", section:"Sales Operations"},
-    {tab:"rooms",      label:"Meeting Rooms",        icon:"🛏", desc:"Room availability & setup", section:"Sales Operations"},
-    {tab:"showround",  label:"Show Round Ready",      icon:"✨", desc:"Presentation standards for every meeting room", section:"Sales Operations"},
+    // ── OPERATIONS — deliver the event ──
+    {tab:"eventPack",  label:"Event Pack",           icon:"🎁", desc:"Table numbers, menus, signs & TV screens from one form", section:"Operations"},
+    {tab:"showround",  label:"Show Round Ready",      icon:"✨", desc:"Presentation standards for every meeting room", section:"Operations"},
     // ── CORPORATE BUSINESS ──
     {tab:"corpdb",     label:"Corporate Database",   icon:"🏢", desc:"Company accounts & contacts", section:"Corporate Business"},
     {tab:"corprates",  label:"Corporate Rates",      icon:"💷", desc:"Rate agreements & tariffs", section:"Corporate Business"},

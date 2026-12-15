@@ -26,10 +26,45 @@ const ADMIN_IDS=["ajay.kawa","raj.kumar","alia.taub","nicola.cartwright","natali
 const NOTIFY_ON_COMPLETE=["raj.kumar","ajay.kawa","alia.taub","glenn.randell"];
 
 const LAYOUT_LABELS = { boardroom:"Boardroom", ushape:"U-Shape",
-  theatre:"Theatre", cabaret:"Cabaret", reception:"Reception" };
+  theatre:"Theatre", cabaret:"Cabaret", reception:"Reception", rounds:"Rounds", longtable:"Long Tables" };
 
 const $  = s => document.querySelector(s);
 const el = (t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
+
+/* Standard 25/25/50 payment schedule with correct instalment dates.
+   Deposit is due now; the 2nd deposit and balance always fall between today and the
+   event date, in ascending order. When there is enough runway (≥120 days) it uses the
+   usual "2nd deposit 90 days before, balance 42 days before"; when the event is nearer
+   it compresses the remaining window evenly so instalments are never out of order or
+   dated before today / after the event. (Fixes the 7 Sep / 26 Oct bug.) */
+function stdPaymentSchedule(total, evDate){
+  total = +total || 0;
+  const dep = Math.round(total*0.25);
+  const iso = d => d.toISOString().slice(0,10);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const todayISO = iso(today);
+  const hasEv = evDate && /^\d{4}-\d{2}-\d{2}/.test(evDate);
+  let dep2Due = "", balDue = "";
+  if(hasEv){
+    const ev = new Date(evDate); ev.setHours(0,0,0,0);
+    const addDays = (base,n)=>{ const d=new Date(base); d.setDate(d.getDate()+n); return d; };
+    const DAY = 86400000;
+    const gap = Math.round((ev - today)/DAY);
+    if(gap <= 0){ dep2Due = todayISO; balDue = todayISO; }
+    else if(gap >= 120){ dep2Due = iso(addDays(ev,-90)); balDue = iso(addDays(ev,-42)); }
+    else {
+      const last = addDays(ev,-3);
+      const lastClamped = last < today ? today : last;
+      dep2Due = iso(addDays(today, Math.round((lastClamped - today)/DAY/2)));
+      balDue  = iso(lastClamped);
+    }
+  }
+  return [
+    { label:"Deposit",      pct:25, amount:dep,          due:todayISO, paid:false },
+    { label:"2nd Deposit",  pct:25, amount:dep,          due:dep2Due,  paid:false },
+    { label:"Full Balance", pct:50, amount:total-dep*2,  due:balDue,   paid:false }
+  ];
+}
 const money = n => "£"+Number(n).toLocaleString("en-GB",{minimumFractionDigits:0,maximumFractionDigits:2});
 const money2dp = n => "£"+Number(n||0).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
 
@@ -871,6 +906,7 @@ let QUOTE_ROOMS=[]; // array of function/room-booking line items
 let QUOTE_ACC=[];   // accommodation blocks: {label,rooms,rate,nights,basis}
 let QUOTE_CUSTOM=[];// custom lines: {label,qty,price}
 let QUOTE_PAY=[];   // payment schedule for the current quote
+let QUOTE_VAT_VIEW="gross"; // quote-summary display only: "gross"=inc VAT (default) · "net"=ex VAT. Does not change the saved/client quote. (VAT treatment to be confirmed with Veronica.)
 let QUOTE_TOTAL=0;  // latest computed total
 let QUOTE_OPTIONS=[]; // collected options (A/B/C) for the proposal
 function newRoomLine(pre){
@@ -1054,11 +1090,7 @@ function renderQuote(v){
   function qStd(){
     const total=(typeof QUOTE_TOTAL!=="undefined"?QUOTE_TOTAL:0)||e.value||0;
     const evd=$("#q-date").value||e.date;
-    const dd=(off)=>{ if(evd&&/^\d{4}-\d{2}-\d{2}/.test(evd)){ const d=new Date(evd); d.setDate(d.getDate()-off); return d.toISOString().slice(0,10);} return ""; };
-    const dep=Math.round(total*0.25);
-    return [ {label:"Deposit",pct:25,amount:dep,due:new Date().toISOString().slice(0,10),paid:false},
-      {label:"2nd Deposit",pct:25,amount:dep,due:dd(90),paid:false},
-      {label:"Full Balance",pct:50,amount:total-dep*2,due:dd(42),paid:false} ];
+    return stdPaymentSchedule(total, evd);
   }
   function qRenderPay(){
     const box=$("#q-pay"); if(!box) return;
@@ -1243,8 +1275,15 @@ function gatherQuote(){
     }
   });
   // accommodation blocks
+  const has24hr = QUOTE_ROOMS.some(l=>l.pkg==="24hr");
   (QUOTE_ACC||[]).forEach(a=>{ const amt=(a.rooms||0)*(a.rate||0)*(a.nights||1);
-    if(amt>0) lines.push({label:`${a.label||"Bedrooms"} — ${a.rooms} room${a.rooms>1?"s":""} × ${money(a.rate)} × ${a.nights} night${a.nights>1?"s":""} (${a.basis})`, amt, group:"Accommodation"}); });
+    const hasRooms=(a.rooms||0)>0;
+    if(amt>0){
+      lines.push({label:`${a.label||"Bedrooms"} — ${a.rooms} room${a.rooms>1?"s":""} × ${money(a.rate)} × ${a.nights} night${a.nights>1?"s":""} (${a.basis})`, amt, group:"Accommodation"});
+    } else if(hasRooms && (a.rate||0)===0){
+      // bedroom included in the package rate (e.g. 24-hour delegate) — keep it on the quote at £0 instead of hiding it
+      lines.push({label:`${a.label||"Bedrooms"} — ${a.rooms} room${a.rooms>1?"s":""} × ${a.nights} night${a.nights>1?"s":""} (${a.basis})`, amt:0, sub:has24hr?"included in 24-hour rate":"included in package", group:"Accommodation"});
+    } });
   // custom lines
   (QUOTE_CUSTOM||[]).forEach(c=>{ const amt=(c.qty||1)*(c.price||0);
     if(c.label && amt>0) lines.push({label:`${c.label}${c.qty>1?` × ${c.qty}`:""}`, amt}); });
@@ -1264,12 +1303,18 @@ function gatherQuote(){
 }
 function recalcQuote(){
   const q=gatherQuote(); const s=$("#q-summary"); if(!s)return;
+  const net = QUOTE_VAT_VIEW==="net";
+  const VAT = 0.20;
+  const adj = a => net ? a/(1+VAT) : a;        // display-only ex-VAT view
+  const vatLabel = net ? "ex VAT (net)" : "inc VAT where applicable";
+  const toggle = `<div class="qs-line" style="border:none"><span class="qs-sub">Show prices</span><span><select id="q-vatview" style="font:12px Lato;padding:3px 7px;border:1px solid #dfe4ea;border-radius:7px"><option value="gross" ${!net?"selected":""}>Gross (inc VAT)</option><option value="net" ${net?"selected":""}>Net (ex VAT)</option></select></span></div>`;
   s.innerHTML = q.lines.length
-    ? q.lines.map(l=>`<div class="qs-line"><span>${l.label}${l.sub?` <span class="qs-sub">${l.sub}</span>`:""}</span><span>${money(l.amt)}</span></div>`).join("")
-      +`<div class="qs-line total"><span>Total</span><span>${money(q.subtotal)}</span></div>
-        <div class="qs-sub">${QUOTE_ROOMS.length} room${QUOTE_ROOMS.length>1?"s":""} · ${q.pax} total guests · inc VAT where applicable.</div>
+    ? toggle + q.lines.map(l=>`<div class="qs-line"><span>${l.label}${l.sub?` <span class="qs-sub">${l.sub}</span>`:""}</span><span>${money(adj(l.amt))}</span></div>`).join("")
+      +`<div class="qs-line total"><span>Total</span><span>${money(adj(q.subtotal))}</span></div>
+        <div class="qs-sub">${QUOTE_ROOMS.length} room${QUOTE_ROOMS.length>1?"s":""} · ${q.pax} total guests · ${vatLabel}.</div>
         <div class="carbon-quote">Estimated carbon: <b>${q.carbon.total} kg CO₂e</b> across all spaces</div>`
     : `<div class="qs-sub">Add a room, package or add-ons to build the quote.</div>`;
+  const vv=$("#q-vatview"); if(vv) vv.onchange=()=>{ QUOTE_VAT_VIEW=vv.value; recalcQuote(); };
   if(window._qRenderPay) window._qRenderPay();
 }
 
@@ -1928,6 +1973,40 @@ function venueGridStyle(){
   `;
   document.head.appendChild(s);
 }
+/* Compact room × day availability table (used on the new-enquiry screen).
+   Same free/held/booked + room-combination logic as the Venue Calendar. */
+function miniAvailTable(days, data, highlightISO){
+  if(typeof ROOMS==="undefined") return "";
+  const iso=d=>d.toISOString().slice(0,10);
+  const evByDate={};
+  (data||[]).forEach(ev=>{ if(ev.status==="cancelled")return; const dk=/^\d{4}-\d{2}-\d{2}/.test(ev.date||"")?ev.date.slice(0,10):null; if(dk)(evByDate[dk]=evByDate[dk]||[]).push(ev); });
+  const cellFor=(roomId,dk)=>{ let best=null;
+    (evByDate[dk]||[]).forEach(ev=>{ const rid=eventRoomId(ev); if(!rid)return; if(!roomConflicts(rid).has(roomId))return;
+      const confirmed=ev.status==="confirmed"; const held=!confirmed&&(ev.status==="provisional"||!!ev.spaceHeld);
+      if(!confirmed&&!held)return; const rank=confirmed?2:1, direct=rid===roomId;
+      if(!best||rank>best.rank||(rank===best.rank&&direct&&!best.direct)) best={rank,direct,confirmed,ev,rid}; });
+    return best; };
+  const head=days.map(d=>{ const h=iso(d)===highlightISO; return `<th class="${h?'vg-th-today':''}">${d.toLocaleDateString('en-GB',{weekday:'short'})}<br>${d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</th>`; }).join("");
+  const rows=ROOMS.map(r=>{
+    const cells=days.map(d=>{ const dk=iso(d), t=iso(d)===highlightISO?' vg-col-today':''; const b=cellFor(r.id,dk);
+      if(!b) return `<td class="vg-cell vg-free${t}"></td>`;
+      const et=EVENT_TYPES.find(x=>x.id===b.ev.event); const icon=et?et.icon:(b.confirmed?"●":"◐");
+      const label=b.direct?(b.ev.name||""):(b.confirmed?"Booked":"Held");
+      return `<td class="vg-cell ${b.confirmed?'vg-conf':'vg-held'}${b.direct?'':' vg-indirect'}${t}" title="${(b.ev.name||'').replace(/"/g,'&quot;')} — ${b.confirmed?'confirmed':'provisional / held'}"><span class="vg-tag">${icon} ${label}</span></td>`; }).join("");
+    return `<tr><td class="vg-room">${r.name}</td>${cells}</tr>`; }).join("");
+  return `<div class="vg-wrap" style="max-height:360px"><table class="vg"><thead><tr><th class="vg-room">Room</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="vg-legend"><span><i class="vg-sw" style="background:#f8dcd7"></i>Confirmed</span><span><i class="vg-sw" style="background:#fbeecf"></i>Provisional / held</span><span><i class="vg-sw" style="background:#f3faf6"></i>Available</span><span style="color:#8a94a3">The event date is highlighted</span></div>`;
+}
+function renderEnquiryAvail(e){
+  const box=$("#m-avail"); if(!box) return;
+  const dv=$("#m-date")?.value;
+  if(!dv||!/^\d{4}-\d{2}-\d{2}/.test(dv)){ box.innerHTML=`<p class="qs-sub">Set an event date above to see the week's room availability.</p>`; return; }
+  venueGridStyle();
+  const centre=new Date(dv); centre.setHours(0,0,0,0);
+  const days=[]; for(let i=-1;i<=5;i++){ const d=new Date(centre); d.setDate(d.getDate()+i); days.push(d); }
+  const data=(typeof pipelineData==="function"?pipelineData():[]).filter(x=>x.id!==(e&&e.id)); // exclude this enquiry itself
+  box.innerHTML=miniAvailTable(days, data, dv);
+}
 function renderPipeDiary(){
   const box=$("#pipe-diary"); if(!box) return;
   venueGridStyle();
@@ -2180,6 +2259,10 @@ function openEnquiryDetail(e){
       <div><label>Held from</label><input id="m-heldfrom" type="date" value="${e.heldFrom||new Date().toISOString().slice(0,10)}"></div>
       <div><label>Hold expires <span class="qs-sub" id="m-holdauto"></span></label><input id="m-holdexp" type="date" value="${e.holdExpiry||""}"></div>
     </div>
+
+    <div class="sec-title">📅 Room availability around this date</div>
+    <div id="m-avail"><p class="qs-sub">Set an event date above to see the week's room availability.</p></div>
+
     <button class="btn sm" id="m-save" style="margin-top:10px">Save changes</button>
     <div class="dual-btn" style="margin-top:10px">
       <button class="btn ghost sm" id="m-chase">✉ Send chase email</button>
@@ -2269,6 +2352,7 @@ function openEnquiryDetail(e){
     $("#m-held").onchange=()=>{ if($("#m-held").checked && !$("#m-holdexp").value){ $("#m-holdexp").value=refreshHold().expiry; } };
     $("#m-recalc").onclick=()=>{ $("#m-holdexp").value=refreshHold().expiry; $("#m-held").checked=true; };
     $("#m-heldfrom").onchange=refreshHold; $("#m-date").addEventListener("change",refreshHold);
+    $("#m-date").addEventListener("change",()=>renderEnquiryAvail(e)); renderEnquiryAvail(e);
   }
 
   // ---- chase email (to client + copy to team) ----
@@ -2310,14 +2394,7 @@ Brandon Hall Hotel and Spa
   function stdSchedule(){
     const total=parseFloat($("#m-value")?.value)||e.value||0;
     const evDate=$("#m-date")?.value||e.date;
-    const dep=Math.round(total*0.25), dep2=Math.round(total*0.25), bal=total-dep-dep2;
-    // balance due 6 weeks before event; 2nd deposit ~3 months before
-    const dDate=(off)=>{ if(evDate&&/^\d{4}-\d{2}-\d{2}/.test(evDate)){ const d=new Date(evDate); d.setDate(d.getDate()-off); return d.toISOString().slice(0,10);} return ""; };
-    return [
-      { label:"Deposit", pct:25, amount:dep, due:new Date().toISOString().slice(0,10), paid:false },
-      { label:"2nd Deposit", pct:25, amount:dep2, due:dDate(90), paid:false },
-      { label:"Full Balance", pct:50, amount:bal, due:dDate(42), paid:false }
-    ];
+    return stdPaymentSchedule(total, evDate);
   }
   function renderPaySched(){
     const box=$("#pay-sched"); if(!box) return;
@@ -5598,6 +5675,45 @@ const MOD_BG = {
   hoshub:    "https://images.unsplash.com/photo-1568667256549-094345857637?w=1600&q=60",
 };
 
+/* Sales-flow infographic for the HosSALES landing — enquiry → confirmed event. */
+function hpSalesFlowInfographic(colour){
+  const C=colour||"#6E4E7A";
+  const steps=[
+    {n:1, ic:"📥", t:"Enquiry",              d:"Logged in the Sales Pipeline"},
+    {n:2, ic:"📅", t:"Availability &amp; hold", d:"Check the venue calendar, hold the space (1–3&nbsp;wk)"},
+    {n:3, ic:"✉️", t:"Proposal",             d:"Tailored quote sent to the client"},
+    {n:4, ic:"👍", t:"Response",             d:"Accept · changes · considering"},
+    {n:5, ic:"✍️", t:"Contract",             d:"Client e-signs, hotel counter-signs"},
+    {n:6, ic:"✅", t:"Confirmed",            d:"Payment schedule runs"}
+  ];
+  const box=document.createElement("div");
+  box.style.cssText="background:rgba(255,255,255,.95);border:1px solid rgba(255,255,255,.9);border-radius:16px;padding:18px 18px 16px;margin:0 0 18px;box-shadow:0 2px 10px rgba(0,0,0,.08)";
+  box.innerHTML=`
+    <div style="display:flex;align-items:center;gap:9px;margin-bottom:14px;flex-wrap:wrap">
+      <span style="width:9px;height:24px;border-radius:4px;background:${C};display:inline-block"></span>
+      <span style="font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:700;color:#1a2b3a">How a sale flows</span>
+      <span style="font-size:11.5px;color:#6b7280">enquiry → confirmed event</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:stretch">
+      ${steps.map((s,i)=>`
+        <div style="flex:1;min-width:150px;display:flex;align-items:stretch">
+          <div style="flex:1;background:${C}0d;border:1px solid ${C}33;border-radius:12px;padding:11px 12px">
+            <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px">
+              <span style="width:30px;height:30px;border-radius:9px;background:${C};color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px">${s.ic}</span>
+              <span style="width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid ${C};color:${C};font:800 11px Lato;display:flex;align-items:center;justify-content:center">${s.n}</span>
+            </div>
+            <div style="font-size:13px;font-weight:800;color:#1a2b3a;line-height:1.2">${s.t}</div>
+            <div style="font-size:11px;color:#4b5563;margin-top:3px;line-height:1.4">${s.d}</div>
+          </div>
+          ${i<steps.length-1?`<div style="display:flex;align-items:center;color:${C};font-size:17px;padding:0 1px">→</div>`:""}
+        </div>`).join("")}
+    </div>
+    <div style="font-size:11px;color:#6b7280;margin-top:12px;display:flex;flex-wrap:wrap;gap:16px;border-top:1px solid #eef0f3;padding-top:10px">
+      <span style="font-weight:700;color:#1a2b3a">Hold status:</span>
+      <span>🟢 Held — in date</span><span>🟠 Expiring — within 3 days</span><span>🔴 Expired — release or confirm</span>
+    </div>`;
+  return box;
+}
 function renderModuleLanding(moduleId){
   if(HH_KIOSK && moduleId!=='hoshouse'){ CURRENT_TAB='hhHub'; render(); return; }   // locked to HosHOUSE
   // HosREV opens straight to its dashboard (the password lock in render() still applies)
@@ -5661,6 +5777,7 @@ function renderModuleLanding(moduleId){
       <span style="color:rgba(255,255,255,.85);font-size:12.5px;margin-left:12px">Add the client and build their quote on one screen — no need to open the pipeline first.</span>`;
     content.appendChild(quick);
     setTimeout(()=>{ const b=document.getElementById('hp-start-enq'); if(b) b.onclick=()=>startNewEnquiry(); },0);
+    try{ content.appendChild(hpSalesFlowInfographic(m.colour)); }catch(e){ console.warn('[HosPRO] sales flow infographic failed',e); }
   }
 
   // ── Card builder ──
@@ -6384,6 +6501,44 @@ function renderQuoteOptions(){
   box.querySelectorAll(".oc-del").forEach(b=>b.onclick=()=>{ QUOTE_OPTIONS.splice(+b.dataset.i,1); renderQuoteOptions(); });
 }
 
+/* Day Delegate / 24-hour running order — timed schedule anchored to the meeting
+   start time, with the rooms things are served in. */
+function ddrRunningOrder(startTime, roomName, lunchLoc){
+  const m=/^(\d{1,2}):(\d{2})/.exec(startTime||"");
+  let base = m ? (+m[1])*60 + (+m[2]) : 9*60;   // default 09:00
+  const fmt=mins=>{ mins=((mins%1440)+1440)%1440; const h=Math.floor(mins/60), mm=mins%60; return String(h).padStart(2,"0")+":"+String(mm).padStart(2,"0"); };
+  const room = roomName || "your meeting room";
+  const lunch = lunchLoc || "The Clarendon Restaurant";
+  return [
+    { time:fmt(base-30), label:"Arrival tea &amp; coffee", loc:room },
+    { time:fmt(base),     label:"Meeting starts", loc:room },
+    { time:fmt(base+120), label:"Mid-morning break — tea, coffee &amp; biscuits", loc:room },
+    { time:fmt(base+240), label:"Lunch", loc:lunch },
+    { time:fmt(base+360), label:"Afternoon break — tea, coffee &amp; cake", loc:room },
+    { time:fmt(base+480), label:"Meeting ends" }
+  ];
+}
+function buildRunningOrder(q){
+  const rl=(q.rooms||[]).find(l=>["ddr","ddr-light","24hr"].includes(l.pkg));
+  if(!rl) return null;
+  const roomName=(qSpace(rl.room)||{}).name||"your meeting room";
+  const lunchLine=(q.rooms||[]).find(l=>l.fnType==="lunch");
+  const lunchLoc=lunchLine?((qSpace(lunchLine.room)||{}).name||"The Clarendon Restaurant"):"The Clarendon Restaurant";
+  return ddrRunningOrder(rl.time, roomName, lunchLoc);
+}
+/* Warmer, premium proposal email (Nicola's template) with a prominent
+   "View Your Personalised Proposal" link. Used for every proposal send. */
+function proposalEmailBody(name, url, eventLabel){
+  const first=(name||"there").split(" ")[0];
+  const forEv=eventLabel?` for your ${String(eventLabel).toLowerCase()}`:"";
+  return `Dear ${first},\n\n`+
+    `Thank you for considering Brandon Hall Hotel and Spa${forEv} — we are pleased to present your tailored proposal.\n\n`+
+    `We have brought everything together in one place: your spaces, costs and terms, in a personalised proposal you can view and accept online.\n\n`+
+    `► View Your Personalised Proposal:\n${url}\n\n`+
+    `Please take a look at your convenience. Once you are happy, you can accept online and we will prepare your formal agreement — and if you would like any changes, you can let us know right there.\n\n`+
+    `It would be our pleasure to welcome you, and I am on hand should you have any questions.\n\n`+
+    `Warm regards,\n${(typeof SESSION!=="undefined"&&SESSION&&SESSION.name)||"The Events Team"}\nBrandon Hall Hotel and Spa\nevents@brandonhallhotelandspa.com · +44 (0)247 710 2555`;
+}
 function buildRichQuote(q, id){
   const et=EVENT_TYPES.find(x=>x.id===q.evId);
   const rooms=q.rooms.map(line=>{
@@ -6401,7 +6556,10 @@ function buildRichQuote(q, id){
     eventDate:q.customer.date||(q.rooms[0]&&q.rooms[0].date)||"",
     pax:q.pax, rooms, lines:q.lines, subtotal:q.subtotal, carbon:q.carbon,
     hero:(q.room?roomImage(q.room,q.evId):(rooms[0]&&rooms[0].img))||(imgPoolFor(q.evId)[0]),
-    gallery:((["wedding","celebration","birthday","baby-shower","funeral","christmas"].includes(q.evId))?(GALLERY.weddings||[]):(GALLERY.hotel||[])).slice(0,3),
+    gallery:((q.evId==="wedding")?(GALLERY.weddings||[]):(GALLERY.hotel||[])).slice(0,3),
+    intro:(typeof eventCopy==="function"?eventCopy(q.evId).intro:""),
+    why:(typeof eventCopy==="function"?eventCopy(q.evId).why:null),
+    runningOrder:buildRunningOrder(q),
     payments:(q.payments&&q.payments.length)?q.payments:((q.enquiry&&Array.isArray(q.enquiry.payments))?q.enquiry.payments:[]),
     options:(typeof QUOTE_OPTIONS!=="undefined"&&QUOTE_OPTIONS.length)?QUOTE_OPTIONS.slice():null,
     ref:(q.enquiry&&q.enquiry.ref)||quoteRef(q.evId, q.customer.date||(q.rooms[0]&&q.rooms[0].date), q.customer.name), created:new Date().toISOString(), status:"issued"
@@ -6563,8 +6721,8 @@ async function sendQuoteLink(){
   window._editingQuoteId=id;
   const origin=location.href.split("#")[0].replace(/index\.html$/,"").replace(/\/$/,"");
   const url=`${origin}/quote.html?q=${id}`;
-  const emailBody=`Dear ${(rich.client||"there").split(" ")[0]},\n\nThank you for your interest in Brandon Hall Hotel and Spa. Please view your proposal — including all the details, costs and terms — and accept it online here:\n\n${url}\n\nOnce you're happy, accepting the quote lets us prepare your formal agreement.\n\nKind regards,\n${SESSION?.name||"The Events Team"}\nBrandon Hall Hotel and Spa`;
-  const mailto=`mailto:${encodeURIComponent(rich.clientEmail||"")}?cc=${encodeURIComponent("events@brandonhallhotelandspa.com")}&subject=${encodeURIComponent("Your proposal — Brandon Hall Hotel and Spa")}&body=${encodeURIComponent(emailBody)}`;
+  const emailBody=proposalEmailBody(rich.client, url, rich.eventType);
+  const mailto=`mailto:${encodeURIComponent(rich.clientEmail||"")}?cc=${encodeURIComponent("events@brandonhallhotelandspa.com")}&subject=${encodeURIComponent("Your personalised proposal — Brandon Hall Hotel and Spa")}&body=${encodeURIComponent(emailBody)}`;
   const waText=`Dear ${(rich.client||"there").split(" ")[0]}, thank you for your interest in Brandon Hall Hotel and Spa. Your proposal is ready to view and accept online here: ${url}`;
   const waUrl=`https://wa.me/?text=${encodeURIComponent(waText)}`;
   showModal("Saved &amp; ready to share", rich.client, `
@@ -6596,8 +6754,11 @@ function issueQuote(e){
   // store the quote snapshot so quote.html can render it
   const et=EVENT_TYPES.find(t=>t.id===e.event);
   const snap={ id:qid, enquiryId:e.id, client:e.company||e.name, clientEmail:e.email||"",
-    eventType:et?et.label:(e.ratePlan||"Event"), eventDate:(/^\d{4}-\d{2}-\d{2}/.test(e.date||"")?e.date.slice(0,10):""),
+    eventType:et?et.label:(e.ratePlan||"Event"), evId:e.event||"", eventDate:(/^\d{4}-\d{2}-\d{2}/.test(e.date||"")?e.date.slice(0,10):""),
     value:e.value||0, room:e.roomName||ROOMS.find(r=>r.id===e.room)?.name||"", pax:e.pax||"", ref:e.ref||e.id,
+    hero:(typeof roomImage==="function"?roomImage(e.room||"", e.event):""),
+    intro:(typeof eventCopy==="function"?eventCopy(e.event).intro:""),
+    why:(typeof eventCopy==="function"?eventCopy(e.event).why:null),
     created:new Date().toISOString(), status:"issued" };
   if(typeof QuoteStore!=="undefined") QuoteStore.create(snap);
   const fresh=pipelineData().find(x=>x.id===e.id)||e; Object.assign(e,fresh); renderDealTrack(e);
@@ -6966,8 +7127,8 @@ function renderQuotesList(v){
   panel.querySelectorAll(".q-email").forEach(b=>b.onclick=()=>{
     const q=all.find(x=>x.id===b.dataset.id); if(!q) return;
     const url=`${origin}/quote.html?q=${q.id}`;
-    const body=`Dear ${(q.client||"there").split(" ")[0]},\n\nThank you for your interest in Brandon Hall Hotel and Spa. Please view your proposal and accept it online here:\n\n${url}\n\nKind regards,\n${SESSION?.name||"The Events Team"}\nBrandon Hall Hotel and Spa`;
-    window.location.href=`mailto:${encodeURIComponent(q.clientEmail||"")}?cc=${encodeURIComponent("events@brandonhallhotelandspa.com")}&subject=${encodeURIComponent("Your proposal — Brandon Hall Hotel and Spa")}&body=${encodeURIComponent(body)}`;
+    const body=proposalEmailBody(q.client, url, q.eventType);
+    window.location.href=`mailto:${encodeURIComponent(q.clientEmail||"")}?cc=${encodeURIComponent("events@brandonhallhotelandspa.com")}&subject=${encodeURIComponent("Your personalised proposal — Brandon Hall Hotel and Spa")}&body=${encodeURIComponent(body)}`;
   });
 }
 
