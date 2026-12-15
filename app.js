@@ -5755,49 +5755,80 @@ function renderModuleLanding(moduleId){
   const content = document.createElement("div");
   content.style.cssText = "padding:32px";
 
-  // Module header — hero banner with a Brandon Hall photograph
-  const hero = HP_MOD_HERO[moduleId] || "assets/hospro/hero-home.jpg";
-  content.innerHTML = `
-    <div class="hp-hero" style="--hero:url('${hero}')">
-      <div class="hp-hero-in">
-        <div class="hp-hero-ico" style="background:${m.colour};box-shadow:0 4px 16px ${m.colour}66">${m.icon}</div>
-        <div>
-          <div class="hp-hero-t">${m.name}</div>
-          <div class="hp-hero-s">${m.caption}</div>
+  // Module header — hero banner with a Brandon Hall photograph.
+  // HosSALES skips the hero/image and opens straight on the sales-flow panel (below).
+  if(moduleId!=='hossales'){
+    const hero = HP_MOD_HERO[moduleId] || "assets/hospro/hero-home.jpg";
+    content.innerHTML = `
+      <div class="hp-hero" style="--hero:url('${hero}')">
+        <div class="hp-hero-in">
+          <div class="hp-hero-ico" style="background:${m.colour};box-shadow:0 4px 16px ${m.colour}66">${m.icon}</div>
+          <div>
+            <div class="hp-hero-t">${m.name}</div>
+            <div class="hp-hero-s">${m.caption}</div>
+          </div>
+          <button onclick="switchTab('home')" class="hp-hero-home">🏠 Home</button>
         </div>
-        <button onclick="switchTab('home')" class="hp-hero-home">🏠 Home</button>
-      </div>
-    </div>`;
-
-  // Quick action: Start New Enquiry (Sales) — straight into the combined client + quote screen
-  if(moduleId==='hossales'){
-    const quick=document.createElement('div');
-    quick.style.cssText="margin:0 0 18px";
-    quick.innerHTML=`<button id="hp-start-enq" style="display:inline-flex;align-items:center;gap:9px;padding:14px 22px;border:none;border-radius:12px;background:#c0392b;color:#fff;font:800 15px Lato;cursor:pointer;box-shadow:0 4px 16px rgba(192,57,43,.35)">➕ Start new enquiry</button>
-      <span style="color:rgba(255,255,255,.85);font-size:12.5px;margin-left:12px">Add the client and build their quote on one screen — no need to open the pipeline first.</span>`;
-    content.appendChild(quick);
-    setTimeout(()=>{ const b=document.getElementById('hp-start-enq'); if(b) b.onclick=()=>startNewEnquiry(); },0);
-    try{ content.appendChild(hpSalesFlowInfographic(m.colour)); }catch(e){ console.warn('[HosPRO] sales flow infographic failed',e); }
+      </div>`;
   }
 
-  // ── Card builder ──
-  const makeCard = (sc) => {
+  // ── Card builder (optional section colour for a coloured top accent + icon) ──
+  const makeCard = (sc, colour) => {
+    const C = colour || m.colour;
     const ok = hpCanTab(sc.tab);
     const card = document.createElement("button");
-    card.style.cssText = "display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:13px 14px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border:1.5px solid rgba(255,255,255,.9);border-radius:13px;cursor:pointer;text-align:left;transition:all .18s;box-shadow:0 2px 8px rgba(0,0,0,.07);width:100%"+(ok?"":";opacity:.55");
+    card.style.cssText = "display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:13px 14px;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.9);border-top:3px solid "+C+";border-radius:13px;cursor:pointer;text-align:left;transition:all .18s;box-shadow:0 2px 8px rgba(0,0,0,.07);width:100%"+(ok?"":";opacity:.55");
     card.innerHTML = `
-      <div style="width:36px;height:36px;border-radius:10px;background:${m.colour};display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 2px 7px ${m.colour}55">${ok?sc.icon:"🔒"}</div>
+      <div style="width:36px;height:36px;border-radius:10px;background:${C};display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 2px 7px ${C}55">${ok?sc.icon:"🔒"}</div>
       <div style="flex:1">
         <div style="font-size:13.5px;font-weight:700;color:#1a2b3a;line-height:1.2">${sc.label}</div>
         <div style="font-size:11.5px;color:#374151;margin-top:3px;line-height:1.45">${sc.desc}</div>
       </div>
-      <div style="font-size:10.5px;font-weight:700;color:#2F7A72;display:flex;align-items:center;gap:4px">${ok?"Open <span>→</span>":"Restricted"}</div>`;
-    card.onmouseover = ()=>{ card.style.background="#fff"; card.style.borderColor=m.colour; card.style.transform="translateY(-4px)"; card.style.boxShadow=`0 12px 28px rgba(0,0,0,.12)`; };
-    card.onmouseout  = ()=>{ card.style.background="rgba(255,255,255,.92)"; card.style.borderColor="rgba(255,255,255,.9)"; card.style.transform=""; card.style.boxShadow="0 2px 10px rgba(0,0,0,.08)"; };
+      <div style="font-size:10.5px;font-weight:700;color:${C};display:flex;align-items:center;gap:4px">${ok?"Open <span>→</span>":"Restricted"}</div>`;
+    card.onmouseover = ()=>{ card.style.background="#fff"; card.style.borderColor=C; card.style.borderTopColor=C; card.style.transform="translateY(-4px)"; card.style.boxShadow=`0 12px 28px rgba(0,0,0,.12)`; };
+    card.onmouseout  = ()=>{ card.style.background="rgba(255,255,255,.95)"; card.style.borderColor="rgba(255,255,255,.9)"; card.style.borderTopColor=C; card.style.transform=""; card.style.boxShadow="0 2px 10px rgba(0,0,0,.08)"; };
     card.onclick = () => ok ? (sc.href ? (window.location.href=sc.href) : switchTab(sc.tab)) : toast("🔒 That area is restricted. Ask Raj or Ajay if you need access.");
     return card;
   };
   const gridWrap = () => { const g=document.createElement("div"); g.className="hp-subgrid"; g.style.cssText="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px"; return g; };
+
+  // ── HosSALES landing: no hero, flow-first, colour-coded section ROWS ──
+  //    Each section is a full-width band (coloured header) with its cards across.
+  if(moduleId==='hossales'){
+    // Start new enquiry + Home
+    const topbar=document.createElement('div');
+    topbar.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px";
+    topbar.innerHTML=`<button id="hp-start-enq" style="display:inline-flex;align-items:center;gap:9px;padding:14px 22px;border:none;border-radius:12px;background:#c0392b;color:#fff;font:800 15px Lato;cursor:pointer;box-shadow:0 4px 16px rgba(192,57,43,.35)">➕ Start new enquiry</button>
+      <button onclick="switchTab('home')" class="hp-hero-home">🏠 Home</button>`;
+    content.appendChild(topbar);
+    setTimeout(()=>{ const b=document.getElementById('hp-start-enq'); if(b) b.onclick=()=>startNewEnquiry(); },0);
+    // Sales-flow infographic opens the page
+    try{ content.appendChild(hpSalesFlowInfographic(m.colour)); }catch(e){ console.warn('[HosPRO] sales flow infographic failed',e); }
+    // Colour-coded section rows
+    const SEC_COL={ "Sales":"#6E4E7A", "Aftersales":"#2F7A72", "Operations":"#B07A3C", "Corporate Business":"#2F6F9E" };
+    const SEC_TAG={ "Sales":"Win the business", "Aftersales":"Close & collect", "Operations":"Deliver the event", "Corporate Business":"Accounts & rates" };
+    const order=[]; subcards.forEach(sc=>{ if(order.indexOf(sc.section)<0) order.push(sc.section); });
+    order.forEach(secName=>{
+      const C=SEC_COL[secName]||m.colour;
+      const block=document.createElement("div");
+      block.id="hpsec-"+hpSlug(secName);
+      block.style.cssText="margin:0 0 16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:16px;overflow:hidden;scroll-margin-top:16px";
+      const head=document.createElement("div");
+      head.style.cssText="background:"+C+";padding:11px 16px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap";
+      head.innerHTML=`<span style="font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:700;color:#fff;letter-spacing:.4px;text-transform:uppercase">${secName}</span>
+        <span style="color:rgba(255,255,255,.82);font-size:12px;font-weight:600;letter-spacing:.3px">${SEC_TAG[secName]||""}</span>`;
+      block.appendChild(head);
+      const grid=document.createElement("div");
+      grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;padding:14px";
+      subcards.filter(sc=>sc.section===secName).forEach(sc=>grid.appendChild(makeCard(sc,C)));
+      block.appendChild(grid);
+      content.appendChild(block);
+    });
+    try{ content.appendChild(hpLandingExtras(m)); }catch(e){ console.warn('[HosPRO] landing extras failed',e); }
+    wrap.appendChild(content);
+    v.appendChild(wrap);
+    return;
+  }
 
   // ── Sectioned modules (e.g. HosPEOPLE): three columns on the page — one per
   //    section (Staff / Rota / Attendance) — with the cards stacked inside each.
