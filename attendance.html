@@ -110,42 +110,27 @@ async function refresh(){
   if(!db){ $("#root").innerHTML=`<div class="msg">This page can't reach the live attendance database. It needs to be opened from the Brandon Hall HosPRO site.</div>`; $("#updated").textContent="Offline"; return; }
   try{
     await ensureAuth();
-    const roster = await loadRoster();
-    const snap = await db.collection("clock_punches").where("date","==",todayKey).get();
-    // index punches by staff code and by letters-only name
-    const byCode={}, byName={};
-    snap.forEach(doc=>{ const p=doc.data(); if(p.staffCode) (byCode[String(p.staffCode)]=byCode[String(p.staffCode)]||[]).push(p); const n=nameKey(p.name); if(n)(byName[n]=byName[n]||[]).push(p); });
-    const punchesFor = s => (s.staffCode && byCode[String(s.staffCode)]) || byName[nameKey(s.name)] || [];
-    const latest = arr => arr.slice().sort((a,b)=>String(a.ts||a.time||"").localeCompare(String(b.ts||b.time||"")))[arr.length-1];
-
-    const todayRota = roster.rota[todayKey] || {};
-    // Only staff scheduled (rostered) today — matched against the published rota.
-    const rostered = (roster.staff||[]).filter(s=>isWorking(todayRota[s.id]));
-
-    if(!(roster.staff||[]).length){
-      $("#root").innerHTML=`<div class="msg">Today's rota hasn't been published yet. Ask the office to publish the rota in HosPRO, then this page will show who's scheduled and who's clocked in.</div>`;
-      $("#updated").textContent="Updated "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
-      return;
+    // Read the ready-made snapshot the HosPRO app publishes (rostered staff only).
+    const d = await db.collection("hospro_public").doc("attendance").get();
+    if(!d.exists){
+      $("#root").innerHTML=`<div class="msg">Live attendance will appear here shortly. It's published automatically while the office has HosPRO open. If this persists, ask the office to open HosPRO or the HosTIME screen once.</div>`;
+      $("#updated").textContent="Waiting for data…"; return;
     }
-
+    const data = d.data()||{};
+    const people = data.people || [];
     const onSite=[], notIn=[], out=[];
-    rostered.forEach(s=>{
-      const arr=punchesFor(s);
-      const dept=deptMap[s.dept]||s.dept||"";
-      const shift=shiftText(todayRota[s.id]);
-      if(!arr.length){ notIn.push({name:s.name,dept,shift}); return; }
-      const last=latest(arr);
-      if(last && last.type==="in") onSite.push({name:s.name,dept,shift,since:last.time||""});
-      else out.push({name:s.name,dept,shift,last:(last&&last.time)||""});
+    people.forEach(p=>{
+      const row={ name:p.name, dept:p.dept||"", shift:p.shift||"", since:p.inTime||"", last:p.outTime||"" };
+      if(p.status==="on") onSite.push(row);
+      else if(p.status==="fin") out.push(row);
+      else notIn.push(row);   // "abs" — rostered, not clocked in
     });
-
-    onSite.sort((a,b)=>(a.dept+a.name).localeCompare(b.dept+b.name));
-    notIn.sort((a,b)=>(a.dept+a.name).localeCompare(b.dept+b.name));
-    out.sort((a,b)=>(a.dept+a.name).localeCompare(b.dept+b.name));
-
+    const bySort=(a,b)=>(a.dept+a.name).localeCompare(b.dept+b.name);
+    onSite.sort(bySort); notIn.sort(bySort); out.sort(bySort);
     render({onSite,notIn,out});
-    const now=new Date();
-    $("#updated").textContent="Updated "+now.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    const upd = data.updated ? new Date(data.updated) : new Date();
+    const stale = (Date.now()-upd.getTime()) > 12*60000;   // snapshot older than ~12 min
+    $("#updated").textContent=(stale?"As of ":"Updated ")+upd.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
   }catch(e){
     console.warn(e);
     $("#root").innerHTML=`<div class="msg">Couldn't load attendance right now (${esc(e.message)}). It will retry automatically.</div>`;
