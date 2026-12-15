@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a2b3a">
+<title>Live Attendance — Brandon Hall Hotel and Spa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lato:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1a2b3a;--gold:#c9a978;--paper:#f5f6f8;--ink:#2a3644;--line:#e3e7ee;
+  --green:#2a9d6a;--greenbg:#e7f4ee;--red:#c0392b;--redbg:#fcebe9;--grey:#64707c;--greybg:#eef1f4;--amber:#c07a3e;--amberbg:#fbeedd}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Lato',system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.5}
+.bar{background:var(--navy);color:#fff;padding:16px 18px}
+.bar-in{max-width:980px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.bar .logo{font-family:'Cormorant Garamond',serif;font-size:23px;letter-spacing:4px;font-weight:600}
+.bar .sub{font-size:10.5px;letter-spacing:3px;color:var(--gold);font-weight:700}
+.live{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#cdd6df}
+.dot{width:9px;height:9px;border-radius:50%;background:#49c08a;box-shadow:0 0 0 0 rgba(73,192,138,.6);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(73,192,138,.5)}70%{box-shadow:0 0 0 8px rgba(73,192,138,0)}100%{box-shadow:0 0 0 0 rgba(73,192,138,0)}}
+.wrap{max-width:980px;margin:0 auto;padding:20px 18px 60px}
+h1{font-family:'Cormorant Garamond',serif;font-size:26px;color:var(--navy);margin-bottom:3px}
+.date{color:var(--grey);font-size:14px;margin-bottom:18px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px}
+.tile{background:#fff;border-radius:13px;padding:16px 14px;border:1px solid var(--line);text-align:center}
+.tile .n{font-family:'Cormorant Garamond',serif;font-size:40px;font-weight:700;line-height:1}
+.tile .k{font-size:12.5px;color:var(--grey);font-weight:600;margin-top:4px}
+.tile.on .n{color:var(--green)}.tile.off .n{color:var(--red)}.tile.out .n{color:var(--grey)}
+.sec{margin-bottom:20px}
+.sec-h{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.sec-h .sq{width:11px;height:11px;border-radius:3px}
+.sec-h h2{font-size:15px;font-weight:800;color:var(--navy)}
+.sec-h .c{font-size:12.5px;color:var(--grey);font-weight:600}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:9px}
+.row{background:#fff;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:10px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.row.on{border-left-color:var(--green);background:var(--greenbg)}
+.row.off{border-left-color:var(--red);background:var(--redbg)}
+.row.out{border-left-color:var(--grey)}
+.row.extra{border-left-color:var(--amber);background:var(--amberbg)}
+.nm{font-weight:700;font-size:14px;color:var(--navy)}
+.meta{font-size:11.5px;color:var(--grey);margin-top:1px}
+.tag{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:12px;white-space:nowrap}
+.tag.on{background:#d7eee6;color:#1d6b4f}.tag.off{background:#f6d7d2;color:#8f2c1e}.tag.out{background:#e2e6eb;color:#4a5560}.tag.extra{background:#f0dcc2;color:#8a5a1e}
+.empty{color:var(--grey);font-size:13px;background:#fff;border:1px dashed var(--line);border-radius:10px;padding:14px;text-align:center}
+.foot{margin-top:24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--grey)}
+.btn{background:var(--navy);color:#fff;border:none;border-radius:9px;padding:9px 16px;font:700 13px Lato;cursor:pointer}
+.loading{text-align:center;padding:60px 20px;color:var(--grey)}
+.msg{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;color:var(--grey);text-align:center}
+@media(max-width:560px){.tiles{gap:9px}.tile .n{font-size:32px}.tile .k{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="bar-in">
+    <div>
+      <div class="logo">BRANDON HALL</div>
+      <div class="sub">HOTEL AND SPA · LIVE ATTENDANCE</div>
+    </div>
+    <div class="live"><span class="dot"></span><span id="updated">Connecting…</span></div>
+  </div>
+</div>
+<div class="wrap">
+  <h1>Who's in today</h1>
+  <div class="date" id="today">—</div>
+  <div id="root"><div class="loading">Loading live attendance…</div></div>
+  <div class="foot">
+    <span>Updates automatically every 30 seconds. Based on QR clock-ins vs today's rota.</span>
+    <button class="btn" id="refresh">↻ Refresh now</button>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+let db=null,auth=null;
+try{ if(typeof firebase!=="undefined" && typeof firebaseConfig!=="undefined" && firebaseConfig && !String(firebaseConfig.apiKey||"").startsWith("YOUR_")){
+  firebase.initializeApp(firebaseConfig); db=firebase.firestore(); auth=firebase.auth(); } }catch(e){ console.warn(e); }
+
+const todayKey = new Date().toISOString().slice(0,10);
+$("#today").textContent = new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+
+const norm = s => String(s||"").trim().toLowerCase().replace(/\s+/g," ");
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// a rota cell counts as a working shift unless it's blank or an off/leave marker
+function isWorking(v){ const shift=(v&&typeof v==="object")?v.shift:v; const t=norm(shift); if(!t) return false;
+  return !/^(off|o|hol|holiday|leave|al|a\/l|sick|abs|absent|rest|rd|x|-|n\/a|na|hday|bh)$/.test(t); }
+function shiftText(v){ const shift=(v&&typeof v==="object")?v.shift:v; return shift?String(shift):""; }
+
+let rosterCache=null, deptMap={};
+
+async function ensureAuth(){ if(auth && !auth.currentUser){ try{ await auth.signInAnonymously(); }catch(e){ console.warn(e); } } }
+
+async function loadRoster(){
+  if(rosterCache) return rosterCache;
+  const d=await db.collection("hospro_public").doc("rota").get();
+  if(!d.exists){ rosterCache={staff:[],rota:{}}; return rosterCache; }
+  const x=d.data()||{};
+  (x.depts||[]).forEach(dp=>deptMap[dp.id]=dp.name);
+  rosterCache={ staff:x.staff||[], rota:x.rota||{} };
+  return rosterCache;
+}
+
+async function refresh(){
+  if(!db){ $("#root").innerHTML=`<div class="msg">This page can't reach the live attendance database. It needs to be opened from the Brandon Hall HosPRO site.</div>`; $("#updated").textContent="Offline"; return; }
+  try{
+    await ensureAuth();
+    const roster = await loadRoster();
+    const snap = await db.collection("clock_punches").where("date","==",todayKey).get();
+    // index punches by staff code and by name
+    const byCode={}, byName={};
+    snap.forEach(doc=>{ const p=doc.data(); if(p.staffCode) (byCode[String(p.staffCode)]=byCode[String(p.staffCode)]||[]).push(p); const n=norm(p.name); if(n)(byName[n]=byName[n]||[]).push(p); });
+    const punchesFor = s => (s.staffCode && byCode[String(s.staffCode)]) || byName[norm(s.name)] || [];
+    const latest = arr => arr.slice().sort((a,b)=>String(a.ts||a.time||"").localeCompare(String(b.ts||b.time||"")))[arr.length-1];
+
+    const todayRota = roster.rota[todayKey] || {};
+    const rostered = (roster.staff||[]).filter(s=>isWorking(todayRota[s.id]));
+    const matchedKeys = new Set();
+
+    const onSite=[], notIn=[], out=[];
+    rostered.forEach(s=>{
+      const arr=punchesFor(s);
+      const dept=deptMap[s.dept]||s.dept||"";
+      const shift=shiftText(todayRota[s.id]);
+      arr.forEach(p=>{ if(p.staffCode) matchedKeys.add("c:"+p.staffCode); matchedKeys.add("n:"+norm(p.name)); });
+      if(!arr.length){ notIn.push({name:s.name,dept,shift}); return; }
+      const last=latest(arr);
+      if(last && last.type==="in") onSite.push({name:s.name,dept,shift,since:last.time||""});
+      else out.push({name:s.name,dept,shift,last:(last&&last.time)||""});
+    });
+
+    // people who clocked in but are NOT on today's rota
+    const extra=[];
+    const seen=new Set();
+    snap.forEach(doc=>{ const p=doc.data();
+      const key = p.staffCode?("c:"+p.staffCode):("n:"+norm(p.name));
+      if(matchedKeys.has("c:"+p.staffCode) || matchedKeys.has("n:"+norm(p.name))) return;
+      if(seen.has(norm(p.name))) return;
+      const all=(p.staffCode&&byCode[String(p.staffCode)])||byName[norm(p.name)]||[p];
+      const last=latest(all);
+      if(last && last.type==="in"){ seen.add(norm(p.name)); extra.push({name:p.name,since:last.time||""}); }
+    });
+
+    onSite.sort((a,b)=>(a.dept+a.name).localeCompare(b.dept+b.name));
+    notIn.sort((a,b)=>(a.dept+a.name).localeCompare(b.dept+b.name));
+    out.sort((a,b)=>a.name.localeCompare(b.name));
+
+    render({onSite,notIn,out,extra});
+    const now=new Date();
+    $("#updated").textContent="Updated "+now.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  }catch(e){
+    console.warn(e);
+    $("#root").innerHTML=`<div class="msg">Couldn't load attendance right now (${esc(e.message)}). It will retry automatically.</div>`;
+    $("#updated").textContent="Retrying…";
+  }
+}
+
+function rowHTML(cls,tagCls,tagText,p){
+  const meta=[p.dept,p.shift?("Rota "+p.shift):"",p.since?("in "+p.since):"",p.last?("last "+p.last):""].filter(Boolean).join(" · ");
+  return `<div class="row ${cls}"><div><div class="nm">${esc(p.name)}</div>${meta?`<div class="meta">${esc(meta)}</div>`:""}</div><span class="tag ${tagCls}">${tagText}</span></div>`;
+}
+
+function render(d){
+  const section=(sq,title,count,cls,tagCls,tagText,items,emptyMsg)=>`
+    <div class="sec">
+      <div class="sec-h"><span class="sq" style="background:${sq}"></span><h2>${title}</h2><span class="c">${count}</span></div>
+      ${items.length?`<div class="list">${items.map(p=>rowHTML(cls,tagCls,tagText,p)).join("")}</div>`:`<div class="empty">${emptyMsg}</div>`}
+    </div>`;
+  $("#root").innerHTML=`
+    <div class="tiles">
+      <div class="tile on"><div class="n">${d.onSite.length}</div><div class="k">On site now</div></div>
+      <div class="tile off"><div class="n">${d.notIn.length}</div><div class="k">Not clocked in</div></div>
+      <div class="tile out"><div class="n">${d.out.length}</div><div class="k">Clocked out</div></div>
+    </div>
+    ${section("#2a9d6a","On site now","🟢 "+d.onSite.length,"on","on","On site",d.onSite,"No one is clocked in yet.")}
+    ${section("#c0392b","Not clocked in yet","🔴 "+d.notIn.length,"off","off","Not in",d.notIn,"Everyone rostered today has clocked in. ✓")}
+    ${d.extra.length?section("#c07a3e","Clocked in — not on today's rota",d.extra.length,"extra","extra","Extra",d.extra,""):""}
+    ${section("#64707c","Clocked out",String(d.out.length),"out","out","Out",d.out,"No one has clocked out yet.")}`;
+}
+
+$("#refresh").onclick=refresh;
+refresh();
+setInterval(refresh, 30000);
+</script>
+</body>
+</html>
