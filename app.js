@@ -314,43 +314,10 @@ async function hpPublishSummary(force){
     // Firestore refuses undefined values; JSON round-trip strips them (and turns NaN into null)
     const clean=JSON.parse(JSON.stringify(sum));
     await FB.db.collection("hospro_public").doc("summary").set(clean);
-    try{ hpPublishAttendance(); }catch(e){}   // keep the public live-attendance page fresh
     localStorage.setItem("hp_sum_pub", String(Date.now()));
     if(force==="loud") toast("✓ HosPRO Pocket updated — refresh the app on your phone",4000);
     return true;
   }catch(e){ console.warn("Pocket summary not published", e); toast("HosPRO Pocket not updated: "+((e&&(e.code||e.message))||"error"),7000); return false; }
-}
-/* ── Live attendance snapshot for the public managers' page (attendance.html).
-   clock_punches is not public; this publishes a ready-made "who's in today" list
-   (rostered staff only) to hospro_public/attendance, which the page can read. ── */
-async function hpPublishAttendance(){
-  try{
-    if(!(typeof FB!=="undefined" && FB.ready && FB.user && FB.db)) return false;
-    const today=new Date().toISOString().slice(0,10);
-    let staff=[], rotaToday={}, depts=[];
-    try{ const rs=await FB.db.collection('hospro_public').doc('rota').get(); if(rs.exists){ const d=rs.data()||{}; staff=d.staff||[]; rotaToday=(d.rota||{})[today]||{}; depts=d.depts||[]; } }catch(e){}
-    const deptName={}; depts.forEach(x=>deptName[x.id]=x.name);
-    const snap=await FB.db.collection('clock_punches').where('date','==',today).get();
-    const nk=s=>String(s||'').toLowerCase().replace(/[^a-z]/g,'');
-    const byKey={};
-    snap.forEach(doc=>{ const p=doc.data(); if(p.staffCode){ const kc='c'+String(p.staffCode); (byKey[kc]=byKey[kc]||[]).push(p); } const kn='n'+nk(p.name); if(nk(p.name)){ (byKey[kn]=byKey[kn]||[]).push(p); } });
-    const punchesFor=s=>byKey['c'+String(s.staffCode||'')]||byKey['n'+nk(s.name)]||[];
-    const isWorking=v=>{ const sh=(v&&typeof v==='object')?v.shift:v; const t=String(sh||'').trim().toLowerCase(); return !!t && !/^(off|o|hol|holiday|leave|al|a\/l|sick|abs|absent|rest|rd|x|-|n\/a|na|hday|bh|in lieu)$/.test(t); };
-    const latest=arr=>arr.slice().sort((a,b)=>String(a.ts||a.time||'').localeCompare(String(b.ts||b.time||'')))[arr.length-1];
-    const people=[];
-    staff.forEach(s=>{ const v=rotaToday[s.id]; if(!isWorking(v)) return;
-      const shift=(v&&typeof v==='object')?(v.shift||''):(v||'');
-      const arr=punchesFor(s); const dept=deptName[s.dept]||s.dept||'';
-      let status='abs', inTime='', outTime='';
-      if(arr.length){ const ins=arr.filter(x=>x.type==='in'), outs=arr.filter(x=>x.type==='out'), last=latest(arr);
-        inTime=(ins[0]&&ins[0].time)||''; outTime=(outs[outs.length-1]&&outs[outs.length-1].time)||'';
-        status=(last&&last.type==='in')?'on':'fin'; }
-      people.push({name:s.name||'',dept,shift,inTime,outTime,status});
-    });
-    const clean=JSON.parse(JSON.stringify({ updated:new Date().toISOString(), date:today, people }));
-    await FB.db.collection('hospro_public').doc('attendance').set(clean);
-    return true;
-  }catch(e){ console.warn('attendance snapshot not published', e&&(e.code||e.message)); return false; }
 }
 function buildSidebar(){ /* sidebar removed */ }
 
@@ -14576,7 +14543,6 @@ async function htBoot(){
   htFillDeptFilter();
   await htLoadFaces();
   htWatch();
-  try{ hpPublishAttendance(); }catch(e){}   // publish the public snapshot when HosTIME opens
 }
 // Full department list — every department in the published rota, in order,
 // plus any department a staff record or clock-in references but the list misses.
