@@ -366,7 +366,7 @@ function hpRenderFixrayPlaceholder(v, tab){
 }
 
 /* ── Tab registry (single source of truth for the router) ── */
-const RENDER_MAP = {home:renderHome, rooms:renderRooms, dining:renderDining, beverage:renderBeverage, pipeline:renderPipeline, eventPack:renderEventPack, corprates:renderCorpRates, groupconfig:renderGroupConfig, packages:renderPackages, suppliers:renderSuppliers, quote:renderQuote,
+const RENDER_MAP = {home:renderHome, rooms:renderRooms, dining:renderDining, beverage:renderBeverage, pipeline:renderPipeline, venueDiary:renderVenueDiary, eventPack:renderEventPack, corprates:renderCorpRates, groupconfig:renderGroupConfig, packages:renderPackages, suppliers:renderSuppliers, quote:renderQuote,
     profit:renderProfit, chat:renderChat, mne:renderMnE, marketing:renderMarketing, social:renderSocial, menu:renderMenuBuilder, brochure:renderBrochureBuilder, tasks:renderTasks, insight:renderInsight, precheckin:renderPrecheckinSetup, corpdb:renderCorpDb, feedback:renderFeedback, contracts:renderContracts, payments:renderPayments, quotes:renderQuotesList, admin:renderAdmin,
     compDash:renderCompDash, compTasks:renderCompTasks, compActions:renderCompActions, compReport:renderCompReport,
     fixDash:renderFixDash, fixAllJobs:renderFixAllJobs, fixProjects:renderFixProjects, fixInventory:renderFixInventory, fixTeam:renderFixTeam,
@@ -1753,6 +1753,7 @@ function renderPipeline(v){
   // ==== DIARY / CALENDAR ====
   const diaryWrap=el("div"); diaryWrap.id="pipe-diary"; v.appendChild(diaryWrap);
   window._diaryData=allRaw;
+  window._diaryRoomFilter=null;   // pipeline shows all rooms (the dedicated Diary tab sets this)
   renderPipeDiary();
 
   // ==== SPACE HELD IN GUESTLINE ====
@@ -2072,7 +2073,7 @@ function renderPipeDiary(){
     };
     const headCols=days.map(d=>{ const t=iso(d)===iso(today);
       return `<th class="${t?'vg-th-today':''}">${d.toLocaleDateString('en-GB',{weekday:'short'})}<br>${d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</th>`; }).join("");
-    const rows=ROOMS.map(r=>{
+    const rows=ROOMS.filter(r=>!window._diaryRoomFilter||r.id===window._diaryRoomFilter).map(r=>{
       const isCombo=!!ROOM_COMBOS[r.id];
       const sub=isCombo ? ROOM_COMBOS[r.id].map(id=>ROOMS.find(x=>x.id===id)?.name||id).join(" + ")
         : (ROOM_PARENT[r.id] ? "part of "+(ROOMS.find(x=>x.id===ROOM_PARENT[r.id])?.name||"") : (r.m2?r.m2+" m²":""));
@@ -2135,6 +2136,37 @@ function renderPipeDiary(){
     const e=data.find(x=>x.id===ch.dataset.id); if(e) openEnquiryDetail(e); });
   box.querySelectorAll(".vg-cell[data-id]").forEach(c=>c.onclick=()=>{
     const e=data.find(x=>x.id===c.dataset.id); if(e) openEnquiryDetail(e); });
+}
+/* Dedicated Diary & Venue Calendar tab — the pipeline diary/grid with venue + event-type filters. */
+let VD_ROOM="", VD_EVENT="";
+function renderVenueDiary(v){
+  v.appendChild(head("Diary & Venue Calendar","Room-by-room availability and the event diary — filter by venue, event type and dates."));
+  const bar=el("div");
+  bar.style.cssText="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin:0 0 14px;background:var(--panel,#fff);border:1px solid var(--line,#e3e8ef);border-radius:12px;padding:12px 14px";
+  const lab="display:block;font-size:11px;font-weight:700;color:#64707c;text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px";
+  const sel="padding:8px 10px;border:1px solid #dfe4ea;border-radius:8px;font:14px Lato;min-width:170px";
+  bar.innerHTML=`
+    <div><label style="${lab}">Venue</label>
+      <select id="vd-room" style="${sel}"><option value="">All rooms</option>${ROOMS.map(r=>`<option value="${r.id}" ${VD_ROOM===r.id?"selected":""}>${r.name}</option>`).join("")}</select></div>
+    <div><label style="${lab}">Event type</label>
+      <select id="vd-event" style="${sel}"><option value="">All event types</option>${EVENT_TYPES.map(t=>`<option value="${t.id}" ${VD_EVENT===t.id?"selected":""}>${t.icon} ${t.label}</option>`).join("")}</select></div>
+    <button class="btn ghost sm" id="vd-clear" style="margin-bottom:1px">Clear filters</button>
+    <div style="margin-left:auto;font-size:12px;color:#64707c;align-self:center;max-width:280px">Switch <b>Diary ↔ Venue</b> and move the dates with the 5/7/10-day, weekday and ‹ Today › controls below.</div>`;
+  v.appendChild(bar);
+  const wrap=el("div"); wrap.id="pipe-diary"; v.appendChild(wrap);
+  PIPE_DIARY_VIEW="venue";   // open on the room-by-room calendar
+  function applyVD(){
+    let data=(typeof pipelineData==="function"?pipelineData():[]);
+    if(VD_EVENT) data=data.filter(e=>e.event===VD_EVENT);
+    if(VD_ROOM) data=data.filter(e=>{ const rid=eventRoomId(e); return rid && roomConflicts(rid).has(VD_ROOM); });
+    window._diaryData=data;
+    window._diaryRoomFilter=VD_ROOM||null;
+    renderPipeDiary();
+  }
+  $("#vd-room").onchange=e=>{ VD_ROOM=e.target.value; applyVD(); };
+  $("#vd-event").onchange=e=>{ VD_EVENT=e.target.value; applyVD(); };
+  $("#vd-clear").onclick=()=>{ VD_ROOM=""; VD_EVENT=""; $("#vd-room").value=""; $("#vd-event").value=""; applyVD(); };
+  applyVD();
 }
 function renderPipeRows(){
   const box=$("#pipe-table"); if(!box)return;
@@ -5802,7 +5834,18 @@ function renderModuleLanding(moduleId){
       <button onclick="switchTab('home')" class="hp-hero-home">🏠 Home</button>`;
     content.appendChild(topbar);
     setTimeout(()=>{ const b=document.getElementById('hp-start-enq'); if(b) b.onclick=()=>startNewEnquiry(); },0);
-    // Sales-flow infographic opens the page
+    // Today at a glance — stats at the top
+    try{
+      const stats=(typeof hpModuleStats==="function"?hpModuleStats("hossales"):[])||[];
+      if(stats.length){
+        const g=document.createElement("div"); g.className="hp-land-extras";
+        g.innerHTML=`<div class="hp-sec-h">Today at a glance</div>
+          <div class="hp-glance">${stats.map(([vv,l,tab,col,alert])=>{ const hot=alert&&Number(vv)>0;
+            return `<button class="hp-stat${hot?' hot':''}" onclick="switchTab('${tab}')" style="--acc:${hot?'#b3261e':m.colour}"><span class="hp-stat-v">${vv}</span><span class="hp-stat-l">${l}</span><span class="hp-stat-go">Open →</span></button>`; }).join("")}</div>`;
+        content.appendChild(g);
+      }
+    }catch(e){ console.warn('[HosPRO] sales glance failed',e); }
+    // Sales-flow infographic
     try{ content.appendChild(hpSalesFlowInfographic(m.colour)); }catch(e){ console.warn('[HosPRO] sales flow infographic failed',e); }
     // Colour-coded section rows
     const SEC_COL={ "Sales":"#6E4E7A", "Aftersales":"#2F7A72", "Operations":"#B07A3C", "Corporate Business":"#2F6F9E" };
@@ -5824,7 +5867,7 @@ function renderModuleLanding(moduleId){
       block.appendChild(grid);
       content.appendChild(block);
     });
-    try{ content.appendChild(hpLandingExtras(m)); }catch(e){ console.warn('[HosPRO] landing extras failed',e); }
+    // (No "Related" block for HosSALES — every related tool already appears in the sections above.)
     wrap.appendChild(content);
     v.appendChild(wrap);
     return;
@@ -13531,7 +13574,7 @@ function hpModuleStats(id){
         [hpMoney(open.reduce((s,e)=>s+(+e.value||0),0)), "Open pipeline value", "pipeline", "#8b5c8f"],
         [open.filter(e=>e.followUp && e.followUp<todayK).length, "Follow-ups overdue", "pipeline", "#b3261e", true],
         [p.filter(e=>e.status==="confirmed" && String(e.date||"").startsWith(monthK)).length, "Events confirmed this month", "pipeline", "#2a6a4a"],
-        [hpSafe(()=>hpMoney(bevGetStock().reduce((s,i)=>s+(+i.totalValue||((+i.qty||0)*(+i.unitPrice||0))),0)),"—"), "Bar stock value", "beverage", null],
+        [p.filter(e=>["enquiry","provisional"].includes(e.status) && !!e.spaceHeld).length, "Spaces on hold", "venueDiary", "#c78a3b"],
       ];
     }
     case "hosvenue": {

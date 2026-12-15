@@ -1021,7 +1021,7 @@ FLOW_MODULES = [
   { id:"hossales",  name:"HosSALES",   caption:"Sales. Events. Corporate. Venue.",      icon:"💼", colour:"#6E4E7A", tint:"#EFE7F2",
     /* HosVENUE tools moved in (11 Dec 2026): groupconfig, packages, rooms, showround, corpdb, corprates.
        dining/beverage/fbTracker/chat/quotes stay here so they keep working, but are hidden from the menu (not in MODULE_SUBCARDS below). */
-    tabs:["pipeline","eventPack","quotes","profit","contracts","payments","dining","beverage","fbTracker","localEvents","chat","groupconfig","packages","rooms","showround","corpdb","corprates"] },
+    tabs:["pipeline","venueDiary","eventPack","quotes","profit","contracts","payments","dining","beverage","fbTracker","localEvents","chat","groupconfig","packages","rooms","showround","corpdb","corprates"] },
   /* HosVENUE retired from the main menu (11 Dec 2026). Its tools moved into HosSALES above.
      precheckin and feedback are left in RENDER_MAP so they still work by direct link, but are off the menu. */
   { id:"hosstudio", name:"HosMARKETING", caption:"Guests. Newsletters. Campaigns. Creative.", icon:"📣", colour:"#9C4F63", tint:"#F6E6EA",
@@ -1176,7 +1176,7 @@ function hpUserAllows(perm, userKey){
 /* Builder / sub-pages reached from inside the app (not the menu). They inherit
    the access of the page they're launched from, so they need no permission box.
    e.g. the quote builder opens from the Sales Pipeline, so pipeline access = quote access. */
-const TAB_PARENT = { quote:"pipeline" };
+const TAB_PARENT = { quote:"pipeline", venueDiary:"pipeline" };
 /* Pages open to every signed-in staff member, whatever their group. */
 const TAB_OPEN = { home:1, help:1, eventPack:1 };
 /* Can the current user open this tab/permission? */
@@ -1246,6 +1246,7 @@ const MODULE_SUBCARDS = {
   "hossales": [
     // ── SALES — win the business (ordered to match the workflow) ──
     {tab:"pipeline",   label:"Sales Pipeline",       icon:"📊", desc:"Enquiries, leads, deals & venue calendar", section:"Sales"},
+    {tab:"venueDiary", label:"Diary & Venue Calendar", short:"Diary", icon:"📅", desc:"Room-by-room availability & event diary — filter by venue, type & dates", section:"Sales"},
     {tab:"packages",   label:"Packages",             icon:"📦", desc:"Room & event packages — editable", section:"Sales"},
     {tab:"rooms",      label:"Meeting Rooms",        icon:"🛏", desc:"Room availability, capacities & specs", section:"Sales"},
     {tab:"groupconfig",label:"Room Configurator",    icon:"⚙️", desc:"Layouts & room configurations", section:"Sales"},
