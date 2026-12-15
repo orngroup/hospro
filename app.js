@@ -14576,6 +14576,7 @@ async function htBoot(){
   htFillDeptFilter();
   await htLoadFaces();
   htWatch();
+  try{ hpPublishAttendance(); }catch(e){}   // publish the public snapshot when HosTIME opens
 }
 // Full department list — every department in the published rota, in order,
 // plus any department a staff record or clock-in references but the list misses.
@@ -14606,7 +14607,6 @@ function htWatch(){
   HT.unsub=FB.db.collection('clock_punches').where('date','==',day).onSnapshot(qs=>{
     HT.punches=[]; qs.forEach(doc=>{ const vv=doc.data()||{}; vv._id=doc.id; HT.punches.push(vv); });
     htRender();
-    if(htDK(htCurDate())===htDK(new Date())){ try{ hpPublishAttendance(); }catch(e){} }   // live-update the public page
   }, ()=>{ const b=document.getElementById('ht-body'); if(b) b.innerHTML='<div style="background:#fff;border:1px solid #e3e7ee;border-radius:12px;padding:26px;text-align:center;color:#64707f">Could not load clock-ins — check your access.</div>'; });
 }
 function htNavDay(n){ HT.off+=n; htWatch(); }
