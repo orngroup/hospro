@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08T19:58:10.473Z",
+ "updated": "2026-12-16T02:38:28.056Z",
  "own": "Brandon Hall Hotel and Spa",
  "byPullDate": {
   "2026-10-19": {
@@ -87,6 +87,17 @@
   "2026-12-05": {},
   "2026-12-06": {},
   "2026-12-07": {},
-  "2026-12-08": {}
+  "2026-12-08": {},
+  "2026-12-16": {
+   "Brandon Hall Hotel and Spa": 67,
+   "Coombe Abbey Hotel": 110,
+   "DoubleTree by Hilton Coventry": 71,
+   "Windmill Village Hotel, Golf Club & Spa": 86,
+   "Novotel Coventry": 72,
+   "Ramada Hotel & Suites by Wyndham Coventry": 63,
+   "Chesford Grange": 96,
+   "Nailcote Hall": 129,
+   "Mallory Court": 210
+  }
  }
 }
