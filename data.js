@@ -1021,7 +1021,7 @@ FLOW_MODULES = [
   { id:"hossales",  name:"HosSALES",   caption:"Sales. Events. Corporate. Venue.",      icon:"💼", colour:"#6E4E7A", tint:"#EFE7F2",
     /* HosVENUE tools moved in (11 Dec 2026): groupconfig, packages, rooms, showround, corpdb, corprates.
        dining/beverage/fbTracker/chat/quotes stay here so they keep working, but are hidden from the menu (not in MODULE_SUBCARDS below). */
-    tabs:["pipeline","venueDiary","eventPack","quotes","profit","contracts","payments","dining","beverage","fbTracker","localEvents","chat","groupconfig","packages","rooms","showround","corpdb","corprates"] },
+    tabs:["pipeline","venueDiary","eventPack","quotes","profit","contracts","payments","dining","beverage","fbTracker","localEvents","demandCal","chat","groupconfig","packages","rooms","showround","corpdb","corprates"] },
   /* HosVENUE retired from the main menu (11 Dec 2026). Its tools moved into HosSALES above.
      precheckin and feedback are left in RENDER_MAP so they still work by direct link, but are off the menu. */
   { id:"hosstudio", name:"HosMARKETING", caption:"Guests. Newsletters. Campaigns. Creative.", icon:"📣", colour:"#9C4F63", tint:"#F6E6EA",
@@ -1071,6 +1071,7 @@ const TAB_META = {
   rotaWeek:{label:"Weekly Rota",icon:"📋"}, rotaAttend:{label:"Attendance",icon:"🕒"},
   rotaPayroll:{label:"Payroll & Clock-in",icon:"💷"},
   localEvents:{label:"Local Events",icon:"🎟"},
+  demandCal:{label:"2027 Demand Calendar",icon:"🗓"},
   fbTracker:{label:"F&B Sales & Costs",icon:"📈"},
   rotaForecast:{label:"Occupancy Forecast",icon:"📈"},
   rotaMonthly:{label:"Monthly Plan",icon:"📅"},
@@ -1252,6 +1253,7 @@ const MODULE_SUBCARDS = {
     {tab:"groupconfig",label:"Room Configurator",    icon:"⚙️", desc:"Layouts & room configurations", section:"Sales"},
     {tab:"profit",     label:"Profit Tool",          icon:"💰", desc:"P&L and margin calculator", section:"Sales"},
     {tab:"localEvents",label:"Local Events & Shows",  short:"Local Events", icon:"🎟", desc:"Concerts, shows & sport within 20 miles", section:"Sales"},
+    {tab:"demandCal",  label:"2027 Demand Calendar", short:"Demand", icon:"🗓", desc:"NEC & CBS Arena trade shows driving group & crew demand — target, quote & track transport", section:"Sales"},
     // ── AFTERSALES — close & collect ──
     {tab:"contracts",  label:"Agreements",           icon:"📝", desc:"E-sign contracts & agreements", section:"Aftersales"},
     {tab:"payments",   label:"Payments",             icon:"💳", desc:"Payment schedules & tracking", section:"Aftersales"},

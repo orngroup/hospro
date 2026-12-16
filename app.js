@@ -390,6 +390,7 @@ if(typeof window.renderGuestMap==="function") RENDER_MAP.guestMap=window.renderG
 if(typeof window.renderShowRound==="function") RENDER_MAP.showround=window.renderShowRound;
 /* HosMARKETING Social Requests (socialreq.js) */
 if(typeof window.renderSocialReq==="function") RENDER_MAP.socialReq=window.renderSocialReq;
+RENDER_MAP.demandCal=renderDemandCal;
 
 /* Tabs whose render functions were designed for the dark navy canvas
    (light text, translucent buttons). Every other tab renders on a light
@@ -14895,6 +14896,139 @@ function hpEvSave(){
   hpEvSaveCustom(l); closeModal(); renderLocalEvents(document.getElementById('view')); toast('✓ Event added');
 }
 function hpEvDel(id){ hpEvSaveCustom(hpEvGetCustom().filter(e=>e.id!==id)); renderLocalEvents(document.getElementById('view')); }
+
+/* ============================================================
+   HosSALES — 2027 LOCAL DEMAND CALENDAR
+   NEC Birmingham + Coventry Building Society Arena trade shows that
+   drive corporate / group / crew demand. Per-event action tracker
+   (exhibitor list / organiser / quote / coach) synced to Firestore
+   sales_demand/cal2027 when signed in, localStorage fallback otherwise.
+   ============================================================ */
+const DC_EVENTS = [{"id": "lamma-agricultural-show-120", "venue": "NEC", "month": 1, "start": "2027-01-20", "dateLabel": "20–21 Jan", "days": 2, "multi": true, "names": ["LAMMA Agricultural Show", "CropTec", "Low Carbon Agriculture"]}, {"id": "january-furniture-show-124", "venue": "NEC", "month": 1, "start": "2027-01-24", "dateLabel": "24–27 Jan", "days": 4, "multi": true, "names": ["January Furniture Show"]}, {"id": "jack-whitehall-tour-127", "venue": "CBS", "month": 1, "start": "2027-01-27", "dateLabel": "27 Jan", "days": 1, "multi": false, "names": ["Jack Whitehall Tour"]}, {"id": "national-running-show-130", "venue": "NEC", "month": 1, "start": "2027-01-30", "dateLabel": "30–31 Jan", "days": 2, "multi": true, "names": ["National Running Show", "Pokémon Regional Championships", "Collected Card Show"]}, {"id": "spatex-22", "venue": "CBS", "month": 2, "start": "2027-02-02", "dateLabel": "2–4 Feb", "days": 3, "multi": true, "names": ["SPATEX"]}, {"id": "spring-fair-27", "venue": "NEC", "month": 2, "start": "2027-02-07", "dateLabel": "7–10 Feb", "days": 4, "multi": true, "names": ["Spring Fair", "Pure London"]}, {"id": "ice-cream-artisan-food-show-29", "venue": "NEC", "month": 2, "start": "2027-02-09", "dateLabel": "9–10 Feb", "days": 2, "multi": true, "names": ["Ice Cream & Artisan Food Show"]}, {"id": "executive-hire-show-210", "venue": "CBS", "month": 2, "start": "2027-02-10", "dateLabel": "10–11 Feb", "days": 2, "multi": true, "names": ["Executive Hire Show"]}, {"id": "british-shooting-show-212", "venue": "NEC", "month": 2, "start": "2027-02-12", "dateLabel": "12–14 Feb", "days": 3, "multi": true, "names": ["British Shooting Show"]}, {"id": "tryka-birmingham-213", "venue": "NEC", "month": 2, "start": "2027-02-13", "dateLabel": "13–14 Feb", "days": 2, "multi": true, "names": ["TRYKA Birmingham"]}, {"id": "caravan-camping-and-motorhome-show-216", "venue": "NEC", "month": 2, "start": "2027-02-16", "dateLabel": "16–21 Feb", "days": 6, "multi": true, "names": ["Caravan, Camping and Motorhome Show"]}, {"id": "printwear-promotion-live-221", "venue": "NEC", "month": 2, "start": "2027-02-21", "dateLabel": "21–23 Feb", "days": 3, "multi": true, "names": ["Printwear & Promotion LIVE!"]}, {"id": "packaging-innovations-empack-224", "venue": "NEC", "month": 2, "start": "2027-02-24", "dateLabel": "24–25 Feb", "days": 2, "multi": true, "names": ["Packaging Innovations & Empack", "PerformX Live"]}, {"id": "what-university-what-career-live-226", "venue": "NEC", "month": 2, "start": "2027-02-26", "dateLabel": "26–27 Feb", "days": 2, "multi": true, "names": ["What University? & What Career? Live"]}, {"id": "national-wedding-show-227", "venue": "NEC", "month": 2, "start": "2027-02-27", "dateLabel": "27–28 Feb", "days": 2, "multi": true, "names": ["National Wedding Show", "National Equine Show"]}, {"id": "warwickshire-skills-show-31", "venue": "CBS", "month": 3, "start": "2027-03-01", "dateLabel": "1 Mar", "days": 1, "multi": false, "names": ["Warwickshire Skills Show"]}, {"id": "nhbc-beyond-27-live-34", "venue": "CBS", "month": 3, "start": "2027-03-04", "dateLabel": "4 Mar", "days": 1, "multi": false, "names": ["NHBC BEYOND '27 LIVE"]}, {"id": "crufts-34", "venue": "NEC", "month": 3, "start": "2027-03-04", "dateLabel": "4–7 Mar", "days": 4, "multi": true, "names": ["Crufts"]}, {"id": "health-wellbeing-at-work-39", "venue": "NEC", "month": 3, "start": "2027-03-09", "dateLabel": "9–10 Mar", "days": 2, "multi": true, "names": ["Health & Wellbeing at Work"]}, {"id": "medical-technology-uk-310", "venue": "CBS", "month": 3, "start": "2027-03-10", "dateLabel": "10–11 Mar", "days": 2, "multi": true, "names": ["Medical Technology UK"]}, {"id": "finance-accounting-and-bookkeeping-show-310", "venue": "NEC", "month": 3, "start": "2027-03-10", "dateLabel": "10–11 Mar", "days": 2, "multi": true, "names": ["Finance, Accounting and Bookkeeping Show", "Cold Chain Hub"]}, {"id": "british-tourism-travel-show-311", "venue": "NEC", "month": 3, "start": "2027-03-11", "dateLabel": "11 Mar", "days": 1, "multi": false, "names": ["British Tourism & Travel Show"]}, {"id": "bva-live-311", "venue": "NEC", "month": 3, "start": "2027-03-11", "dateLabel": "11–12 Mar", "days": 2, "multi": true, "names": ["BVA Live"]}, {"id": "homebuilding-renovating-show-311", "venue": "NEC", "month": 3, "start": "2027-03-11", "dateLabel": "11–14 Mar", "days": 4, "multi": true, "names": ["Homebuilding & Renovating Show", "Creative Craft Show", "Sewing for Pleasure"]}, {"id": "digital-health-rewired-316", "venue": "NEC", "month": 3, "start": "2027-03-16", "dateLabel": "16–17 Mar", "days": 2, "multi": true, "names": ["Digital Health Rewired"]}, {"id": "intralogistex-317", "venue": "NEC", "month": 3, "start": "2027-03-17", "dateLabel": "17–18 Mar", "days": 2, "multi": true, "names": ["IntraLogisteX"]}, {"id": "classic-car-restoration-show-319", "venue": "NEC", "month": 3, "start": "2027-03-19", "dateLabel": "19–21 Mar", "days": 3, "multi": true, "names": ["Classic Car & Restoration Show"]}, {"id": "the-enemy-concert-320", "venue": "CBS", "month": 3, "start": "2027-03-20", "dateLabel": "20 Mar", "days": 1, "multi": false, "names": ["The Enemy concert"]}, {"id": "uk-concrete-show-323", "venue": "NEC", "month": 3, "start": "2027-03-23", "dateLabel": "23–24 Mar", "days": 2, "multi": true, "names": ["UK Concrete Show", "Naidex"]}, {"id": "megacon-live-327", "venue": "NEC", "month": 3, "start": "2027-03-27", "dateLabel": "27–28 Mar", "days": 2, "multi": true, "names": ["MegaCon Live"]}, {"id": "food-drink-expo-412", "venue": "NEC", "month": 4, "start": "2027-04-12", "dateLabel": "12–14 Apr", "days": 3, "multi": true, "names": ["Food & Drink Expo", "Farm Shop & Deli Show", "National Convenience Show", "Forecourt Show"]}, {"id": "making-pharma-moving-pharma-making-nutra-420", "venue": "NEC", "month": 4, "start": "2027-04-20", "dateLabel": "20–21 Apr", "days": 2, "multi": true, "names": ["Making Pharma, Moving Pharma & Making Nutra"]}, {"id": "commercial-vehicle-show-420", "venue": "NEC", "month": 4, "start": "2027-04-20", "dateLabel": "20–22 Apr", "days": 3, "multi": true, "names": ["Commercial Vehicle Show", "Bus & Coach Expo"]}, {"id": "classic-antique-fairs-423", "venue": "NEC", "month": 4, "start": "2027-04-23", "dateLabel": "23–25 Apr", "days": 3, "multi": true, "names": ["Classic Antique Fairs"]}, {"id": "model-world-live-424", "venue": "NEC", "month": 4, "start": "2027-04-24", "dateLabel": "24–25 Apr", "days": 2, "multi": true, "names": ["Model World LIVE"]}, {"id": "national-cyber-security-show-427", "venue": "NEC", "month": 4, "start": "2027-04-27", "dateLabel": "27–29 Apr", "days": 3, "multi": true, "names": ["National Cyber Security Show", "Fire Safety Event Europe", "Health & Safety Event", "Security Event", "Workplace Event"]}, {"id": "baby-show-birmingham-57", "venue": "NEC", "month": 5, "start": "2027-05-07", "dateLabel": "7–9 May", "days": 3, "multi": true, "names": ["Baby Show Birmingham"]}, {"id": "parkex-international-519", "venue": "CBS", "month": 5, "start": "2027-05-19", "dateLabel": "19–20 May", "days": 2, "multi": true, "names": ["Parkex International", "Traffex"]}, {"id": "chemuk-519", "venue": "NEC", "month": 5, "start": "2027-05-19", "dateLabel": "19–20 May", "days": 2, "multi": true, "names": ["CHEMUK"]}, {"id": "uk-games-expo-64", "venue": "NEC", "month": 6, "start": "2027-06-04", "dateLabel": "4–6 Jun", "days": 3, "multi": true, "names": ["UK Games Expo"]}, {"id": "automechanika-birmingham-68", "venue": "NEC", "month": 6, "start": "2027-06-08", "dateLabel": "8–10 Jun", "days": 3, "multi": true, "names": ["Automechanika Birmingham"]}, {"id": "smart-manufacturing-week-69", "venue": "NEC", "month": 6, "start": "2027-06-09", "dateLabel": "9–10 Jun", "days": 2, "multi": true, "names": ["Smart Manufacturing Week", "Subcon"]}, {"id": "big-bang-fair-615", "venue": "NEC", "month": 6, "start": "2027-06-15", "dateLabel": "15–17 Jun", "days": 3, "multi": true, "names": ["Big Bang Fair"]}, {"id": "installershow-622", "venue": "NEC", "month": 6, "start": "2027-06-22", "dateLabel": "22–24 Jun", "days": 3, "multi": true, "names": ["InstallerSHOW", "Professional Woodworking Expo", "Painting & Decorating Show", "PlantWorx"]}, {"id": "ebme-expo-623", "venue": "CBS", "month": 6, "start": "2027-06-23", "dateLabel": "23–24 Jun", "days": 2, "multi": true, "names": ["EBME Expo"]}, {"id": "care-management-show-625", "venue": "NEC", "month": 6, "start": "2027-06-25", "dateLabel": "25 Jun", "days": 1, "multi": false, "names": ["Care Management Show", "Nursery Management Show"]}, {"id": "multimodal-629", "venue": "NEC", "month": 6, "start": "2027-06-29", "dateLabel": "29 Jun – 1 Jul", "days": 3, "multi": true, "names": ["Multimodal"]}, {"id": "invictus-games-birmingham-710", "venue": "NEC", "month": 7, "start": "2027-07-10", "dateLabel": "10–17 Jul", "days": 8, "multi": true, "names": ["Invictus Games Birmingham"]}, {"id": "solar-storage-live-uk-921", "venue": "NEC", "month": 9, "start": "2027-09-21", "dateLabel": "21–23 Sep", "days": 3, "multi": true, "names": ["Solar & Storage Live UK"]}, {"id": "childcare-education-expo-101", "venue": "NEC", "month": 10, "start": "2027-10-01", "dateLabel": "1–2 Oct", "days": 2, "multi": true, "names": ["Childcare & Education Expo"]}, {"id": "pharmacy-show-1010", "venue": "NEC", "month": 10, "start": "2027-10-10", "dateLabel": "10–11 Oct", "days": 2, "multi": true, "names": ["Pharmacy Show"]}, {"id": "festival-of-entrepreneurs-112", "venue": "NEC", "month": 11, "start": "2027-11-02", "dateLabel": "2–3 Nov", "days": 2, "multi": true, "names": ["Festival of Entrepreneurs"]}, {"id": "advanced-engineering-113", "venue": "NEC", "month": 11, "start": "2027-11-03", "dateLabel": "3–4 Nov", "days": 2, "multi": true, "names": ["Advanced Engineering", "Lab Innovations", "UK Metals Expo"]}, {"id": "lancaster-insurance-classic-motor-show-1112", "venue": "NEC", "month": 11, "start": "2027-11-12", "dateLabel": "12–14 Nov", "days": 3, "multi": true, "names": ["Lancaster Insurance Classic Motor Show"]}, {"id": "schools-academies-show-1117", "venue": "NEC", "month": 11, "start": "2027-11-17", "dateLabel": "17–18 Nov", "days": 2, "multi": true, "names": ["Schools & Academies Show"]}, {"id": "festive-gift-fair-1118", "venue": "NEC", "month": 11, "start": "2027-11-18", "dateLabel": "18–21 Nov", "days": 4, "multi": true, "names": ["Festive Gift Fair"]}, {"id": "mcl-event-name-to-confirm-1122", "venue": "NEC", "month": 11, "start": "2027-11-22", "dateLabel": "22–28 Nov", "days": 7, "multi": true, "names": ["MCL (event name to confirm)"]}, {"id": "occupational-therapy-show-1124", "venue": "NEC", "month": 11, "start": "2027-11-24", "dateLabel": "24–25 Nov", "days": 2, "multi": true, "names": ["Occupational Therapy Show"]}, {"id": "therapy-show-1125", "venue": "NEC", "month": 11, "start": "2027-11-25", "dateLabel": "25–26 Nov", "days": 2, "multi": true, "names": ["Therapy Show"]}, {"id": "festive-good-food-show-1125", "venue": "NEC", "month": 11, "start": "2027-11-25", "dateLabel": "25–28 Nov", "days": 4, "multi": true, "names": ["Festive Good Food Show"]}];
+const DC_ACTIONS=[['exhibitor','Exhibitor list'],['organiser','Organiser contacted'],['quoted','Package quoted'],['coach','Coach arranged']];
+const DC_MONTHS=["","January","February","March","April","May","June","July","August","September","October","November","December"];
+let DC={ loaded:false, src:null, data:{}, v:'all', m:'all', q:'', multi:false, open:false, _focusQ:false };
+function dcLive(){ return typeof FB!=='undefined' && FB.ready && FB.user && FB.db; }
+function dcRef(){ return FB.db.collection('sales_demand').doc('cal2027'); }
+async function dcLoad(){
+  if(dcLive()){
+    try{ const d=await dcRef().get(); DC.data=(d.exists && d.data().items)?d.data().items:{}; DC.src='live'; DC.loaded=true; return; }
+    catch(e){ console.warn('demand calendar live load failed',e); }
+  }
+  try{ DC.data=JSON.parse(localStorage.getItem('dc_cal2027')||'{}'); }catch(e){ DC.data={}; }
+  DC.src='local'; DC.loaded=true;
+}
+async function dcSave(id){
+  const st=DC.data[id]||{};
+  if(DC.src==='live' && dcLive()){
+    try{ await dcRef().set({ items:{[id]:st}, updated:new Date().toISOString(), by:(typeof SESSION!=='undefined'&&SESSION&&SESSION.name)||'' }, {merge:true}); return; }
+    catch(e){ DC.src='local'; toast('Live sync unavailable — saving on this device'); dcRedraw(); }
+  }
+  try{ localStorage.setItem('dc_cal2027', JSON.stringify(DC.data)); }catch(e){}
+}
+function dcSt(id){ return DC.data[id]||(DC.data[id]={}); }
+function dcDone(id){ const s=DC.data[id]||{}; return DC_ACTIONS.every(a=>s[a[0]]); }
+function dcCount(id){ const s=DC.data[id]||{}; return DC_ACTIONS.filter(a=>s[a[0]]).length; }
+function dcRedraw(){ if(typeof CURRENT_TAB==='undefined' || CURRENT_TAB==='demandCal'){ const el=document.getElementById('view'); if(el) dcDraw(el); } }
+function dcToggle(id,k){ const s=dcSt(id); s[k]=!s[k]; dcSave(id); dcRedraw(); }
+function dcStar(id){ const s=dcSt(id); s.star=!s.star; dcSave(id); dcRedraw(); }
+function dcField(id,f,val){ const s=dcSt(id); s[f]=val; dcSave(id); }
+function dcSetV(x){ DC.v=x; dcRedraw(); }
+function dcSetM(x){ DC.m=x; dcRedraw(); }
+function dcSetQ(x){ DC.q=x; DC._focusQ=true; dcRedraw(); }
+function dcSetMulti(x){ DC.multi=x; dcRedraw(); }
+function dcSetOpen(x){ DC.open=x; dcRedraw(); }
+function dcRefresh(){ DC.loaded=false; renderDemandCal(document.getElementById('view')); }
+function dcMatch(e){
+  if(DC.v!=='all' && e.venue!==DC.v) return false;
+  if(DC.m!=='all' && e.month!=+DC.m) return false;
+  if(DC.multi && !e.multi) return false;
+  if(DC.open && dcDone(e.id)) return false;
+  if(DC.q){ const q=DC.q.toLowerCase(); if(!((e.names.join(' ')+' '+e.dateLabel+' '+e.venue).toLowerCase().indexOf(q)>=0)) return false; }
+  return true;
+}
+function dcCsv(){
+  const rows=[['Dates','Venue','Event(s)','Days','Stay nights','Priority','Exhibitor list','Organiser','Quoted','Coach','Owner','Notes']];
+  DC_EVENTS.filter(dcMatch).forEach(e=>{ const s=DC.data[e.id]||{}; rows.push([e.dateLabel,e.venue,e.names.join(' / '),e.days,(e.multi?e.days+' + set-up':1),s.star?'Yes':'',s.exhibitor?'Yes':'',s.organiser?'Yes':'',s.quoted?'Yes':'',s.coach?'Yes':'',s.owner||'',s.notes||'']); });
+  const csv=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv); a.download='Brandon-Hall-2027-demand-calendar.csv'; a.click();
+}
+function renderDemandCal(v){
+  if(!DC.loaded){ v.innerHTML='<div style="padding:46px;text-align:center;color:#6b7280;font:14px Lato">Loading 2027 demand calendar…</div>'; dcLoad().then(dcRedraw); return; }
+  dcDraw(v);
+}
+function dcDraw(v){
+  const esc=spEsc, purple='#6E4E7A';
+  const shown=DC_EVENTS.filter(dcMatch);
+  const total=DC_EVENTS.length, multi=DC_EVENTS.filter(e=>e.multi).length;
+  const nec=DC_EVENTS.filter(e=>e.venue==='NEC').length, cbs=DC_EVENTS.filter(e=>e.venue==='CBS').length;
+  const worked=DC_EVENTS.filter(e=>dcCount(e.id)>0).length;
+  const card='background:#fff;border:1px solid #e6e8ec;border-radius:12px';
+  const chip=(t,on,js)=>`<button onclick="${js}" style="padding:6px 12px;border-radius:16px;border:1px solid ${on?purple:'#d6d9de'};background:${on?purple:'#fff'};color:${on?'#fff':'#1a2b3a'};font:700 12px Lato;cursor:pointer">${t}</button>`;
+  const months=[...new Set(DC_EVENTS.map(e=>e.month))].sort((a,b)=>a-b);
+  const inp='padding:7px 9px;border:1px solid #d1d5db;border-radius:8px;font:13px Lato;color:#1a2b3a';
+  let body='', curM=null;
+  shown.forEach(e=>{
+    if(e.month!==curM){ curM=e.month; const cnt=shown.filter(x=>x.month===curM).length;
+      body+=`<div style="display:flex;justify-content:space-between;align-items:baseline;margin:16px 2px 8px;padding-bottom:5px;border-bottom:2px solid #eef1f4"><div style="font-family:'Cormorant Garamond',serif;font-size:19px;font-weight:700;color:${purple}">${DC_MONTHS[curM]} 2027</div><div style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.5px">${cnt} event${cnt>1?'s':''}</div></div>`;
+    }
+    body+=dcCard(e);
+  });
+  if(!shown.length) body='<div style="padding:40px;text-align:center;color:#6b7280">No events match these filters.</div>';
+  const srcNote = DC.src==='live' ? 'Saved live — the whole sales team shares the same progress.' : 'Saved on this device — sign in to the portal to share progress with the team.';
+  v.innerHTML=`<div style="padding:22px 26px;max-width:1240px">
+    <div style="margin-bottom:6px">
+      <h2 style="font-family:'Cormorant Garamond',serif;font-size:28px;margin:0;color:#1a2b3a">2027 Local Demand Calendar</h2>
+      <div style="font-size:13px;color:#4b5563;max-width:72ch">Trade shows at the NEC Birmingham and Coventry Building Society Arena that drive corporate, group and crew demand. Target exhibitors and organisers, quote group packages and plan coach transport.</div>
+    </div>
+    <div style="font-size:12px;color:#6b7280;margin-bottom:12px">${srcNote}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-bottom:14px">
+      ${[[total,'Events'],[multi,'Multi-day'],[nec,'NEC'],[cbs,'CBS Arena'],[worked,'In progress']].map(s=>`<div style="${card};padding:12px 14px"><div style="font-size:24px;font-weight:800;color:${purple}">${s[0]}</div><div style="font-size:11px;font-weight:700;color:#4b5563;text-transform:uppercase;letter-spacing:.4px">${s[1]}</div></div>`).join('')}
+    </div>
+    <div style="${card};padding:12px 14px;margin-bottom:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input id="dc-q" type="search" value="${esc(DC.q)}" oninput="dcSetQ(this.value)" placeholder="Search event, show or sector…" style="${inp};flex:1;min-width:150px">
+      ${chip('All venues',DC.v==='all',"dcSetV('all')")}${chip('NEC',DC.v==='NEC',"dcSetV('NEC')")}${chip('CBS Arena',DC.v==='CBS',"dcSetV('CBS')")}
+      <select onchange="dcSetM(this.value)" style="${inp}"><option value="all">All months</option>${months.map(m=>`<option value="${m}" ${DC.m==m?'selected':''}>${DC_MONTHS[m]} 2027</option>`).join('')}</select>
+      <label style="font-size:12.5px;color:#374151;display:flex;gap:6px;align-items:center"><input type="checkbox" ${DC.multi?'checked':''} onchange="dcSetMulti(this.checked)"> Multi-day only</label>
+      <label style="font-size:12.5px;color:#374151;display:flex;gap:6px;align-items:center"><input type="checkbox" ${DC.open?'checked':''} onchange="dcSetOpen(this.checked)"> Needs action</label>
+      <button onclick="dcCsv()" style="padding:7px 12px;border:1px solid #d6d9de;border-radius:8px;background:#fff;color:${purple};font:700 12px Lato;cursor:pointer">Export CSV</button>
+      <button onclick="dcRefresh()" style="padding:7px 12px;border:1px solid #d6d9de;border-radius:8px;background:#fff;color:#4b5563;font:700 12px Lato;cursor:pointer">Refresh</button>
+    </div>
+    ${body}
+    <div style="font-size:11.5px;color:#6b7280;margin-top:16px;border-top:1px solid #eef1f4;padding-top:10px">Working list from initial research — verify dates and venue against thenec.co.uk and coventrybuildingsocietyarena.co.uk before marketing or committing transport. Prepared 14 Dec 2026 for Natalie &amp; Nicola.</div>
+  </div>`;
+  if(DC._focusQ){ const qi=document.getElementById('dc-q'); if(qi){ qi.focus(); try{ qi.setSelectionRange(qi.value.length,qi.value.length); }catch(e){} } DC._focusQ=false; }
+}
+function dcCard(e){
+  const esc=spEsc, purple='#6E4E7A', s=DC.data[e.id]||{}, done=dcDone(e.id);
+  const vcol=e.venue==='NEC'?'#2F6F9E':'#7A4E86';
+  const extra=e.names.length>1?`<div style="font-size:12.5px;color:#6b7280;margin-top:3px">+ ${esc(e.names.slice(1).join(' · '))}</div>`:'';
+  const badges=[];
+  if(e.multi) badges.push(`<span style="font-size:11px;font-weight:700;border-radius:20px;padding:2px 9px;background:#eef5fb;border:1px solid #cfe0ef;color:#2F6F9E">${e.days} days</span>`);
+  if(e.multi&&e.days>=3) badges.push(`<span style="font-size:11px;font-weight:700;border-radius:20px;padding:2px 9px;background:#fff4e6;border:1px solid #f3d9b5;color:#b45309">High demand</span>`);
+  badges.push(`<span style="font-size:11px;font-weight:700;border-radius:20px;padding:2px 9px;border:1px solid #e6e8ec;color:#6b7280">Stay nights: ${e.multi?e.days+' + set-up':1}</span>`);
+  const pills=DC_ACTIONS.map(a=>`<button onclick="dcToggle('${e.id}','${a[0]}')" style="font:700 12px Lato;border:1px solid ${s[a[0]]?'#2f8a5b':'#d6d9de'};background:${s[a[0]]?'#2f8a5b':'#fff'};color:${s[a[0]]?'#fff':'#6b7280'};border-radius:20px;padding:5px 11px;cursor:pointer">${s[a[0]]?'✔':'○'} ${a[1]}</button>`).join('');
+  return `<div style="background:${done?'#fafefb':'#fff'};border:1px solid ${done?'#cfe6da':'#e6e8ec'};border-radius:14px;padding:13px 15px;margin-bottom:10px">
+    <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
+      <div style="min-width:104px">
+        <div style="font-weight:800;font-size:14.5px;color:#1a2b3a">${esc(e.dateLabel)}</div>
+        <div style="font-size:11px;color:#6b7280;margin-top:2px">${e.multi?e.days+' days':'1 day'}</div>
+        <span style="display:inline-block;font-size:10px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#fff;border-radius:6px;padding:2px 7px;margin-top:6px;background:${vcol}">${e.venue==='NEC'?'NEC Birmingham':'CBS Arena'}</span>
+      </div>
+      <div style="flex:1;min-width:180px">
+        <div style="font-weight:700;font-size:15px;line-height:1.3;color:#1a2b3a">${esc(e.names[0])}</div>
+        ${extra}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">${badges.join('')}</div>
+      </div>
+      <div onclick="dcStar('${e.id}')" title="Priority" style="font-size:18px;cursor:pointer;color:${s.star?'#B07A3C':'#d7dde4'};margin-left:auto">★</div>
+    </div>
+    <div style="margin-top:11px;padding-top:11px;border-top:1px dashed #e6e8ec;display:flex;gap:7px;flex-wrap:wrap;align-items:center">${pills}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px">
+      <input value="${esc(s.owner||'')}" onchange="dcField('${e.id}','owner',this.value)" placeholder="Owner" style="font:13px Lato;border:1px solid #d6d9de;border-radius:9px;padding:7px 10px;width:150px">
+      <input value="${esc(s.notes||'')}" onchange="dcField('${e.id}','notes',this.value)" placeholder="Notes — contact, package, coach…" style="font:13px Lato;border:1px solid #d6d9de;border-radius:9px;padding:7px 10px;flex:1;min-width:180px">
+    </div>
+  </div>`;
+}
 
 /* ============================================================
    HosSALES — F&B DAILY TRACKER
