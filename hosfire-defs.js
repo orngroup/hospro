@@ -579,8 +579,17 @@ const HF_K_FORMS = [
       ["4. Final kitchen security", ["Floors are clean, dry and clear", "All food is safely stored", "All chemicals are secured away from food", "All fire exits and walkways are clear", "All windows and external doors are secured", "Check for leaks, unusual smells or hazards", "Switch off lights where appropriate", "Set alarm and lock kitchen premises"]]
     ] },
   { id: "staff_food", ref: "BHK-06", icon: "🍽", name: "Staff food log", freq: "log", kind: "log", cols: [["item", "Item"], ["qty", "Quantity"]] },
-  { id: "waste", ref: "BHK-07", icon: "🗑", name: "Food wastage sheet", freq: "log", kind: "log", cols: [["item", "Item"], ["qty", "Quantity"], ["reason", "Reason", "Out of date|Spoiled / damaged|Over-production|Returned by guest|Dropped / contaminated|Temperature failure|Other"]] }
+  { id: "waste", ref: "BHK-07", icon: "🗑", name: "Food wastage sheet", freq: "log", kind: "log", cols: [["item", "Item"], ["qty", "Quantity"], ["reason", "Reason", "Out of date|Spoiled / damaged|Over-production|Returned by guest|Dropped / contaminated|Temperature failure|Other"]] },
+  // Added 16 Dec 2026 at David's request
+  { id: "hothold", ref: "BHK-08", icon: "♨️", name: "Hot holding log", freq: "log", kind: "hothold" },
+  { id: "probe", ref: "BHK-09", icon: "🎯", name: "Probe calibration", freq: "weekly", kind: "probe" }
 ];
+// Food probes, by handle colour. Each is checked in iced water (should read 0°C) and boiling water (should read 100°C).
+const HF_K_PROBES = [["yellow", "Yellow probe", "#F2C230"], ["white", "White probe", "#FFFFFF"], ["red", "Red probe", "#D93A3A"]];
+const HF_K_PROBE = { ice: 0, boil: 100, tol: 1, everyDays: 7,
+  text: "Iced water should read -1 to +1°C and boiling water 99 to 101°C. Outside that, take the probe out of use and replace or recalibrate it." };
+const HF_K_HOLD_TEXT = "Hot food must be held at 63°C or above. Probe at least every 2 hours. Below 63°C: reheat to 75°C once and serve, or throw it away — never keep it below 63°C for more than 2 hours.";
+const hfProbeOK = (kind, v) => v === "" || v == null || isNaN(v) || Math.abs(+v - (kind === "ice" ? HF_K_PROBE.ice : HF_K_PROBE.boil)) <= HF_K_PROBE.tol;
 
 /* ── Kitchen standards: food safety, allergens and chemicals — ONE combined online module (15 Nov 2026) ──
    Completing it records kfood, kallergen and kcoshh. Product names in HF_K_CHEMICALS are the TYPES of product

@@ -69,7 +69,7 @@ canvas.sig{width:100%;height:140px;border:1.5px dashed #CFC6BA;border-radius:12p
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="../../firebase-config.js"></script>
-<script src="../../hosfire-defs.js?v=20261119a"></script>
+<script src="../../hosfire-defs.js?v=20261216a"></script>
 <script>
 (() => {
 /* HosKitchen Chef — Head Chef's mobile app. Reads hosfire_kitchen live; manager sign-off writes create-only "mgr" records. */
@@ -139,9 +139,18 @@ function kLogHTML(id, d) {
   const f = KF(id), R = kOn(id, d);
   return R.length ? `<table class="kt"><tr><th>Date</th><th>Time</th>${f.cols.map(([, l]) => `<th>${h(l)}</th>`).join("")}<th>Sign</th></tr>${R.map((r) => `<tr><td>${fds(r.date)}</td><td>${h(r.time)}</td>${f.cols.map(([k]) => `<td>${h(r[k])}</td>`).join("")}<td>${h(r.byName)}</td></tr>`).join("")}</table>` : '<p class="muted">No entries.</p>';
 }
+function kHotHTML(d) {
+  const R = kOn("hothold", d);
+  return R.length ? `<table class="kt"><tr><th>Date</th><th>Time</th><th>Item</th><th>Temp</th><th>Corrective action</th><th>Signed</th></tr>${R.map((r) => `<tr><td>${fds(r.date)}</td><td>${h(r.time)}</td><td>${h(r.item)}</td><td style="${r.flag ? "color:#C62828;font-weight:800" : ""}">${h(r.temp)}°C</td><td>${h(r.corrective || "")}</td><td>${h(r.byName)} ${kSig(r)}</td></tr>`).join("")}</table>` : '<p class="muted">No hot holding recorded.</p>';
+}
+function kProbeHTML(d) {
+  const R = kOn("probe", d);
+  return R.length ? `<table class="kt"><tr><th>Date</th>${HF_K_PROBES.map(([, n]) => `<th>${h(n)} (ice / boil)</th>`).join("")}<th>Corrective action</th><th>Signed</th></tr>${R.map((r) => `<tr><td>${fds(r.date)} ${h(r.time || "")}</td>${HF_K_PROBES.map(([k]) => { const p = (r.probes || {})[k] || {}; return `<td style="${p.pass === false ? "color:#C62828;font-weight:800" : ""}">${p.inUse === false ? "Not in use" : `${p.ice === "" || p.ice == null ? "—" : p.ice + "°C"} / ${p.boil === "" || p.boil == null ? "—" : p.boil + "°C"} ${p.pass === false ? "✗ fail" : "✓"}`}</td>`; }).join("")}<td>${h(r.corrective || "")}</td><td>${h(r.byName)} ${kSig(r)}</td></tr>`).join("")}</table>` : '<p class="muted">No probe calibration on this day.</p>';
+}
 function kDayHTML(d) {
   const sec = (f, body) => `<div class="kpage"><h3 style="margin:0 0 6px;color:#2B3A42">${f.icon} ${h(f.name)} <span class="muted" style="font-weight:400;font-size:13px">${h(f.ref)} · ${fd(d)}</span></h3>${body}</div>`;
   return sec(KF("open"), kCheckHTML(KF("open"), d)) + sec(KF("temps"), kTempsHTML(d)) + sec(KF("clean"), kCleanHTML(d)) + sec(KF("close"), kCheckHTML(KF("close"), d)) +
+    sec(KF("hothold"), kHotHTML(d)) + sec(KF("probe"), kProbeHTML(d)) +
     sec(KF("staff_food"), kLogHTML("staff_food", d)) + sec(KF("waste"), kLogHTML("waste", d)) + sec(KF("weekly"), kWeekHTML(d));
 }
 
@@ -162,6 +171,8 @@ function evInfo(r) {
   if (r.form === "weekly") return [ic, `Weekly cleaning: ${r.day} signed`, `${r.flag ? "Not all tasks done. " : ""}${r.late ? "Recorded late. " : ""}${r.notes || ""}`];
   if (r.form === "staff_food") return [ic, `Staff food: ${r.item}`, r.qty];
   if (r.form === "waste") return [ic, `Food waste: ${r.item}`, `${r.qty} · ${r.reason}`];
+  if (r.form === "hothold") return [ic, `Hot holding: ${r.item} ${r.temp}°C`, r.flag ? "Below 63°C: " + (r.corrective || "") : "63°C or above"];
+  if (r.form === "probe") { const bad = HF_K_PROBES.filter(([k]) => ((r.probes || {})[k] || {}).pass === false).map(([, n]) => n); return [ic, "Probe calibration recorded", bad.length ? `Failed: ${bad.join(", ")} — ${r.corrective || ""}` : "All probes in use within ±1°C"]; }
   if (r.form === "mgr") return [ic, `Signed off: ${r.target === "weekly" ? "weekly cleaning w/c " + fds(r.forDate) : KF(r.target).name + " " + fds(r.forDate)}`, ""];
   return [ic, r.form, ""];
 }
@@ -196,13 +207,16 @@ function vToday() {
   const d = today(), E = essentials(d), dn = E.filter((e) => e[1]).length, hr = new Date().getHours(), P = kPending(), fl = flags30().filter((r) => r.date === d), recent = sorted().slice(0, 6);
   const due = E.filter((e) => !e[1]);
   const fstat = (f) => { const R = f.id === "weekly" ? S.data.kitchen.filter((x) => x.form === "weekly" && x.week === kMon(d)) : kOn(f.id, d);
-    if (f.kind === "log") return ["n", `${R.length} today`]; if (f.id === "weekly") { const n = new Set(R.map((x) => x.day)).size; return [n ? "part" : "due", `${n}/7 days`]; }
+    if (f.kind === "log") return ["n", `${R.length} today`];
+    if (f.kind === "hothold") { const b = R.filter((x) => x.flag).length; return [b ? "due" : R.length ? "ok" : "n", `${R.length} today${b ? ` · ${b} low` : ""}`]; }
+    if (f.kind === "probe") { const last = S.data.kitchen.filter((x) => x.form === "probe").map((x) => x.date).sort().pop(), dd = last ? Math.round((parse(d) - parse(last)) / 864e5) : null; return last == null || dd >= HF_K_PROBE.everyDays ? ["due", last ? `Due · last ${fds(last)}` : "Due"] : ["ok", `✓ ${fds(last)}`]; } if (f.id === "weekly") { const n = new Set(R.map((x) => x.day)).size; return [n ? "part" : "due", `${n}/7 days`]; }
     if (f.id === "clean") { const n = new Set(R.map((x) => x.area)).size; return [n === 5 ? "ok" : n ? "part" : "due", `${n}/5 areas`]; }
     if (f.id === "temps") { const n = R.filter((x) => x.part !== "signoff").length; return [R.some((x) => x.part === "signoff") ? "ok" : n ? "part" : "due", `${n} readings`]; }
     return R.length ? ["ok", "✓ " + R[R.length - 1].byName.split(" ")[0] + " " + hm(R[R.length - 1].createdAt)] : ["due", "Not done"]; };
   shell(`<div class="hero"><div class="tag">${h(fd(d))}</div><h1>${hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening"}, <b>${h(S.name.split(" ")[0])}</b></h1>
     <div class="ring">${ring(dn, E.length)}<div class="rt"><b>${dn === E.length ? "All essentials done" : `${E.length - dn} still to do`}</b><span>${due.length ? h(due.map((e) => e[0]).join(" · ")) : "Great work, team."}</span></div></div></div>
     <div class="kpis"><div class="kpi ${fl.length ? "red" : "ok"}" data-go="alerts"><b>${fl.length}</b><span>Flags today</span></div><div class="kpi ${P.length ? "amb" : "ok"}" data-go="team"><b>${P.length}</b><span>To sign off</span></div><div class="kpi" data-go="feed"><b>${kOn("temps", d).length + S.data.kitchen.filter((r) => r.date === d && r.form !== "temps").length}</b><span>Entries today</span></div></div>
+    <a class="btn" style="text-align:center;text-decoration:none;margin-top:12px" href="../eho/${DEMO ? "?demo=1" : ""}">📑 EHO inspection report — day by day, week by week</a>
     <h3>Today's forms</h3>${HF_K_FORMS.map((f) => { const [c, t] = fstat(f); return `<div class="fr" data-sheet="1"><div class="im" style="${IMG[f.id] ? `background-image:url(../img/${IMG[f.id]}.jpg)` : "background:#F8E9DE"}">${IMG[f.id] ? "" : f.icon}</div><div class="tx"><b>${h(f.name)}</b><div class="muted">${h(f.ref)}</div></div><span class="st ${c}">${h(t)}</span></div>`; }).join("")}
     <h3>Latest activity</h3><div class="card feed">${recent.length ? recent.map((r) => evRow(r)).join("") : '<p class="muted">Nothing recorded yet.</p>'}</div>
     <button class="btn ghost" data-go="feed">See all activity</button>${installTip()}`);
@@ -211,7 +225,7 @@ function vToday() {
 function vFeed() {
   S.seen = Date.now(); try { localStorage.setItem("hkc_seen", S.seen); } catch (e) {}
   const C = [["all", "All"], ["flags", "🚨 Flags"], ["checks", "Opening / closing"], ["temps", "Temperatures"], ["clean", "Cleaning"], ["logs", "Food logs"], ["mgr", "Sign-offs"]];
-  const m = { checks: ["open", "close"], temps: ["temps"], clean: ["clean", "weekly"], logs: ["staff_food", "waste"], mgr: ["mgr"] };
+  const m = { checks: ["open", "close"], temps: ["temps", "hothold", "probe"], clean: ["clean", "weekly"], logs: ["staff_food", "waste"], mgr: ["mgr"] };
   const R = sorted().filter((r) => S.filter === "all" || (S.filter === "flags" ? isFlag(r) : m[S.filter].includes(r.form))).slice(0, 300);
   let last = "", html = "";
   R.forEach((r) => { if (r.date !== last) { last = r.date; html += `<div class="day">${r.date === today() ? "Today" : r.date === kAdd(today(), -1) ? "Yesterday" : h(fd(r.date))}</div>`; } html += evRow(r); });
@@ -220,7 +234,7 @@ function vFeed() {
   bindCommon();
 }
 function vSheets() {
-  shell(`<h2>Daily sheets</h2><div class="dnav"><button id="pv">◀</button><input type="date" id="dt" value="${S.date}"><button id="nx">▶</button></div>
+  shell(`<h2>Daily sheets</h2><a class="btn"  style="text-align:center;text-decoration:none;margin:0 0 12px" href="../eho/${DEMO ? "?demo=1" : ""}">📑 EHO inspection report — day by day, week by week</a><div class="dnav"><button id="pv">◀</button><input type="date" id="dt" value="${S.date}"><button id="nx">▶</button></div>
     ${S.date !== today() ? `<button class="btn sm ghost" id="td" style="margin-bottom:10px">Back to today</button>` : ""}<div class="sheet">${kDayHTML(S.date)}</div><button class="btn ghost" id="pr">🖨 Print or save as PDF</button>`);
   $("#pv").onclick = () => { S.date = kAdd(S.date, -1); render(); }; $("#nx").onclick = () => { S.date = kAdd(S.date, 1); render(); }; $("#dt").onchange = (e) => { S.date = e.target.value || today(); render(); };
   const td = $("#td"); if (td) td.onclick = () => { S.date = today(); render(); };
@@ -242,7 +256,7 @@ function vTeam() {
   shell(`<h2>Team</h2><h3>Waiting for your sign-off</h3><div class="card">${P.length ? P.map((p, i) => `<div class="tm2"><div><b>${h(p.label)}</b><div class="muted">${h(p.by || "")}</div></div><button class="btn sm" data-so="${i}">Sign</button></div>`).join("") : '<p style="color:var(--ok);font-weight:700;margin:0">Everything is signed. 👍</p>'}</div>
     <h3>Kitchen team training</h3><div class="card">${KS.length ? KS.map((t) => `<div class="tm2"><div><b>${h(t.name)}</b><div class="muted">${h(t.role || "")}</div></div><div class="pills">${CS.map((c) => { const s = cs((t.courses || {})[c[0]], c[2]); return `<span class="st ${lab[s.st][1]}">${short[c[0]]} ${lab[s.st][0] === "✓" ? "✓" : "· " + lab[s.st][0]}</span>`; }).join("")}</div></div>`).join("") : '<p class="muted" style="margin:0">No kitchen staff on the training list yet — they are added when they complete the kitchen course.</p>'}</div>
     <a class="btn ghost" style="text-align:center;text-decoration:none" href="../../hosfire-training.html?course=kt${DEMO ? "&demo=1" : ""}">🎓 Open the kitchen training course</a>
-    <h3>Links</h3><div class="card"><div class="tm2"><span>Kitchen staff page (code 999)</span><a href="../${DEMO ? "?demo=1" : ""}">Open</a></div><div class="tm2"><span>Blank paper forms</span><a href="../forms/">Open</a></div><div class="tm2"><span>HosFIRE (management login)</span><a href="../../hosfire.html${DEMO ? "?demo=1" : ""}">Open</a></div></div>
+    <h3>Links</h3><div class="card"><div class="tm2"><span>Kitchen staff page (code 999)</span><a href="../${DEMO ? "?demo=1" : ""}">Open</a></div><div class="tm2"><span>EHO inspection report</span><a href="../eho/${DEMO ? "?demo=1" : ""}">Open</a></div><div class="tm2"><span>Blank paper forms</span><a href="../forms/">Open</a></div><div class="tm2"><span>HosFIRE (management login)</span><a href="../../hosfire.html${DEMO ? "?demo=1" : ""}">Open</a></div></div>
     <h3>This phone</h3><div class="card"><div class="tm2"><span>Signed in as <b>${h(S.name)}</b></span><button class="btn sm ghost" id="chg">Change</button></div><div class="tm2"><span>Alerts on this phone</span><button class="btn sm ghost" id="nt">${"Notification" in window && Notification.permission === "granted" ? "On ✓" : "Turn on"}</button></div><div class="tm2"><span>Lock the app</span><button class="btn sm ghost" id="lk">Lock</button></div></div>`);
   $$("[data-so]").forEach((b) => (b.onclick = () => signOff(P[+b.dataset.so])));
   $("#chg").onclick = () => vName(); $("#lk").onclick = () => { try { localStorage.removeItem("hkc_ok"); } catch (e) {} location.reload(); };

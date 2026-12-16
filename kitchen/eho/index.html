@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Kitchen food safety records — EHO report — Brandon Hall</title>
+<meta name="theme-color" content="#1E272C">
+<link rel="icon" href="../chef/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--k:#232D33;--or:#C8662B;--or2:#A8501D;--orbg:#F8E9DE;--ink:#1E272C;--muted:#66727A;--line:#E4DED6;--ok:#1E8A55;--okbg:#E3F3EA;--red:#C62828;--redbg:#FCEAEA;--amb:#A86200;--ambbg:#FDF1DC;--bg:#F6F2EC;--serif:"Playfair Display",Georgia,serif}
+*{box-sizing:border-box}html{background:var(--bg)}body{margin:0;color:var(--ink);font:14px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit}.hide{display:none!important}a{color:var(--or2)}
+.bar{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,#232D33,#151C20);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar .lg{width:36px;height:36px;border-radius:10px;background:#F6F2EC url(../img/logo.png) center/80% no-repeat;flex:none}
+.bar .wm{font-family:var(--serif);font-size:19px;flex:1;min-width:180px}.bar .wm b{color:#F0A26E}.bar small{display:block;font-family:Inter,sans-serif;font-size:11px;color:#B9C3C8;letter-spacing:.08em;text-transform:uppercase}
+.bar a{color:#fff;font-weight:700;font-size:13px;text-decoration:none;background:rgba(255,255,255,.1);border-radius:18px;padding:6px 12px}
+.ctl{max-width:1200px;margin:14px auto 0;padding:0 16px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 6px 18px rgba(30,39,44,.05)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:7px 13px;font-weight:700;color:var(--k);cursor:pointer}.chips button.on{background:var(--k);color:#fff;border-color:var(--k)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}.row label{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.row input[type=date]{padding:8px 10px;border:1.5px solid var(--line);border-radius:10px}
+.tg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px}.tg label{display:flex;gap:6px;align-items:center;font-weight:600;font-size:13.5px;cursor:pointer}.tg input{accent-color:var(--or);width:16px;height:16px}
+.btn{border:none;border-radius:12px;padding:11px 18px;font-weight:800;background:linear-gradient(135deg,var(--or),var(--or2));color:#fff;cursor:pointer}.btn.ghost{background:#fff;color:var(--k);border:1.5px solid var(--line)}
+.hint{color:var(--muted);font-size:13px;margin:10px 0 0}
+/* report */
+#rep{max-width:1200px;margin:14px auto 60px;padding:0 16px}
+.pg{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 24px;margin-bottom:14px}
+.cover{display:flex;gap:20px;align-items:flex-start;border-bottom:3px solid var(--or);padding-bottom:14px;margin-bottom:14px}
+.cover img{height:64px}.cover h1{font-family:var(--serif);font-size:30px;margin:0;color:var(--k);line-height:1.1}.cover .sub{color:var(--muted);font-size:14px;margin-top:4px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px;margin:10px 0}.meta div{font-size:13px}.meta b{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.note{background:var(--orbg);border-radius:10px;padding:10px 12px;font-size:13px;color:#5B2E0F;margin:10px 0}
+h2{font-family:var(--serif);font-size:22px;color:var(--k);margin:0 0 4px}h2 .n{color:var(--or)}
+h3{font-size:14px;color:var(--k);margin:18px 0 6px}
+.lead{color:var(--muted);font-size:13px;margin:0 0 10px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin:4px 0 10px}th,td{border:1px solid #DCD5CB;padding:4px 6px;text-align:left;vertical-align:top}
+th{background:#2B3A42;color:#fff;font-size:11.5px;font-weight:700}
+.g th,.g td{text-align:center;white-space:nowrap}.g td:first-child,.g th:first-child{text-align:left;white-space:normal}
+.g td.ok{background:#EEF8F1;color:#14653D;font-weight:700}.g td.bad{background:#FBE3E3;color:#B01F1F;font-weight:800}.g td.part{background:#FDF1DC;color:#8A5200;font-weight:700}.g td.off{background:#F4F1EC;color:#B7AEA3}
+.g td small{display:block;font-weight:500;font-size:10.5px;color:inherit;opacity:.85}
+.g.fz td,.g.fz th{padding:3px 4px;font-size:11.5px}
+td.fl{color:#B01F1F;font-weight:800}
+.sum td.pc{font-weight:800}.sum td.pc.ok{color:var(--ok)}.sum td.pc.part{color:var(--amb)}.sum td.pc.bad{color:var(--red)}
+.wk{border-top:2px solid var(--k);margin-top:18px;padding-top:6px}
+.sig{height:22px;vertical-align:middle}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin:4px 0 8px}.key span{display:inline-flex;align-items:center;gap:5px}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #CFC6BA}
+.kt{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0 10px}.kt th,.kt td{border:1px solid #DCD5CB;padding:3px 5px;text-align:left;vertical-align:top}.kt th{background:#2B3A42;color:#fff;font-size:11px}.kg{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.kpage{margin-bottom:14px}.kpage h3{margin:0 0 6px!important}.muted{color:var(--muted);font-size:12.5px}
+.dayh{background:var(--k);color:#fff;border-radius:8px;padding:6px 10px;font-weight:800;margin:16px 0 8px}
+.empty{color:var(--muted);font-style:italic}
+.gate{min-height:calc(100vh - 56px);display:flex;align-items:center;justify-content:center;padding:24px 16px;background:#151C20 url(../img/hero.jpg) center/cover;position:relative}.gate:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(21,28,32,.6),rgba(21,28,32,.9))}
+.gbox{position:relative;width:100%;max-width:430px;color:#fff;text-align:center}.gbox h1{font-family:var(--serif);font-size:30px;margin:10px 0 6px}.gbox p{color:#E9E4DE}
+.glass{background:#fff;color:var(--ink);border-radius:18px;padding:18px;text-align:left;margin-top:14px}.glass input{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12px;margin:6px 0 10px}.glass .btn{width:100%}
+.err{color:var(--red);font-weight:700;margin-top:8px}
+@media(max-width:800px){.kg{grid-template-columns:1fr}.pg{padding:16px 12px}.scroll{overflow-x:auto}}
+@media print{
+  @page{size:A4 landscape;margin:9mm}
+  html,body{background:#fff}.bar,.ctl,.noprint{display:none!important}
+  #rep{max-width:none;margin:0;padding:0}.pg{border:none;border-radius:0;padding:0;margin:0 0 6mm;break-after:page}.pg:last-child{break-after:auto}
+  .scroll{overflow:visible}table,.kt{font-size:10.5px}.g.fz td,.g.fz th{font-size:9.5px;padding:2px 3px}
+  tr,.kpage,table.g{break-inside:avoid}.wk{break-before:page;border-top:none;margin-top:0}.wk.first{break-before:auto}.wk h3{margin-top:10px}h2,h3{break-after:avoid}.pg.cov{break-after:auto;margin-bottom:2mm}.sum td{padding:3px 6px}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="bar"><div class="lg"></div><div class="wm">Hos<b>Kitchen</b> · EHO report<small>Brandon Hall Hotel &amp; Spa · kitchen food safety records</small></div><a href="../chef/" id="toChef">← Chef app</a></div>
+<div id="root"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="../../firebase-config.js"></script>
+<script src="../../hosfire-defs.js?v=20261216a"></script>
+<script>
+(() => {
+/* HosKitchen — EHO inspection report (16 Dec 2026).
+   Reads hosfire_kitchen for a chosen period and lays every record out day by day and week by week,
+   ready to show an Environmental Health Officer or print / save as PDF. Read-only. */
+const CHEF_CODE = "1958";            // same code as the HosKitchen Chef app
+const HEAD_CHEF = "David Damms-Ingle";
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const h = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const pad = (n) => String(n).padStart(2, "0"), ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, today = () => ymd(new Date());
+const parse = (s) => { const [y, m, d] = String(s).slice(0, 10).split("-").map(Number); return new Date(y, m - 1, d); };
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const fd = (s) => { if (!s) return ""; const d = parse(s); return `${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
+const fds = (s) => { if (!s) return ""; const d = parse(s); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
+const fdd = (s) => { const d = parse(s); return `${DOW[d.getDay()]} ${d.getDate()}`; };
+const ms = (t) => (t && t.toMillis ? t.toMillis() : typeof t === "number" ? t : t && t.seconds ? t.seconds * 1000 : 0);
+const hmOf = (t) => { const x = ms(t); if (!x) return ""; const d = new Date(x); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+const DEMO = /[?&]demo=1/.test(location.search), DK = "hosfire_demo_v1";
+const S = { data: { kitchen: [] }, from: "", to: "", first: "", preset: "thisweek", show: { sum: 1, grid: 1, temps: 1, hold: 1, clean: 1, exc: 1, staff: 1, logs: 0, days: 0 } };
+let fb = null;
+const root = $("#root");
+if (DEMO) $("#toChef").href = "../chef/?demo=1";
+
+/* ── day sheets (shared layout with HosFIRE → Kitchen) ── */
+const KF = (id) => HF_K_FORMS.find((f) => f.id === id);
+const kAdd = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+const kMon = (s) => { const d = parse(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
+const kOn = (form, d) => (S.data.kitchen || []).filter((r) => r.form === form && r.date === d).sort((a, b) => ms(a.createdAt) - ms(b.createdAt));
+const kSigned = () => new Map((S.data.kitchen || []).filter((r) => r.form === "mgr").map((r) => [r.of, r]));
+const kSig = (r) => (r && r.sig ? `<img src="${r.sig}" style="height:26px;vertical-align:middle">` : "");
+const kTick = (v) => (v === "done" || v === true ? '<b style="color:#1E8A55">✓</b>' : v === "issue" || v === false ? '<b style="color:#C62828">✗</b>' : v === "na" ? "N/A" : "");
+function kPending() {
+  const sg = kSigned(), out = [], K = S.data.kitchen || [];
+  K.filter((r) => (r.form === "open" || r.form === "close") && !sg.has(r.id)).forEach((r) => out.push({ of: r.id, target: r.form, forDate: r.date, label: `${KF(r.form).name} — ${fds(r.date)}`, by: r.byName }));
+  Array.from(new Set(K.filter((r) => r.form === "weekly").map((r) => r.week))).filter((w) => !sg.has("week:" + w)).forEach((w) => out.push({ of: "week:" + w, target: "weekly", forDate: w, label: `Weekly cleaning — w/c ${fds(w)}`, by: "" }));
+  return out.sort((a, b) => (a.forDate < b.forDate ? 1 : -1));
+}
+function kCheckHTML(f, d) {
+  const R = kOn(f.id, d), sg = kSigned();
+  if (!R.length) return `<p class="muted">Not completed.</p>`;
+  return R.map((r) => `<p style="margin:4px 0">${h(f.head[0][1])}: <b>${h((r.fields || {}).time || "")}</b> · Staff member: <b>${h(r.byName)}</b> ${kSig(r)} · Manager: ${sg.has(r.id) ? `<b>${h(sg.get(r.id).byName)}</b> ${kSig(sg.get(r.id))}` : '<span style="color:#B36B00">not yet signed</span>'}</p>
+    <table class="kt"><tr><th>Check</th><th style="width:60px">Result</th></tr>${f.sections.map(([t, items], si) => `<tr><td colspan="2" style="background:#EEF1F3;font-weight:700">${h(t)}</td></tr>` + items.map((q, i) => `<tr><td>${h(q)}</td><td>${kTick((r.items || {})["s" + si + "i" + i])}</td></tr>`).join("")).join("")}</table>
+    ${r.notes ? `<p><b>Notes / corrective action:</b> ${h(r.notes)}</p>` : ""}`).join("<hr>");
+}
+function kTempsHTML(d) {
+  const R = kOn("temps", d), P = (p) => R.filter((r) => r.part === p), L = HF_K_LIMITS;
+  const fr = P("fridge"), cell = (slot, key, max) => { const x = fr.filter((r) => r.slot === slot && r.readings && r.readings[key] !== undefined).pop(); if (!x) return ""; const v = x.readings[key]; return `<span style="${v > max ? "color:#C62828;font-weight:800" : ""}">${v}°C</span>`; };
+  const who = (slot) => fr.filter((r) => r.slot === slot).map((r) => `${h(r.byName)} ${h(r.time)}`).join(", ");
+  const tb = (rows, cols) => rows.length ? `<table class="kt"><tr>${cols.map((c) => `<th>${c[0]}</th>`).join("")}</tr>${rows.map((r) => `<tr>${cols.map((c) => `<td style="${c[2] && r.flag ? "color:#C62828;font-weight:800" : ""}">${c[1](r)}</td>`).join("")}</tr>`).join("")}</table>` : '<p class="muted">None recorded.</p>';
+  const ca = R.filter((r) => r.corrective).map((r) => `<li>${h(r.part)} ${h(r.time)} (${h(r.byName)}): ${h(r.corrective)}</li>`).join("");
+  return `<div class="kg"><div><b>Fridge / freezer temperatures</b><table class="kt"><tr><th></th><th>AM</th><th>PM</th></tr>${HF_K_FRIDGES.map((n, i) => `<tr><td>${h(n)}</td><td>${cell("am", "f" + i, L.fridgeMax)}</td><td>${cell("pm", "f" + i, L.fridgeMax)}</td></tr>`).join("")}${HF_K_FREEZERS.map((n, i) => `<tr><td>${h(n)}</td><td>${cell("am", "z" + i, L.freezerMax)}</td><td>${cell("pm", "z" + i, L.freezerMax)}</td></tr>`).join("")}</table>
+    <p class="muted" style="font-size:12px">AM: ${who("am") || "—"} · PM: ${who("pm") || "—"}</p>
+    <b>Delivery temperatures</b>${tb(P("delivery"), [["Supplier", (r) => h(r.supplier) + (r.item ? " · " + h(r.item) : "")], ["Type", (r) => h(r.type)], ["Temp", (r) => (r.temp === "" ? "—" : r.temp + "°C"), 1], ["Sign", (r) => h(r.byName)]])}</div>
+    <div><b>Cooking temperatures</b>${tb(P("cook"), [["Service", (r) => h(r.meal)], ["Item", (r) => h(r.item)], ["Temp", (r) => r.temp + "°C", 1], ["Time", (r) => h(r.time)], ["Sign", (r) => h(r.byName)]])}
+    <b>Reheating temperatures</b>${tb(P("reheat"), [["Item", (r) => h(r.item)], ["Temp", (r) => r.temp + "°C", 1], ["Sign", (r) => h(r.byName)]])}
+    <b>Cooling temperatures</b>${tb(P("cool"), [["Item", (r) => h(r.item)], ["Time", (r) => h(r.time)], ["Method", (r) => h(r.method)], ["Sign", (r) => h(r.byName)]])}</div></div>
+    ${ca ? `<p><b>Corrective actions</b></p><ul>${ca}</ul>` : ""}<p>Sheet signed: ${P("signoff").map((r) => `<b>${h(r.byName)}</b> ${kSig(r)}`).join(", ") || '<span style="color:#B36B00">not signed</span>'}</p>`;
+}
+function kCleanHTML(d) {
+  const f = KF("clean"), R = kOn("clean", d);
+  return `<table class="kt"><tr><th>Area</th><th>Tasks</th><th>Responsible</th><th>Signed</th></tr>${f.areas.map(([n, resp, t], i) => { const x = R.filter((r) => r.area === i).pop();
+    return `<tr><td><b>${h(n)}</b></td><td>${t.map((q, j) => `${x ? kTick(x.tasks[j]) : "·"} ${h(q)}`).join("<br>")}${x && x.notes ? `<br><i>${h(x.notes)}</i>` : ""}</td><td>${h(resp)}</td><td>${x ? `${h(x.byName)}<br>${kSig(x)}` : '<span style="color:#C62828">not signed</span>'}</td></tr>`; }).join("")}</table>`;
+}
+function kWeekHTML(d) {
+  const f = KF("weekly"), w = kMon(d), R = (S.data.kitchen || []).filter((r) => r.form === "weekly" && r.week === w), m = kSigned().get("week:" + w);
+  return `<p>Week commencing <b>${fds(w)}</b> · Manager: ${m ? `<b>${h(m.byName)}</b> ${kSig(m)}` : '<span style="color:#B36B00">not yet signed</span>'}</p><table class="kt"><tr><th>Day</th><th>Tasks</th><th>Sign</th></tr>${f.days.map(([dn, who, t]) => { const x = R.filter((r) => r.day === dn).pop();
+    return `<tr><td><b>${h(dn)}</b></td><td>${t.map((q, j) => `${x ? kTick(x.tasks[j]) : "·"} ${h(q)}`).join("<br>")}${x && x.notes ? `<br><i>${h(x.notes)}</i>` : ""}</td><td>${x ? `${h(x.byName)}${x.late ? " (late)" : ""}<br>${kSig(x)}` : "—"}</td></tr>`; }).join("")}</table>`;
+}
+function kLogHTML(id, d) {
+  const f = KF(id), R = kOn(id, d);
+  return R.length ? `<table class="kt"><tr><th>Date</th><th>Time</th>${f.cols.map(([, l]) => `<th>${h(l)}</th>`).join("")}<th>Sign</th></tr>${R.map((r) => `<tr><td>${fds(r.date)}</td><td>${h(r.time)}</td>${f.cols.map(([k]) => `<td>${h(r[k])}</td>`).join("")}<td>${h(r.byName)}</td></tr>`).join("")}</table>` : '<p class="muted">No entries.</p>';
+}
+function kHotHTML(d) {
+  const R = kOn("hothold", d);
+  return R.length ? `<table class="kt"><tr><th>Date</th><th>Time</th><th>Item</th><th>Temp</th><th>Corrective action</th><th>Signed</th></tr>${R.map((r) => `<tr><td>${fds(r.date)}</td><td>${h(r.time)}</td><td>${h(r.item)}</td><td style="${r.flag ? "color:#C62828;font-weight:800" : ""}">${h(r.temp)}°C</td><td>${h(r.corrective || "")}</td><td>${h(r.byName)} ${kSig(r)}</td></tr>`).join("")}</table>` : '<p class="muted">No hot holding recorded.</p>';
+}
+function kProbeHTML(d) {
+  const R = kOn("probe", d);
+  return R.length ? `<table class="kt"><tr><th>Date</th>${HF_K_PROBES.map(([, n]) => `<th>${h(n)} (ice / boil)</th>`).join("")}<th>Corrective action</th><th>Signed</th></tr>${R.map((r) => `<tr><td>${fds(r.date)} ${h(r.time || "")}</td>${HF_K_PROBES.map(([k]) => { const p = (r.probes || {})[k] || {}; return `<td style="${p.pass === false ? "color:#C62828;font-weight:800" : ""}">${p.inUse === false ? "Not in use" : `${p.ice === "" || p.ice == null ? "—" : p.ice + "°C"} / ${p.boil === "" || p.boil == null ? "—" : p.boil + "°C"} ${p.pass === false ? "✗ fail" : "✓"}`}</td>`; }).join("")}<td>${h(r.corrective || "")}</td><td>${h(r.byName)} ${kSig(r)}</td></tr>`).join("")}</table>` : '<p class="muted">No probe calibration on this day.</p>';
+}
+function kDayHTML(d) {
+  const sec = (f, body) => `<div class="kpage"><h3 style="margin:0 0 6px;color:#2B3A42">${f.icon} ${h(f.name)} <span class="muted" style="font-weight:400;font-size:13px">${h(f.ref)} · ${fd(d)}</span></h3>${body}</div>`;
+  return sec(KF("open"), kCheckHTML(KF("open"), d)) + sec(KF("temps"), kTempsHTML(d)) + sec(KF("clean"), kCleanHTML(d)) + sec(KF("close"), kCheckHTML(KF("close"), d)) +
+    sec(KF("hothold"), kHotHTML(d)) + sec(KF("probe"), kProbeHTML(d)) +
+    sec(KF("staff_food"), kLogHTML("staff_food", d)) + sec(KF("waste"), kLogHTML("waste", d)) + sec(KF("weekly"), kWeekHTML(d));
+}
+
+
+
+/* ── helpers for the report ── */
+const K = () => S.data.kitchen;
+const inP = (d) => d >= S.from && d <= S.to;
+const daysOf = (a, b) => { const o = []; for (let d = a; d <= b; d = kAdd(d, 1)) o.push(d); return o; };
+const live = (d) => d <= today() && (!S.first || d >= S.first);      // a day that should have records
+const ini = (n) => String(n || "").trim().split(/\s+/).map((w) => w[0] || "").join("").toUpperCase().slice(0, 3);
+const tOf = (r) => r.time || (r.fields && r.fields.time) || hmOf(r.createdAt);
+const by = (a, b) => (a.date === b.date ? (tOf(a) < tOf(b) ? -1 : 1) : a.date < b.date ? -1 : 1);
+const P = (form, part) => K().filter((r) => r.form === form && (!part || r.part === part) && inP(r.date)).sort(by);
+const pct = (a, b) => (b ? Math.round((a / b) * 100) : null);
+const cls = (p) => (p == null ? "" : p >= 95 ? "ok" : p >= 75 ? "part" : "bad");
+const sigI = (r) => (r && r.sig ? `<img class="sig" src="${r.sig}" alt="signature">` : "");
+const FRN = (k) => (k[0] === "f" ? HF_K_FRIDGES : HF_K_FREEZERS)[+k.slice(1)];
+const fridgeBad = (k, v) => v > (k[0] === "f" ? HF_K_LIMITS.fridgeMax : HF_K_LIMITS.freezerMax);
+
+/* essentials for one day: [label, done?, detail record(s)] */
+function dayChecks(d) {
+  const t = kOn("temps", d), fr = (s) => t.filter((x) => x.part === "fridge" && x.slot === s), dn = KF("weekly").days[(parse(d).getDay() + 6) % 7][0];
+  const sg = kSigned(), oc = (f) => kOn(f, d);
+  return {
+    open: oc("open"), close: oc("close"), am: fr("am"), pm: fr("pm"), sign: t.filter((x) => x.part === "signoff"),
+    cook: t.filter((x) => x.part === "cook"), hold: kOn("hothold", d), areas: new Set(kOn("clean", d).map((x) => x.area)).size,
+    weekly: K().filter((x) => x.form === "weekly" && x.week === kMon(d) && x.day === dn), dn,
+    mgr: oc("open").concat(oc("close")).every((r) => sg.has(r.id)) && oc("open").concat(oc("close")).length > 0
+  };
+}
+
+/* ── load ── */
+async function load() {
+  const lo = S.from, hi = kAdd(S.to, 21);     // sign-offs can be made up to 3 weeks after the sheet
+  if (DEMO) { const j = JSON.parse(localStorage.getItem(DK) || "{}"); const all = j.kitchen || []; S.first = all.reduce((m, r) => (!m || r.date < m ? r.date : m), ""); S.data.kitchen = all.filter((r) => r.date >= kAdd(lo, -7) && r.date <= hi); return; }
+  if (!fb) { firebase.apps.length || firebase.initializeApp(firebaseConfig); fb = { auth: firebase.auth(), db: firebase.firestore() }; }
+  if (!fb.auth.currentUser) await fb.auth.signInWithEmailAndPassword(HF_KIOSK.email, HF_KIOSK.pw);
+  const col = fb.db.collection("hosfire_kitchen");
+  const [r, f] = await Promise.all([col.where("date", ">=", kAdd(lo, -7)).where("date", "<=", hi).get(), S.first ? null : col.orderBy("date").limit(1).get()]);
+  S.data.kitchen = r.docs.map((d) => ({ id: d.id, ...d.data() }));
+  if (f && !f.empty) S.first = f.docs[0].data().date;
+}
+
+/* ── period presets ── */
+function preset(k) {
+  const t = today(), m = kMon(t), d = parse(t);
+  const som = ymd(new Date(d.getFullYear(), d.getMonth(), 1)), eom = (y, mo) => ymd(new Date(y, mo + 1, 0));
+  const map = { thisweek: [m, kAdd(m, 6)], lastweek: [kAdd(m, -7), kAdd(m, -1)], last4: [kAdd(m, -21), kAdd(m, 6)], thismonth: [som, eom(d.getFullYear(), d.getMonth())],
+    lastmonth: [ymd(new Date(d.getFullYear(), d.getMonth() - 1, 1)), eom(d.getFullYear(), d.getMonth() - 1)] };
+  return map[k];
+}
+
+/* ── controls ── */
+function controls() {
+  const C = [["thisweek", "This week"], ["lastweek", "Last week"], ["last4", "Last 4 weeks"], ["thismonth", "This month"], ["lastmonth", "Last month"], ["custom", "Choose dates"]];
+  const T = [["sum", "Summary"], ["grid", "Week-by-week grids"], ["temps", "Temperature logs"], ["hold", "Hot holding and probes"], ["clean", "Cleaning detail"], ["exc", "Exceptions and corrective actions"], ["staff", "Staff signature key"], ["logs", "Staff food and waste logs"], ["days", "Full daily sheets (long)"]];
+  return `<div class="ctl noprint"><div class="panel">
+    <div class="chips">${C.map(([k, l]) => `<button data-pr="${k}" class="${S.preset === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div class="row"><div><label>From</label><input type="date" id="f1" value="${S.from}"></div><div><label>To</label><input type="date" id="f2" value="${S.to}"></div>
+      <button class="btn ghost" id="go">Show</button><span style="flex:1"></span><button class="btn" id="pr">🖨 Print or save as PDF</button></div>
+    <div class="tg">${T.map(([k, l]) => `<label><input type="checkbox" data-sh="${k}" ${S.show[k] ? "checked" : ""}>${l}</label>`).join("")}</div>
+    <p class="hint">Tip for an inspection: choose the weeks the officer asks for, then Print → Save as PDF (it prints landscape, one section per page). Tick <b>Full daily sheets</b> to add every day's completed forms exactly as recorded.</p></div></div>`;
+}
+
+/* ── 1. summary ── */
+function summary() {
+  const D = daysOf(S.from, S.to).filter(live), n = D.length, C = D.map(dayChecks);
+  const cnt = (fn) => C.filter(fn).length, all = (form) => P(form), fl = (rs) => rs.filter((r) => r.flag).length;
+  const weeks = Array.from(new Set(D.map(kMon))), probeWeeks = weeks.filter((w) => K().some((r) => r.form === "probe" && r.date >= w && r.date <= kAdd(w, 6))).length;
+  const sg = kSigned(), oc = all("open").concat(all("close")), ocS = oc.filter((r) => sg.has(r.id)).length, wkS = weeks.filter((w) => sg.has("week:" + w)).length;
+  const row = (ref, name, req, done, of, issues, note) => { const p = of != null ? pct(done, of) : null;
+    return `<tr><td><b>${h(name)}</b> <span class="muted">${h(ref)}</span></td><td>${h(req)}</td><td>${of != null ? `${done} of ${of}` : done}</td><td class="pc ${cls(p)}">${p == null ? "—" : p + "%"}</td><td class="${issues ? "fl" : ""}">${issues || 0}</td><td>${note || ""}</td></tr>`; };
+  const tp = (part) => P("temps", part);
+  const firstNote = S.first && S.from < S.first ? `<div class="note">Digital records started on <b>${fd(S.first)}</b>. Days before that are not counted here.</div>` : "";
+  return `<div class="pg"><h2><span class="n">1.</span> Summary</h2><p class="lead">How completely each check was done over the ${n} day${n === 1 ? "" : "s"} in this period${S.to > today() ? " up to today" : ""}. Issues are readings outside the safe limit or checks marked as not done; each has a corrective action in section ${S.show.exc ? "6" : "6 (tick Exceptions to include it)"}.</p>${firstNote}<div class="key"><span><i style="background:#EEF8F1"></i>95% or more</span><span><i style="background:#FDF1DC"></i>75–94%</span><span><i style="background:#FBE3E3"></i>below 75%</span></div>
+    <div class="scroll"><table class="sum"><tr><th>Check</th><th>Required</th><th>Completed</th><th>Compliance</th><th>Issues</th><th>Notes</th></tr>
+    ${row("BHK-01", "Opening daily checks", "Every day", cnt((c) => c.open.length), n, fl(all("open")))}
+    ${row("BHK-02", "Fridge and freezer temperatures — AM", "Every day", cnt((c) => c.am.length), n, tp("fridge").filter((r) => r.slot === "am" && r.flag).length)}
+    ${row("BHK-02", "Fridge and freezer temperatures — PM", "Every day", cnt((c) => c.pm.length), n, tp("fridge").filter((r) => r.slot === "pm" && r.flag).length)}
+    ${row("BHK-02", "Cooking temperatures (core 75°C)", "Each service", tp("cook").length, null, fl(tp("cook")), `Probed on ${cnt((c) => c.cook.length)} of ${n} days`)}
+    ${row("BHK-02", "Reheating / cooling / deliveries", "As they happen", `${tp("reheat").length} / ${tp("cool").length} / ${tp("delivery").length}`, null, fl(tp("reheat")) + fl(tp("delivery")))}
+    ${row("BHK-02", "Daily temperature sheet signed", "Every day", cnt((c) => c.sign.length), n, 0)}
+    ${row("BHK-08", "Hot holding (63°C or above)", "During service", all("hothold").length, null, fl(all("hothold")), `Recorded on ${cnt((c) => c.hold.length)} of ${n} days`)}
+    ${row("BHK-09", "Probe calibration (yellow, white, red)", "Weekly", probeWeeks, weeks.length, fl(all("probe")))}
+    ${row("BHK-03", "Daily cleaning — all 5 areas signed", "Every day", cnt((c) => c.areas === 5), n, fl(all("clean")), `${C.reduce((s, c) => s + c.areas, 0)} of ${n * 5} area sign-offs`)}
+    ${row("BHK-04", "Weekly deep-clean task for the day", "Every day", cnt((c) => c.weekly.length), n, fl(K().filter((r) => r.form === "weekly" && inP(r.date))))}
+    ${row("BHK-05", "Closing daily checks", "Every day", cnt((c) => c.close.length), n, fl(all("close")))}
+    ${row("Sign-off", "Head Chef / manager sign-off of opening and closing sheets", "Each sheet", ocS, oc.length, 0)}
+    ${row("Sign-off", "Head Chef / manager sign-off of weekly cleaning", "Each week", wkS, weeks.length, 0)}
+    </table></div>
+    </div>`;
+}
+
+/* ── 2. week-by-week grids ── */
+function weekGrid(w, wi) {
+  const D = daysOf(w, kAdd(w, 6)), C = D.map((d) => (inP(d) && live(d) ? dayChecks(d) : null)), sg = kSigned();
+  const head = `<tr><th style="width:24%">Check</th>${D.map((d) => `<th>${fdd(d)}</th>`).join("")}</tr>`;
+  const one = (rs) => { const r = rs[rs.length - 1]; return `✓<small>${h(tOf(r))} ${h(ini(r.byName))}</small>`; };
+  const cell = (i, ok, html, part) => (!C[i] ? `<td class="off">${inP(D[i]) && D[i] > today() ? "" : "·"}</td>` : ok ? `<td class="ok">${html}</td>` : part ? `<td class="part">${part}</td>` : `<td class="bad">✗<small>not done</small></td>`);
+  const R = (label, fn) => `<tr><td>${label}</td>${D.map((d, i) => (C[i] ? fn(C[i], i) : cell(i))).join("")}</tr>`;
+  const grid = `<table class="g">${head}
+    ${R("Opening checks (BHK-01)", (c, i) => cell(i, c.open.length, c.open.length && one(c.open)))}
+    ${R("Fridges and freezers — AM (BHK-02)", (c, i) => cell(i, c.am.length && !c.am.some((x) => x.flag), c.am.length && one(c.am), c.am.length ? "⚠<small>out of range</small>" : ""))}
+    ${R("Fridges and freezers — PM (BHK-02)", (c, i) => cell(i, c.pm.length && !c.pm.some((x) => x.flag), c.pm.length && one(c.pm), c.pm.length ? "⚠<small>out of range</small>" : ""))}
+    ${R("Cooking temperatures probed", (c, i) => cell(i, c.cook.length && !c.cook.some((x) => x.flag), `${c.cook.length}<small>readings</small>`, c.cook.length ? `${c.cook.length}<small>1+ below 75°C</small>` : ""))}
+    ${R("Hot holding checked (BHK-08)", (c, i) => cell(i, c.hold.length && !c.hold.some((x) => x.flag), `${c.hold.length}<small>readings</small>`, c.hold.length ? `${c.hold.length}<small>1+ below 63°C</small>` : ""))}
+    ${R("Daily cleaning — areas signed (BHK-03)", (c, i) => cell(i, c.areas === 5, "5/5", c.areas ? `${c.areas}/5` : ""))}
+    ${R("Weekly deep-clean task (BHK-04)", (c, i) => cell(i, c.weekly.length, c.weekly.length && one(c.weekly)))}
+    ${R("Temperature sheet signed", (c, i) => cell(i, c.sign.length, c.sign.length && one(c.sign)))}
+    ${R("Closing checks (BHK-05)", (c, i) => cell(i, c.close.length, c.close.length && one(c.close)))}
+    ${R("Head Chef sign-off (opening and closing)", (c, i) => cell(i, c.mgr, "✓", c.open.length || c.close.length ? "<small>awaiting</small>" : ""))}
+  </table>`;
+  // fridge / freezer readings, AM and PM for each day
+  const units = HF_K_FRIDGES.map((n, i) => ["f" + i, n]).concat(HF_K_FREEZERS.map((n, i) => ["z" + i, n]));
+  const rd = (d, slot, k) => { const x = kOn("temps", d).filter((r) => r.part === "fridge" && r.slot === slot && r.readings && r.readings[k] !== undefined).pop(); return x ? x.readings[k] : null; };
+  const who = (d, slot) => { const x = kOn("temps", d).filter((r) => r.part === "fridge" && r.slot === slot).pop(); return x ? `${h(ini(x.byName))}<br>${h(x.time || "")}` : ""; };
+  const fr = `<table class="g fz"><tr><th rowspan="2" style="width:12%">Unit (limit)</th>${D.map((d) => `<th colspan="2">${fdd(d)}</th>`).join("")}</tr><tr>${D.map(() => "<th>AM</th><th>PM</th>").join("")}</tr>
+    ${units.map(([k, n]) => `<tr><td>${h(n)} <span class="muted">(${k[0] === "f" ? "0–5°C" : "≤ -18°C"})</span></td>${D.map((d, i) => ["am", "pm"].map((s) => { if (!C[i]) return `<td class="off"></td>`; const v = rd(d, s, k); return v == null ? `<td></td>` : `<td class="${fridgeBad(k, v) ? "bad" : ""}">${v}°</td>`; }).join("")).join("")}</tr>`).join("")}
+    <tr><td><b>Checked by / time</b></td>${D.map((d, i) => ["am", "pm"].map((s) => `<td style="font-size:10px;white-space:normal">${C[i] ? who(d, s) : ""}</td>`).join("")).join("")}</tr></table>`;
+  // cleaning by area
+  const f = KF("clean"), wf = KF("weekly");
+  const cl = `<table class="g"><tr><th style="width:24%">Area (responsible)</th>${D.map((d) => `<th>${fdd(d)}</th>`).join("")}</tr>
+    ${f.areas.map(([n, resp], ai) => `<tr><td>${h(n)} <span class="muted">(${h(resp)})</span></td>${D.map((d, i) => { if (!C[i]) return `<td class="off"></td>`; const x = kOn("clean", d).filter((r) => r.area === ai).pop(); return !x ? `<td class="bad">✗</td>` : x.flag ? `<td class="part">⚠<small>${h(ini(x.byName))} part</small></td>` : `<td class="ok">✓<small>${h(ini(x.byName))} ${h(hmOf(x.createdAt))}</small></td>`; }).join("")}</tr>`).join("")}
+    <tr><td>Weekly deep clean <span class="muted">(task of the day)</span></td>${D.map((d, i) => { const x = C[i] && C[i].weekly.pop && C[i].weekly[C[i].weekly.length - 1]; const task = wf.days[i][2][0]; return !C[i] ? `<td class="off"></td>` : x ? `<td class="${x.flag ? "part" : "ok"}" title="${h(wf.days[i][2].join("; "))}">✓<small>${h(ini(x.byName))}${x.late ? " late" : ""}</small></td>` : `<td class="bad" title="${h(task)}">✗</td>`; }).join("")}</tr>
+    <tr><td class="muted">Weekly task</td>${wf.days.map(([, , t]) => `<td style="white-space:normal;font-size:10.5px;color:var(--muted)">${h(t[0])}</td>`).join("")}</tr></table>`;
+  const m = sg.get("week:" + w);
+  return `<div class="wk${wi ? "" : " first"}"><h3>Week commencing ${fd(w)}${m ? ` · weekly cleaning signed off by ${h(m.byName)}` : ""}</h3>
+    <div class="scroll">${grid}</div><h3>Fridge and freezer temperatures (°C)</h3><div class="scroll">${fr}</div><h3 style="break-before:page">Cleaning — who signed each area · week commencing ${fds(w)}</h3><div class="scroll">${cl}</div></div>`;
+}
+function grids() {
+  const weeks = []; for (let w = kMon(S.from); w <= S.to; w = kAdd(w, 7)) weeks.push(w);
+  return `<div class="pg"><h2><span class="n">2.</span> Week by week</h2><p class="lead">One block per week. Each cell shows the time and the initials of the person who did the check (see the staff key). Red ✗ = not recorded that day; amber = recorded with an issue; grey = outside this period or before records started.</p>
+    <div class="key"><span><i style="background:#EEF8F1"></i>Done</span><span><i style="background:#FDF1DC"></i>Done with an issue / part done</span><span><i style="background:#FBE3E3"></i>Not done / out of range</span><span><i style="background:#F4F1EC"></i>Not in period</span></div>
+    ${weeks.map(weekGrid).join("")}</div>`;
+}
+
+/* ── 3. temperature logs ── */
+const tbl = (rows, cols, empty) => rows.length ? `<div class="scroll"><table><tr>${cols.map((c) => `<th>${c[0]}</th>`).join("")}</tr>${rows.map((r) => `<tr>${cols.map((c) => `<td class="${c[2] && r.flag ? "fl" : ""}">${c[1](r)}</td>`).join("")}</tr>`).join("")}</table></div>` : `<p class="empty">${empty || "None recorded in this period."}</p>`;
+const cDate = ["Date", (r) => fds(r.date)], cTime = ["Time", (r) => h(tOf(r))], cBy = ["Signed by", (r) => `${h(r.byName)} ${sigI(r)}`], cCA = ["Corrective action", (r) => h(r.corrective || "")];
+function temps() {
+  const fr = P("temps", "fridge");
+  return `<div class="pg"><h2><span class="n">3.</span> Temperature records (BHK-02)</h2><p class="lead">Every reading in the period, oldest first. Safe limits: fridges ${h(HF_K_LIMITS.text.fridge)}, freezers ${h(HF_K_LIMITS.text.freezer)}, cooking and reheating ${h(HF_K_LIMITS.text.cook)}, chilled deliveries ${h(HF_K_LIMITS.text.delChilled)}, frozen deliveries ${h(HF_K_LIMITS.text.delFrozen)}.</p>
+    <h3>Fridge and freezer checks</h3>${tbl(fr, [cDate, ["Check", (r) => String(r.slot).toUpperCase()], cTime, ["Readings", (r) => Object.entries(r.readings || {}).map(([k, v]) => `<span class="${fridgeBad(k, v) ? "fl" : ""}">${h(FRN(k))} ${v}°C</span>`).join(" · ")], cCA, cBy])}
+    <h3>Cooking temperatures</h3>${tbl(P("temps", "cook"), [cDate, cTime, ["Service", (r) => h(r.meal)], ["Item", (r) => h(r.item)], ["Core temp", (r) => r.temp + "°C", 1], cCA, cBy])}
+    <h3>Reheating temperatures</h3>${tbl(P("temps", "reheat"), [cDate, cTime, ["Item", (r) => h(r.item)], ["Core temp", (r) => r.temp + "°C", 1], cCA, cBy])}
+    <h3>Cooling</h3>${tbl(P("temps", "cool"), [cDate, cTime, ["Item", (r) => h(r.item)], ["Method", (r) => h(r.method)], ["Note", (r) => h(r.corrective || "")], cBy])}
+    <h3>Deliveries</h3>${tbl(P("temps", "delivery"), [cDate, cTime, ["Supplier", (r) => h(r.supplier)], ["Type", (r) => h(r.type)], ["Temp", (r) => (r.temp === "" ? "—" : r.temp + "°C"), 1], ["Items", (r) => h(r.item || "")], cCA, cBy])}
+    <h3>Daily temperature sheet signed</h3>${tbl(P("temps", "signoff"), [cDate, cTime, cBy])}</div>`;
+}
+
+/* ── 4. hot holding and probes ── */
+function hold() {
+  const pr = P("probe"), pv = (p, k) => (p[k] === "" || p[k] == null ? "—" : p[k] + "°C");
+  return `<div class="pg"><h2><span class="n">4.</span> Hot holding (BHK-08) and probe calibration (BHK-09)</h2>
+    <h3>Hot holding</h3><p class="lead">${h(HF_K_HOLD_TEXT)}</p>
+    ${tbl(P("hothold"), [cDate, cTime, ["Item", (r) => h(r.item)], ["Temp", (r) => r.temp + "°C", 1], ["Result", (r) => (r.flag ? "Below 63°C" : "✓ 63°C or above"), 1], cCA, cBy])}
+    <h3>Probe calibration</h3><p class="lead">${h(HF_K_PROBE.text)} Checked at least once a week.</p>
+    ${tbl(pr, [cDate, cTime].concat(HF_K_PROBES.map(([k, n, c]) => [`<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${c};border:1px solid #fff;margin-right:4px"></span>${h(n)}<br><span style="font-weight:400">iced / boiling</span>`, (r) => { const p = (r.probes || {})[k] || {}; return p.inUse === false ? '<span class="muted">Not in use</span>' : `<span class="${p.pass === false ? "fl" : ""}">${pv(p, "ice")} / ${pv(p, "boil")} ${p.pass === false ? "✗ fail" : "✓ pass"}</span>`; }]), [cCA, cBy]), "No probe calibration recorded in this period.")}</div>`;
+}
+
+/* ── 5. cleaning detail ── */
+function clean() {
+  const f = KF("clean"), wf = KF("weekly"), sg = kSigned(), weeks = []; for (let w = kMon(S.from); w <= S.to; w = kAdd(w, 7)) weeks.push(w);
+  const tasks = (list, r) => { const miss = list.filter((q, j) => !(r.tasks && r.tasks[j])); return miss.length ? `${list.length - miss.length} of ${list.length} done. <b class="fl">Not done:</b> ${miss.map(h).join("; ")}` : `✓ All ${list.length} tasks done`; };
+  const area = P("clean");
+  return `<div class="pg"><h2><span class="n">5.</span> Cleaning records (BHK-03 and BHK-04)</h2>
+    <h3>Daily cleaning — every area sign-off</h3>${tbl(area, [cDate, ["Time", (r) => h(hmOf(r.createdAt))], ["Area", (r) => `<b>${h(r.areaName)}</b>`], ["Tasks", (r) => tasks(f.areas[r.area] ? f.areas[r.area][2] : [], r), 0], ["Notes", (r) => h(r.notes || "")], cBy])}
+    <h3>Weekly deep cleaning</h3>${weeks.map((w) => { const R = K().filter((r) => r.form === "weekly" && r.week === w).sort(by), m = sg.get("week:" + w);
+      return `<p style="margin:10px 0 4px"><b>Week commencing ${fd(w)}</b> · Head Chef sign-off: ${m ? `<b>${h(m.byName)}</b> ${fds(m.date)} ${sigI(m)}` : '<span class="fl">not yet signed</span>'}</p>
+      <div class="scroll"><table><tr><th>Day</th><th>Responsible</th><th>Tasks</th><th>Recorded</th><th>Notes</th><th>Signed by</th></tr>${wf.days.map(([dn, who, t]) => { const x = R.filter((r) => r.day === dn).pop();
+        return `<tr><td><b>${h(dn)}</b></td><td>${h(who)}</td><td>${x ? tasks(t, x) : t.map(h).join("<br>")}</td><td>${x ? `${fds(x.date)} ${h(hmOf(x.createdAt))}${x.late ? ' <b class="fl">late</b>' : ""}` : '<span class="fl">not recorded</span>'}</td><td>${x ? h(x.notes || "") : ""}</td><td>${x ? `${h(x.byName)} ${sigI(x)}` : ""}</td></tr>`; }).join("")}</table></div>`; }).join("")}</div>`;
+}
+
+/* ── 6. exceptions ── */
+function exceptions() {
+  const what = (r) => {
+    if (r.form === "temps") { if (r.part === "fridge") return `${String(r.slot).toUpperCase()} fridge check: ` + Object.entries(r.readings || {}).filter(([k, v]) => fridgeBad(k, v)).map(([k, v]) => `${FRN(k)} ${v}°C`).join(", "); return `${r.part === "delivery" ? "Delivery " + (r.supplier || "") + " " + (r.type || "") : (r.part === "cook" ? "Cooking " : "Reheating ") + (r.item || "")} ${r.temp !== "" && r.temp != null ? r.temp + "°C" : ""}`; }
+    if (r.form === "hothold") return `Hot holding ${r.item} ${r.temp}°C`;
+    if (r.form === "probe") return "Probe outside ±1°C: " + HF_K_PROBES.filter(([k]) => ((r.probes || {})[k] || {}).pass === false).map(([, n]) => n).join(", ");
+    if (r.form === "clean") return `${r.areaName}: not all tasks done`;
+    if (r.form === "weekly") return `Weekly ${r.day}: not all tasks done`;
+    if (r.form === "open" || r.form === "close") { const f = KF(r.form), bad = []; f.sections.forEach(([, items], si) => items.forEach((q, i) => { const v = (r.items || {})["s" + si + "i" + i]; if (v === "issue") bad.push(q); })); return `${f.name}: ${bad.join("; ") || r.issues + " issue(s)"}`; }
+    return r.form;
+  };
+  const fl = K().filter((r) => r.flag && inP(r.date) && r.form !== "mgr").sort(by);
+  const miss = []; daysOf(S.from, S.to).filter(live).forEach((d) => { if (d === today()) return; const c = dayChecks(d), m = [];
+    if (!c.open.length) m.push("opening checks"); if (!c.am.length) m.push("AM fridges"); if (!c.pm.length) m.push("PM fridges"); if (c.areas < 5) m.push(`cleaning (${c.areas}/5 areas)`); if (!c.weekly.length) m.push(`weekly task (${c.dn})`); if (!c.sign.length) m.push("temperature sheet signature"); if (!c.close.length) m.push("closing checks");
+    if (m.length) miss.push([d, m]); });
+  return `<div class="pg"><h2><span class="n">6.</span> Exceptions and corrective actions</h2><p class="lead">Every reading outside the safe limit and every check marked as not done, with what the team did about it. The system will not save an out-of-range reading without a corrective action.</p>
+    ${tbl(fl, [cDate, ["Time", (r) => h(tOf(r))], ["Form", (r) => h(KF(r.form) ? KF(r.form).ref : r.form)], ["What happened", (r) => h(what(r))], ["Corrective action / note", (r) => h(r.corrective || r.notes || "")], cBy], "Nothing out of range or marked as not done in this period.")}
+    <h3>Days with a check not recorded</h3>${miss.length ? `<div class="scroll"><table><tr><th style="width:18%">Date</th><th>Not recorded</th></tr>${miss.map(([d, m]) => `<tr><td>${fd(d)}</td><td>${h(m.join(", "))}</td></tr>`).join("")}</table></div>` : '<p class="empty">Every daily check was recorded on every day in this period.</p>'}</div>`;
+}
+
+/* ── 7. staff key ── */
+function staffKey() {
+  const m = new Map(); K().filter((r) => inP(r.date) && r.byName).forEach((r) => { const x = m.get(r.byName) || { n: 0, sig: "" }; x.n++; if (!x.sig && r.sig) x.sig = r.sig; m.set(r.byName, x); });
+  const L = Array.from(m.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  return `<div class="pg"><h2><span class="n">7.</span> Staff signature key</h2><p class="lead">Everyone who recorded a check in this period, with the initials used in the grids and a sample of their signature.</p>
+    ${L.length ? `<div class="scroll"><table><tr><th>Initials</th><th>Name</th><th>Entries</th><th>Signature</th></tr>${L.map(([n, x]) => `<tr><td><b>${h(ini(n))}</b></td><td>${h(n)}</td><td>${x.n}</td><td>${x.sig ? `<img class="sig" style="height:30px" src="${x.sig}" alt="">` : ""}</td></tr>`).join("")}</table></div>` : '<p class="empty">No entries in this period.</p>'}</div>`;
+}
+
+/* ── 8. food logs, 9. daily sheets ── */
+function logs() {
+  return `<div class="pg"><h2><span class="n">8.</span> Staff food log (BHK-06) and food wastage (BHK-07)</h2>
+    <h3>Staff food</h3>${tbl(P("staff_food"), [cDate, cTime, ["Item", (r) => h(r.item)], ["Quantity", (r) => h(r.qty)], ["Signed", (r) => h(r.byName)]])}
+    <h3>Food wastage</h3>${tbl(P("waste"), [cDate, cTime, ["Item", (r) => h(r.item)], ["Quantity", (r) => h(r.qty)], ["Reason", (r) => h(r.reason)], ["Signed", (r) => h(r.byName)]])}</div>`;
+}
+function days() {
+  return `<div class="pg"><h2><span class="n">9.</span> Full daily sheets</h2><p class="lead">Every form completed each day, exactly as recorded, with signatures.</p>
+    ${daysOf(S.from, S.to).filter(live).map((d) => `<div class="dayh">${fd(d)}</div>${kDayHTML(d)}`).join("")}</div>`;
+}
+
+/* ── render ── */
+function render() {
+  const n = daysOf(S.from, S.to).length, now = new Date();
+  const cover = `<div class="pg cov"><div class="cover"><img src="../img/logo.png" alt="Brandon Hall"><div><h1>Kitchen food safety records</h1><div class="sub">Brandon Hall Hotel &amp; Spa · The Clarendon kitchen</div></div></div>
+    <div class="meta"><div><b>Period</b>${fd(S.from)} to ${fd(S.to)} (${n} days)</div><div><b>Head Chef</b>${h(HEAD_CHEF)}</div><div><b>Prepared</b>${now.getDate()} ${MON[now.getMonth()]} ${now.getFullYear()} at ${pad(now.getHours())}:${pad(now.getMinutes())}</div><div><b>Records held on</b>HosKitchen (HosPRO)</div></div>
+    <div class="note">Every check is recorded on HosKitchen at the time it is done. Each entry stores the staff member's name, the date and time, and their signature. Entries cannot be changed or deleted afterwards; corrections are made as new entries. The Head Chef reviews and signs off the opening, closing and weekly sheets.</div>
+    <p class="muted" style="margin:6px 0 0">Forms covered: BHK-01 Opening daily checks · BHK-02 Daily temperature checks · BHK-03 Daily cleaning · BHK-04 Weekly cleaning · BHK-05 Closing daily checks · BHK-06 Staff food log · BHK-07 Food wastage · BHK-08 Hot holding · BHK-09 Probe calibration.</p></div>`;
+  const sh = S.show;
+  root.innerHTML = controls() + `<div id="rep">${cover}${sh.sum ? summary() : ""}${sh.grid ? grids() : ""}${sh.temps ? temps() : ""}${sh.hold ? hold() : ""}${sh.clean ? clean() : ""}${sh.exc ? exceptions() : ""}${sh.staff ? staffKey() : ""}${sh.logs ? logs() : ""}${sh.days ? days() : ""}</div>`;
+  $$("[data-pr]").forEach((b) => (b.onclick = () => { S.preset = b.dataset.pr; if (S.preset !== "custom") { [S.from, S.to] = preset(S.preset); refresh(); } else render(); }));
+  $("#go").onclick = () => { const a = $("#f1").value, b = $("#f2").value; if (!a || !b) return; S.preset = "custom"; [S.from, S.to] = a <= b ? [a, b] : [b, a]; refresh(); };
+  $$("[data-sh]").forEach((c) => (c.onchange = () => { S.show[c.dataset.sh] = c.checked ? 1 : 0; render(); }));
+  $("#pr").onclick = () => window.print();
+}
+async function refresh() {
+  root.innerHTML = controls() + `<div id="rep"><div class="pg"><p class="muted">Loading records…</p></div></div>`;
+  try { await load(); render(); } catch (err) { root.innerHTML = controls() + `<div id="rep"><div class="pg"><p class="err">Could not load the records: ${h(err.message)}</p></div></div>`; }
+}
+
+/* ── gate: Head Chef code ── */
+function gate() {
+  root.innerHTML = `<div class="gate"><div class="gbox"><h1>EHO inspection report</h1><p>All the kitchen's temperature, cleaning and safety checks, day by day and week by week — ready to show an Environmental Health Officer or save as a PDF.</p>
+    <div class="glass"><b>Head Chef code</b><input id="cd" type="password" inputmode="numeric" autocomplete="off" placeholder="Same code as the Chef app"><button class="btn" id="go">Open the report</button><div class="err" id="e"></div></div></div></div>`;
+  $("#cd").onkeydown = (e) => { if (e.key === "Enter") $("#go").click(); };
+  $("#go").onclick = () => { if ($("#cd").value.trim() !== CHEF_CODE) { $("#e").textContent = "That code is not right."; return; } try { localStorage.setItem("hkc_ok", "1"); } catch (e) {} start(); };
+}
+function start() { const q = new URLSearchParams(location.search); S.preset = q.get("p") || S.preset; [S.from, S.to] = q.get("from") && q.get("to") ? [q.get("from"), q.get("to")] : preset(S.preset) || preset("thisweek"); if (q.get("from")) S.preset = "custom"; refresh(); }
+let ok = false; try { ok = localStorage.getItem("hkc_ok") === "1"; } catch (e) {}
+ok || DEMO ? start() : gate();
+})();
+</script>
+</body>
+</html>

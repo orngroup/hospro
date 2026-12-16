@@ -94,7 +94,7 @@ canvas.sig{width:100%;height:140px;border:1.5px dashed #CFC6BA;border-radius:12p
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="../firebase-config.js"></script>
-<script src="../hosfire-defs.js?v=20261115b"></script>
+<script src="../hosfire-defs.js?v=20261216a"></script>
 <script>
 (() => {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -152,7 +152,7 @@ const sigOK = (e) => { const c = $("#sig"); if (c && !c._drawn) { e.textContent 
 
 /* ── code and name ── */
 const IMG = { open: "open", temps: "temps", clean: "clean", weekly: "weekly", close: "close" };
-const DESC = { open: "Safety, temperatures, hygiene and prep before service", temps: "Fridges AM and PM, cooking, deliveries, reheating and cooling", clean: "Five areas, each signed by the person responsible", weekly: "Today's deep-clean tasks, Monday to Sunday", close: "Food stored, kitchen cleaned, equipment off and secured", staff_food: "Record staff meals taken", waste: "Record anything thrown away, and why" };
+const DESC = { open: "Safety, temperatures, hygiene and prep before service", temps: "Fridges AM and PM, cooking, deliveries, reheating and cooling", clean: "Five areas, each signed by the person responsible", weekly: "Today's deep-clean tasks, Monday to Sunday", close: "Food stored, kitchen cleaned, equipment off and secured", staff_food: "Record staff meals taken", waste: "Record anything thrown away, and why", hothold: "Food kept hot for service — 63°C or above", probe: "Yellow, white and red probes — iced and boiling water" };
 const setBg = (img) => { const b = $("#bgimg"); if (img) { b.style.backgroundImage = `url(img/${img}.jpg)`; b.classList.add("on"); } else b.classList.remove("on"); };
 const wide = (on) => { app.classList.toggle("formv", !on); if (on) setBg(null); };
 const ban = (f, sub) => `<div class="fban" style="background-image:url(img/${IMG[f.id] || "hero"}.jpg)"><div><span>${h(f.ref)}${sub ? " · " + h(sub) : ""}</span><h1>${f.icon} ${h(f.name)}</h1></div></div>`;
@@ -191,6 +191,9 @@ function status(f) {
   if (f.kind === "week") { const wk = mondayOf(d), r = st.recs.filter((x) => x.form === "weekly" && x.week === wk && x.part !== "mgr"), dn = HF_K_FORMS.find((x) => x.id === "weekly").days[(new Date().getDay() + 6) % 7][0];
     const done = new Set(r.map((x) => x.day)); return [done.has(dn) ? "ok" : "due", `${done.size}/7 days · ${dn} ${done.has(dn) ? "✓" : "due"}`]; }
   if (f.kind === "log") { const n = recsOn(f.id).length; return ["n", n ? `${n} today` : "Add as needed"]; }
+  if (f.kind === "hothold") { const r = recsOn("hothold"), bad = r.filter((x) => x.flag).length; return [bad ? "due" : r.length ? "ok" : "n", r.length ? `${r.length} today${bad ? ` · ${bad} below 63°C` : ""}` : "Record during service"]; }
+  if (f.kind === "probe") { const last = st.recs.filter((x) => x.form === "probe").map((x) => x.date).sort().pop(), days = last ? Math.round((new Date(today() + "T12:00") - new Date(last + "T12:00")) / 864e5) : null;
+    return last == null ? ["due", "Due — none in the last week"] : days >= HF_K_PROBE.everyDays ? ["due", `Due — last done ${fdate(last)}`] : ["ok", `✓ ${days === 0 ? "Done today" : "Last done " + fdate(last)}`]; }
   return ["n", ""];
 }
 function todayProgress() {
@@ -213,14 +216,15 @@ function viewHome() {
     <p class="muted" style="margin:10px 2px 0">Anything outside these limits, or not done? Record it with what you did about it — it is flagged to the Head Chef and management.</p>
     <h3>Today's checks and training</h3><div class="grid g3">${["open", "temps", "clean", "weekly", "close"].map((id) => photo(F(id))).join("")}
       <a class="pc" href="../hosfire-training.html?course=kt${Q}"><div class="im" style="background-image:url(img/training.jpg)"><span class="st n">Every year</span><span class="ref">Training</span><span class="ico">🎓</span></div><div class="bd"><b>Kitchen training</b><span>Food safety, allergens and kitchen chemicals — about 30 minutes, with a certificate.</span><div class="ft"><span style="flex:none;margin:0;font-size:13px;color:var(--muted);font-weight:600">New starters: before first shift</span><em>Start →</em></div></div></a></div>
+    <h3>Hot holding and probes</h3><div class="grid g3">${mini(F("hothold"))}${mini(F("probe"))}</div>
     <h3>Logs and sign-off</h3><div class="grid g3">${mini(F("staff_food"))}${mini(F("waste"))}
       <button class="pc mini dark" data-m="1"><div class="ci">✍️</div><div class="bd"><b>Manager sign-off</b><span>Head Chef: review and sign the opening, closing and weekly sheets.</span><div style="margin-top:8px"><span class="st ${unsigned ? "part" : "ok"}">${unsigned ? unsigned + " to sign" : "All signed"}</span></div></div><em class="go">Sign →</em></button></div>
-    <h3>Useful links</h3><div class="links"><a href="forms/">🖨 Print blank forms</a><a href="../fire/${DEMO ? "?demo=1" : ""}">🔥 Fire safety and fire training</a><a href="../hosfire.html${DEMO ? "?demo=1" : ""}">🔐 HosFIRE — management login</a></div>
+    <h3>Useful links</h3><div class="links"><a href="forms/">🖨 Print blank forms</a><a href="eho/${DEMO ? "?demo=1" : ""}">📑 EHO inspection report (Head Chef)</a><a href="../fire/${DEMO ? "?demo=1" : ""}">🔥 Fire safety and fire training</a><a href="../hosfire.html${DEMO ? "?demo=1" : ""}">🔐 HosFIRE — management login</a></div>
     <div class="foot">HosKitchen · part of HosPRO · Brandon Hall Hotel &amp; Spa</div>`;
   $$("[data-f]").forEach((b) => (b.onclick = () => open(b.dataset.f)));
   $("[data-m]").onclick = viewMgr;
 }
-function open(id) { const f = F(id); wide(false); setBg(IMG[f.id] || "hero"); window.scrollTo(0, 0); if (f.kind === "check") viewCheck(f); else if (f.kind === "temps") viewTemps(); else if (f.kind === "areas") viewAreas(f); else if (f.kind === "week") viewWeek(f); else viewLog(f); }
+function open(id) { const f = F(id); wide(false); setBg(IMG[f.id] || "hero"); window.scrollTo(0, 0); if (f.kind === "check") viewCheck(f); else if (f.kind === "temps") viewTemps(); else if (f.kind === "areas") viewAreas(f); else if (f.kind === "week") viewWeek(f); else if (f.kind === "hothold") viewHot(f); else if (f.kind === "probe") viewProbe(f); else viewLog(f); }
 const backSave = (label = "Save") => setNav(`<div style="display:flex;gap:10px;max-width:760px;margin:0 auto"><button class="btn ghost" id="bk" style="margin:0">Back</button><button class="btn" id="sv" style="margin:0">${label}</button></div>`);
 async function doSave(rec, after, okMsg = "Saved — thank you") {
   const b = $("#sv"); b.disabled = true; b.textContent = "Saving…";
@@ -367,6 +371,57 @@ function viewLog(f) {
   $("#sv").onclick = () => { const e = $("#e"), v = {}; $$("[data-c]").forEach((x) => (v[x.dataset.c] = x.value.trim()));
     if (f.cols.some(([k]) => !v[k])) { e.textContent = "Please complete every box."; return; } if (!$("#conf").checked) { e.textContent = "Tick to sign the entry."; return; }
     doSave({ form: f.id, ref: f.ref, time: $("#tm").value || hm(), ...v }, () => viewLog(f), "Added"); };
+}
+
+/* ── hot holding (BHK-08) ── */
+function viewHot(f) {
+  const r = recsOn("hothold");
+  app.innerHTML = `${ban(f)}<div class="card"><p class="muted">${h(f.ref)} · ${h(fdate(today()))}</p><div class="lim">${h(HF_K_HOLD_TEXT)}</div>
+    <div class="row"><div><label>Date</label><input value="${h(fdate(today()))}" disabled></div><div><label>Time</label><input type="time" id="tm" value="${hm()}"></div></div>
+    <label>Item</label><input id="it" placeholder="e.g. Soup of the day, roast potatoes">
+    <label>Temperature (°C)</label><input id="tp" inputmode="decimal" data-min="${L.holdMin}" placeholder="°C">
+    <label>Corrective action (required if below ${L.holdMin}°C)</label><textarea id="ca" placeholder="e.g. Reheated to 78°C and served / thrown away"></textarea>
+    ${SIGN("Employee signature")}<div class="err" id="e"></div>
+    ${r.length ? `<h4>Recorded today</h4><table><tr><th>Time</th><th>Item</th><th>Temp</th><th>Signed</th></tr>${r.map((y) => `<tr><td>${h(y.time)}</td><td>${h(y.item)}</td><td class="${y.flag ? "flag" : ""}">${h(y.temp)}°C</td><td>${h(y.byName)}</td></tr>`).join("")}</table>` : ""}</div>`;
+  $("#tp").oninput = (e) => e.target.classList.toggle("bad", e.target.value !== "" && +e.target.value.replace(",", ".") < L.holdMin);
+  bindSig(); backSave("Save reading"); $("#bk").onclick = viewHome;
+  $("#sv").onclick = () => {
+    const e = $("#e"), item = $("#it").value.trim(), raw = $("#tp").value.trim(), tp = Math.round(parseFloat(raw.replace(",", ".")) * 10) / 10, ca = $("#ca").value.trim();
+    if (!item) { e.textContent = "Enter the item."; return; } if (raw === "" || isNaN(tp)) { e.textContent = "Enter the temperature."; return; }
+    const flag = tp < L.holdMin; if (flag && !ca) { e.textContent = `Below ${L.holdMin}°C — say what you did (reheated to 75°C, or thrown away).`; return; }
+    if (!sigOK(e)) return;
+    doSave({ form: "hothold", ref: f.ref, time: $("#tm").value || hm(), item, temp: tp, corrective: ca, flag, sig: sigData($("#sig")) }, () => viewHot(f));
+  };
+}
+
+/* ── probe calibration (BHK-09) ── */
+function viewProbe(f) {
+  const P = HF_K_PROBE, hist = st.recs.filter((x) => x.form === "probe").sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 6);
+  app.innerHTML = `${ban(f)}<div class="card"><p class="muted">${h(f.ref)} · check each probe at least once a week, and whenever one is dropped or gives an odd reading</p><div class="lim">${h(P.text)}</div>
+    <div class="row"><div><label>Date of calibration</label><input type="date" id="cd" value="${today()}" max="${today()}"></div><div><label>Time</label><input type="time" id="tm" value="${hm()}"></div></div>
+    ${HF_K_PROBES.map(([k, n, c]) => `<div style="border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px" data-p="${k}">
+      <div style="display:flex;align-items:center;gap:10px"><span style="width:20px;height:20px;border-radius:6px;border:1px solid #999;background:${c}"></span><b style="flex:1">${h(n)}</b>
+        <label style="margin:0;text-transform:none;font-size:14px;color:var(--ink);display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" data-nu style="width:auto"> Not in use</label></div>
+      <div class="row"><div><label>Iced water (°C)</label><input inputmode="decimal" data-k="ice" placeholder="should read 0"></div><div><label>Boiling water (°C)</label><input inputmode="decimal" data-k="boil" placeholder="should read 100"></div></div></div>`).join("")}
+    <label>Corrective action (required if a probe fails)</label><textarea id="ca" placeholder="e.g. Red probe read 103°C — taken out of use, new probe ordered"></textarea>
+    ${SIGN("Employee signature")}<div class="err" id="e"></div>
+    ${hist.length ? `<h4>Recent calibrations</h4><table><tr><th>Date</th>${HF_K_PROBES.map(([, n]) => `<th>${h(n.split(" ")[0])}</th>`).join("")}<th>Signed</th></tr>${hist.map((y) => `<tr><td>${h(fdate(y.date))}</td>${HF_K_PROBES.map(([k]) => { const p = (y.probes || {})[k] || {}; return `<td class="${p.pass === false ? "flag" : ""}">${p.inUse === false ? "Not in use" : `${p.ice !== "" && p.ice != null ? p.ice + "° / " : ""}${p.boil !== "" && p.boil != null ? p.boil + "°" : ""} ${p.pass === false ? "✗" : "✓"}`}</td>`; }).join("")}<td>${h(y.byName)}</td></tr>`).join("")}</table>` : ""}</div>`;
+  $$("[data-k]").forEach((x) => (x.oninput = () => x.classList.toggle("bad", x.value.trim() !== "" && !hfProbeOK(x.dataset.k, parseFloat(x.value.replace(",", "."))))));
+  $$("[data-nu]").forEach((x) => (x.onchange = () => $$("[data-k]", x.closest("[data-p]")).forEach((i) => { i.disabled = x.checked; if (x.checked) { i.value = ""; i.classList.remove("bad"); } })));
+  bindSig(); backSave("Save calibration"); $("#bk").onclick = viewHome;
+  $("#sv").onclick = () => {
+    const e = $("#e"), probes = {}, cd = $("#cd").value || today(); let flag = false, any = false, err = "";
+    if (cd > today()) { e.textContent = "The date cannot be in the future."; return; }
+    $$("[data-p]").forEach((box) => { const k = box.dataset.p, n = HF_K_PROBES.find((x) => x[0] === k)[1];
+      if ($("[data-nu]", box).checked) { probes[k] = { inUse: false }; return; }
+      const v = {}; $$("[data-k]", box).forEach((i) => { const t = i.value.trim(); v[i.dataset.k] = t === "" ? "" : Math.round(parseFloat(t.replace(",", ".")) * 10) / 10; if (t !== "" && isNaN(v[i.dataset.k])) err = `${n}: readings must be numbers.`; });
+      if (v.ice === "" && v.boil === "") { err = err || `${n}: enter at least one reading, or tick Not in use.`; return; }
+      const pass = hfProbeOK("ice", v.ice) && hfProbeOK("boil", v.boil); if (!pass) flag = true; any = true; probes[k] = { inUse: true, ice: v.ice, boil: v.boil, pass }; });
+    if (err) { e.textContent = err; return; } if (!any) { e.textContent = "Test at least one probe."; return; }
+    const ca = $("#ca").value.trim(); if (flag && !ca) { e.textContent = "A probe is outside ±1°C — say what you did with it."; return; }
+    if (!sigOK(e)) return;
+    doSave({ form: "probe", ref: f.ref, date: cd, time: $("#tm").value || hm(), probes, corrective: ca, flag, sig: sigData($("#sig")) }, viewHome, "Calibration saved");
+  };
 }
 
 /* ── manager sign-off ── */
