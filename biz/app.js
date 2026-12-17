@@ -1418,8 +1418,9 @@
     if (!A) return '<div class="foot-note"><span class="spin dark"></span> &nbsp;Reading HosTIME clock-ins…</div>';
     if (A.error) return '<div class="note">' + esc(A.error) + '</div>';
     var s = A.summary, w = A.week;
+    var fromDraft = (A.draftDays || []).indexOf(day) >= 0 ? '<div class="note">Shifts for ' + labelShort(day) + ' come from the heads of department’s draft rotas, which nobody has approved yet. Approve them in Rota approval to make them live.</div>' : '';
     var noRota = s.rostered === 0 ? '<div class="note warn">There are no shifts in the live rota for ' + labelShort(day) + ', so clock-ins can’t be checked against anyone’s shift' + (s.unrostered ? ': the ' + s.unrostered + ' people who clocked in show as “No shift”' : '') + '. Publish this week’s rota from the main menu’s Weekly Rota (or approve the HOD rotas) and this fills in straight away.</div>' : '';
-    var h = noRota + '<div class="stats">' + kpiStat(s.onTime, 'On time', 'green', 'att:on') + kpiStat(s.late, 'Late', s.late ? 'red' : '', 'att:late') + kpiStat(s.missedIn, 'Not clocked in', s.missedIn ? 'amber' : '', 'att:missed') + '</div>';
+    var h = fromDraft + noRota + '<div class="stats">' + kpiStat(s.onTime, 'On time', 'green', 'att:on') + kpiStat(s.late, 'Late', s.late ? 'red' : '', 'att:late') + kpiStat(s.missedIn, 'Not clocked in', s.missedIn ? 'amber' : '', 'att:missed') + '</div>';
     h += '<div class="bs2" style="margin:0 4px 10px">' + (s.due ? fmtPct(s.onTimePct, 0) + ' on time of ' + s.due + ' shifts started' : 'No shifts have started yet') + (s.late ? ' · average ' + s.avgLate + ' min late' : '') + (s.noOut ? ' · ' + s.noOut + ' didn’t clock out' : '') + (s.unrostered ? ' · ' + s.unrostered + ' clocked in with no shift' : '') + (s.upcoming ? ' · ' + s.upcoming + ' still to start' : '') + '.</div>';
     if (compact) return '<div class="card"><div class="gh tap" role="button" tabindex="0" data-go="time"><b>Clock-ins · ' + labelShort(day) + '</b><span>Attendance <i class="chev">›</i></span></div>' + h +
       (A.rows.filter(function (r) { return r.status === 'late' || r.status === 'missed_in'; }).slice(0, 6).map(attRow).join('') || '<div class="bs2">Nobody late or missing.</div>') + '</div>';
@@ -1450,7 +1451,10 @@
      The tile counts PreArrival + Resident functions arriving today to today+14, revenue = totalCostGross. */
   var EV_STATUS = { PreArrival: ['Booked', 'amber'], Resident: ['In house', 'green'], CheckedOut: ['Checked out', 'grey'], Cancelled: ['Cancelled', 'red'] };
   /* Friendly names for Guestline function type codes. Fill these in from the hotel's list; until then the code shows. */
-  var EV_TYPES = { WED: 'Wedding' };
+  var EV_TYPES = { WED: 'Wedding', BEC: 'Beech', WOD: 'Woodlands', ALK: 'Alkins', DDR_L: 'Day delegate rate (L)', DDR_W: 'Day delegate rate (W)' };
+  /* Rooms: Guestline holds them as codes too (from Natalie, 15 Dec) */
+  var EV_ROOMS = { BEC: 'Beech', WOD: 'Woodlands', ALK: 'Alkins' };
+  function evRoom(c) { return c ? (EV_ROOMS[c] || c) : '–'; }
   var EV_FILTERS = [['n7', 'Next 7 days'], ['n14', 'Next 14 days'], ['n30', 'Next 30 days'], ['fwd', 'All forward'], ['canc', 'Cancelled']];
   function loadFunc(force) {
     if (S._fnLoading) return; S._fnLoading = true;
@@ -1488,13 +1492,13 @@
     if (!rows.length) return h + '<div class="empty">No functions ' + (k === 'canc' ? 'cancelled' : 'in this period') + '.</div>' + evFoot(F);
     h += '<div class="ev-wrap"><table class="ev-t"><thead><tr><th>Dates</th><th>Type</th><th>Location</th><th>Contact</th><th>Company</th><th>Description</th><th class="r">Delegates</th><th>Status</th><th class="r">Revenue</th></tr></thead><tbody>' +
       rows.map(function (r) {
-        return '<tr class="tap" data-drill="ev:' + esc(r.bookRef) + '"><td class="nw">' + evRange(r) + '</td><td>' + esc(evType(r.functionType)) + '</td><td>' + esc(r.location || '–') + '</td><td>' + esc(r.contact || '–') + '</td><td>' + esc(r.company || '–') + '</td><td class="ev-d">' + esc(r.description || '') + '</td><td class="r">' + (r.delegates != null ? fmtInt(r.delegates) : '–') + '</td><td>' + evPill(r.status) + '</td><td class="r nw">' + fmtGBP(r.revenue) + '</td></tr>';
+        return '<tr class="tap" data-drill="ev:' + esc(r.bookRef) + '"><td class="nw">' + evRange(r) + '</td><td>' + esc(evType(r.functionType)) + '</td><td>' + esc(evRoom(r.location)) + '</td><td>' + esc(r.contact || '–') + '</td><td>' + esc(r.company || '–') + '</td><td class="ev-d">' + esc(r.description || '') + '</td><td class="r">' + (r.delegates != null ? fmtInt(r.delegates) : '–') + '</td><td>' + evPill(r.status) + '</td><td class="r nw">' + fmtGBP(r.revenue) + '</td></tr>';
       }).join('') + '</tbody></table></div>';
     h += '<div class="ev-cards">' + rows.map(function (r) {
       return '<button type="button" class="ev-c" data-drill="ev:' + esc(r.bookRef) + '"><span class="ev-c1"><b>' + evRange(r) + '</b>' + evPill(r.status) + '</span>' +
         '<span class="ev-c2">' + esc(r.company || r.contact || '–') + (r.company && r.contact ? ' · ' + esc(r.contact) : '') + '</span>' +
         (r.description ? '<span class="ev-c3">' + esc(r.description) + '</span>' : '') +
-        '<span class="ev-c4"><span>' + esc(evType(r.functionType)) + ' · ' + esc(r.location || '–') + (r.delegates != null ? ' · ' + fmtInt(r.delegates) + ' delegates' : '') + '</span><b>' + fmtGBP(r.revenue) + '</b></span></button>';
+        '<span class="ev-c4"><span>' + esc(evType(r.functionType) === evRoom(r.location) ? evRoom(r.location) : evType(r.functionType) + ' · ' + evRoom(r.location)) + (r.delegates != null ? ' · ' + fmtInt(r.delegates) + ' delegates' : '') + '</span><b>' + fmtGBP(r.revenue) + '</b></span></button>';
     }).join('') + '</div>';
     return h + evFoot(F);
   }
@@ -1509,7 +1513,7 @@
     var url = glFnUrl(r.bookRef);
     var stamp = function (iso) { var t = new Date(iso); return isNaN(t) ? '–' : t.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }); };
     return drillHead(esc(r.description || r.company || 'Function'), evRange(r)) + '<div class="ev-dpill">' + evPill(r.status) + '</div>' + detailList([
-      ['Type', evType(r.functionType) + (r.functionType && EV_TYPES[r.functionType] ? ' (' + r.functionType + ')' : '')], ['Location', r.location || '–'],
+      ['Type', evType(r.functionType) + (r.functionType && EV_TYPES[r.functionType] ? ' (' + r.functionType + ')' : '')], ['Room', evRoom(r.location)],
       ['Segment', r.segment || '–'], ['Contact', r.contact || '–'], ['Company', r.company || '–'], ['Delegates', r.delegates != null ? fmtInt(r.delegates) : '–'],
       ['Revenue', fmtGBP2(r.revenue) + ' inc VAT · ' + fmtGBP2(r.revenueNet) + ' net'], ['Guestline ref', r.bookRef], ['Last edited in Guestline', r.lastEdited ? stamp(r.lastEdited) : '–']]) +
       (url ? '<a class="primary dbtn" href="' + esc(url) + '" target="_blank" rel="noopener">Open in Guestline</a>' : '<button type="button" class="ghost dbtn" data-copy="' + esc(r.bookRef) + '">Copy ' + esc(r.bookRef) + ' to search Guestline</button>');
