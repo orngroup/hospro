@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14232f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HosPRO">
+<meta name="format-detection" content="telephone=no">
+<title>HosPRO &middot; Brandon Hall</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="../biz/favicon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&display=swap">
+<!-- One design system: Host's own stylesheet, read from biz/, plus a few HosPRO 2 additions. -->
+<link rel="stylesheet" href="../biz/styles.css?v=24">
+<link rel="stylesheet" href="v2.css?v=2.0.0">
+<script>
+(function () { try { var t = localStorage.getItem('host_theme') || 'light';
+  if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();
+</script>
+</head>
+<body>
+
+<!-- ============ Sign-in ============ -->
+<section class="lg-screen" id="signin">
+  <div class="lg-brand">
+    <img class="lg-mark hostmark" src="../biz/host-icon.svg" alt="">
+    <div>
+      <b>HosPRO</b>
+      <small>Brandon Hall Hotel &amp; Spa</small>
+    </div>
+  </div>
+  <p class="lg-hello" id="lg-hello">Sign in once for everything you use at work.</p>
+
+  <form class="lg-pw" id="pinform" autocomplete="off" novalidate>
+    <label for="lg-name">Your name or employee number</label>
+    <input id="lg-name" type="text" autocomplete="username" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="e.g. Ruth Addison">
+
+    <div id="f-code" class="hp2-f" hidden>
+      <label for="lg-code">Setup code from your manager</label>
+      <input id="lg-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="6 digits">
+    </div>
+    <div id="f-pw" class="hp2-f" hidden>
+      <label for="lg-pw">Your HosBUSINESS password (directors, once only)</label>
+      <input id="lg-pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Password">
+    </div>
+
+    <label for="pin1" id="pin-label">4-digit PIN</label>
+    <div class="pin" id="pinboxes">
+      <input id="pin1" type="password" inputmode="numeric" pattern="[0-9]*" aria-label="PIN digit 1">
+      <input type="password" inputmode="numeric" pattern="[0-9]*" aria-label="PIN digit 2">
+      <input type="password" inputmode="numeric" pattern="[0-9]*" aria-label="PIN digit 3">
+      <input type="password" inputmode="numeric" pattern="[0-9]*" aria-label="PIN digit 4">
+    </div>
+    <div id="f-pin2" class="hp2-f" hidden>
+      <label for="pin2a">Type the same PIN again</label>
+      <div class="pin" id="pinboxes2">
+        <input id="pin2a" type="password" inputmode="numeric" pattern="[0-9]*" aria-label="Repeat PIN digit 1">
+        <input type="password" inputmode="numeric" pattern="[0-9]*" aria-label="Repeat PIN digit 2">
+        <input type="password" inputmode="numeric" pattern="[0-9]*" aria-label="Repeat PIN digit 3">
+        <input type="password" inputmode="numeric" pattern="[0-9]*" aria-label="Repeat PIN digit 4">
+      </div>
+    </div>
+
+    <button class="lg-btn" id="go" type="submit">Sign in</button>
+    <div class="lg-err" id="err" role="alert"></div>
+    <button class="lg-link" id="lg-mode" type="button">First time, or have a setup code? Set your PIN</button>
+    <button class="lg-link" id="lg-dir" type="button" hidden>Director? Use your HosBUSINESS password instead</button>
+  </form>
+
+  <div class="lg-foot"><span id="lg-ver"></span> &middot; secure</div>
+</section>
+
+<!-- ============ App ============ -->
+<section class="app" id="app">
+  <header class="top">
+    <div class="top-row">
+      <img class="mark hostmark" src="../biz/host-icon.svg" alt="HosPRO">
+      <div class="title">
+        <b>HosPRO</b>
+        <small class="prop" id="top-sub">Brandon Hall Hotel &amp; Spa</small>
+      </div>
+      <div class="me-blk">
+        <div class="avatar" id="avatar" role="button" tabindex="0" aria-label="Account">&nbsp;</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="hp2-wrap">
+    <nav class="hp2-side" id="side" aria-label="Areas"></nav>
+    <main id="main"><div class="empty"><span class="spin dark"></span> &nbsp;Loading&hellip;</div></main>
+  </div>
+
+  <nav class="nav" id="nav" aria-label="Main"></nav>
+</section>
+
+<!-- Account sheet -->
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Account">
+  <div class="sheet-card">
+    <div class="grab"></div>
+    <h3 id="s-name">&nbsp;</h3>
+    <div class="who" id="s-role">&nbsp;</div>
+    <div class="s-h">Appearance</div>
+    <div class="theme-row" id="s-theme"><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button><button type="button" data-t="auto">Match phone</button></div>
+    <button type="button" id="s-refresh">Refresh</button>
+    <button type="button" id="s-close">Close</button>
+    <button type="button" id="s-out" class="signout">Sign out</button>
+    <div class="foot-note hp2-ver" id="s-ver"></div>
+  </div>
+</div>
+
+<!-- Form sheet (setup codes, tier change) -->
+<div class="sheet" id="fsheet" role="dialog" aria-modal="true">
+  <div class="sheet-card"><div class="grab"></div><div id="fbody"></div></div>
+</div>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      var check = function () { reg.update().catch(function () {}); };
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') check(); });
+      setInterval(check, 30 * 60000);
+    }).catch(function () {});
+    var had = !!navigator.serviceWorker.controller, done = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (had && !done) { done = true; location.reload(); } });
+  });
+}
+</script>
+<script src="modules.js?v=2.0.0"></script>
+<script src="app.js?v=2.0.0"></script>
+</body>
+</html>
