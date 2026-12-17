@@ -1957,7 +1957,7 @@ function confirmAndStart(){
 
 let _reassignees=[];
 function doReassign(){
-  if(!IS_ALLOCATOR){ try{ toast('Only Raj or Ajay can allocate jobs'); }catch(e){} return; }
+  if(!IS_ALLOCATOR){ try{ toast('You do not have permission to allocate jobs'); }catch(e){} return; }
   const j=JOBS.find(x=>x.id===_jid); if(!j) return;
   const before=j.assignees||[];
   j.assignees=_reassignees.filter(id=>WORKERS.includes(id));   // never keep an admin (Raj etc.) on the job
@@ -2314,7 +2314,7 @@ function openStockPicker(jobId){
 
 // ── REASSIGN ─────────────────────────────────────────────────────────────────
 function openReassign(jobId){
-  if(!IS_ALLOCATOR){ try{ toast('Only Raj or Ajay can allocate jobs'); }catch(e){} return; }
+  if(!IS_ALLOCATOR){ try{ toast('You do not have permission to allocate jobs'); }catch(e){} return; }
   _jid=jobId;
   const j=JOBS.find(x=>x.id===jobId); if(!j) return;
   const ops=WORKERS.map(id=>USERS.find(u=>u.id===id)).filter(Boolean);   // Glenn, Herman, Pete — the operatives a job gets allocated to
@@ -2484,7 +2484,7 @@ function loginAs(uid, tier){
   // Role for this session (admin / fixer / reporter), honouring the chosen tier
   if(MY_USER){ MY_USER.tier=tierOf(uid); MY_USER.admin=isAdmin(uid); MY_USER.seeCosts=isAdmin(uid); }
   IS_SUPER=isAdmin(uid);
-  IS_ALLOCATOR=['raj','ajay'].includes(uid);   // only Raj & Ajay allocate jobs
+  IS_ALLOCATOR=['raj','ajay','glenn'].includes(uid);   // Raj, Ajay & Glenn (maintenance manager) allocate jobs
   IS_DELETER=DELETE_IDS.includes(uid);
   IS_APPROVER=isAdmin(uid);
   IS_FIXER=isFixer(uid);
