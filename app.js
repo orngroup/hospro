@@ -14692,11 +14692,23 @@ async function spPublishRota(silent){
   const fk=spDK(from), tk=spDK(to), out={};
   Object.keys(rota).filter(k=>k>=fk&&k<=tk).forEach(k=>{ out[k]={}; Object.entries(rota[k]||{}).forEach(([id,v])=>{ const c=spCell(v); out[k][id]=c.dept?{shift:c.shift,dept:c.dept}:c.shift; }); });
   try{
-    await db.collection('hospro_public').doc('rota').set({
-      updated:new Date().toISOString(), by:(SESSION&&SESSION.name)||'',
-      staff:staff.map(s=>({id:s.id,staffCode:String(s.staffCode||''),name:s.name,role:s.role||'',dept:s.dept||''})),
-      depts:SP_DEPTS.map(d=>({id:d.id,name:d.name})),
-      rota:out
+    /* MERGE with the live rota, never replace it (fix of 11 Dec, restored 17 Dec). This browser only knows the
+       weeks it has saved, so it overwrites only the days it actually has shifts for; every other day, and anyone
+       on the live staff list this browser doesn't know about, is kept exactly as it is. */
+    const ref=db.collection('hospro_public').doc('rota');
+    await db.runTransaction(async tx=>{
+      const snap=await tx.get(ref), live=snap.exists?(snap.data()||{}):{};
+      const merged=Object.assign({}, live.rota||{});
+      Object.keys(out).forEach(k=>{ if(Object.keys(out[k]).length) merged[k]=Object.assign({}, merged[k]||{}, out[k]); });
+      const mine=staff.map(s=>({id:s.id,staffCode:String(s.staffCode||''),name:s.name,role:s.role||'',dept:s.dept||''}));
+      const ids=new Set(mine.map(s=>s.id));
+      const keep=(live.staff||[]).filter(s=>s&&!ids.has(s.id));
+      tx.set(ref,{
+        updated:new Date().toISOString(), by:(SESSION&&SESSION.name)||'',
+        staff:mine.concat(keep),
+        depts:SP_DEPTS.map(d=>({id:d.id,name:d.name})),
+        rota:merged
+      });
     });
     try{ localStorage.setItem('sp_rota_published',new Date().toISOString()); }catch(e){}
     // Keep the HosTIME clock-in roster in step with the staff list, so new/updated staff codes
