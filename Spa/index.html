@@ -86,7 +86,7 @@ canvas.sig{width:100%;height:130px;border:1.5px dashed #b9cbc7;border-radius:12p
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="../firebase-config.js"></script>
 <script src="../hosfire-defs.js"></script>
-<script src="spa-defs.js?v=20261125b"></script>
+<script src="spa-defs.js?v=20261221a"></script>
 <script>
 (function(){
 var $=function(s){return document.querySelector(s)}, $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
@@ -220,6 +220,9 @@ function openForm(fid,pid){
     if(miss){e.textContent="Answer every check. Every Fail needs a note.";return}
     var fields={},bad=false;(f.fields||[]).forEach(function(x){var v=($("#fld-"+x.k).value||"").trim();if(x.req&&v===""){bad=true}fields[x.k]=v});
     if(bad){e.textContent="Fill in the fields marked *.";return}
+    if(f.id==="walk"&&typeof HS_SITE!=="undefined"&&HS_SITE.maxBathers&&+fields.users>HS_SITE.maxBathers){if(!confirm("That is over the maximum bather load ("+HS_SITE.maxBathers+"). Stop more people going in and tell the Duty Manager. Save this headcount as an issue?"))return;fails++;items.push({q:"Bather load within limit ("+HS_SITE.maxBathers+")",r:"fail",note:fields.users+" in the pool"})}
+    if(f.id==="walk"&&fields.wc&&fields.wc.indexOf("No")===0){fails++;items.push({q:"Water clear — sump visible",r:"fail",note:"Not clear — EAP 7"})}
+    if(f.id==="closure"&&fields.cleared&&fields.cleared.indexOf("No")===0)fails++;
     var water=null;
     if(f.water){water={};var wb=false;HS_WATER.forEach(function(w){var v=$("#w-"+w.k).value;if(w.k!=="temp"&&v===""){wb=true}water[w.k]=v===""?null:+v});
       ["kit","clarity","bathers","within"].forEach(function(k){water[k]=$("#fld-"+k).value});
@@ -233,13 +236,13 @@ function openForm(fid,pid){
     var rec={form:f.id,ref:f.ref,formName:f.name,point:p.id||"",pointName:p.name||"",area:f.clean?st.area:(p.area||""),items:items,fields:fields,fails:fails,notes:$("#fld-notes").value.trim(),sig:$("#sig")?sigData($("#sig")):""};
     if(water){rec.water=water;rec.pool=f.pool}
     if(f.status)rec.status="open";
-    if(f.id==="report")rec.fails=1;
+    if(f.id==="report"||f.id==="closure")rec.fails=Math.max(1,rec.fails);
     $("#save").disabled=true;$("#save").textContent="Saving…";
     save(rec).then(function(){doneScreen(f,p,rec)}).catch(function(err){$("#save").disabled=false;$("#save").textContent="Save record";e.textContent="Not saved: "+err.message+". Use the paper form and tell the Duty Manager."})};
 }
 function doneScreen(f,p,rec){window.scrollTo(0,0);var bad=rec.fails>0||f.status;
-  app.innerHTML='<div class="card done'+(rec.fails?' bad':'')+'"><div class="tick">'+(rec.fails?'!':'✓')+'</div><h2 class="disp" style="font-size:28px">'+(f.id==="report"?'Reported':rec.fails?'Saved — action needed':'Saved')+'</h2><p style="color:var(--mut);margin-top:6px">'+h(f.name)+' · '+hm()+' · '+h(st.name)+'</p>'+
-   (rec.fails?'<div class="stop" style="text-align:left"><b>Tell the Duty Manager now.</b> '+(f.id==="report"?'Keep anything unsafe out of use until it is repaired and released.':'A failed check is not closed until the fault is put right and a manager signs it off.')+'</div>':'')+
+  app.innerHTML='<div class="card done'+(rec.fails?' bad':'')+'"><div class="tick">'+(rec.fails?'!':'✓')+'</div><h2 class="disp" style="font-size:28px">'+(f.id==="closure"?'Closure logged':f.id==="report"?'Reported':rec.fails?'Saved — action needed':'Saved')+'</h2><p style="color:var(--mut);margin-top:6px">'+h(f.name)+' · '+hm()+' · '+h(st.name)+'</p>'+
+   (rec.fails?'<div class="stop" style="text-align:left"><b>Tell the Duty Manager now.</b> '+(f.id==="closure"?'Keep the closure sign up. Nobody goes back in until a manager records the retest and the reopening on HosSPA.':f.id==="report"?'Keep anything unsafe out of use until it is repaired and released.':'A failed check is not closed until the fault is put right and a manager signs it off.')+'</div>':'')+
    (f.status&&!rec.fails?'<div class="note" style="text-align:left">The Health Club Manager has been flagged on the HosSPA dashboard.</div>':'')+
    '<button class="btn" id="bk">'+(p.id?'Back to '+h(p.name):'Back to check points')+'</button></div>';
   $("#bk").onclick=function(){p.id?pointScreen(p.id):homeScreen()};}
