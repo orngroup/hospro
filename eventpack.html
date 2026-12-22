@@ -138,7 +138,7 @@ function code6(){ return String(Math.floor(100000+Math.random()*900000)); }
 function blankPack(){
   return { id:uid(), enquiryId:qp('enquiry')||'', client:'', eventName:'', date:'', startTime:'', room:'',
     host:'Alia Taub', hostTitle:'Director of Sales', eventType:'Conference',
-    logos:[], accent:BRAND.gold, tables:10, tableNames:[], guests:[],
+    logos:[], accent:BRAND.gold, tables:10, tableNames:[], tnSize:'card', tnNumCm:'', guests:[],
     nameCards:true, menuPerSetting:true,
     menu:{ allergen:'Please let a member of the team know of any allergies or dietary requirements and we will be glad to help.',
       courses:[ {t:'To start',dishes:[{n:'',d:''},{n:'',d:''},{n:'',d:''}]},
@@ -223,6 +223,14 @@ function renderForm(){
 
   <details class="sec"><summary>🪑 Tables &amp; guests</summary><div class="secbody">
     <label>Number of tables (1–40)</label><input type="number" min="1" max="40" value="${PACK.tables}" oninput="set('tables',Math.max(1,Math.min(40,+this.value||1)));renderPreview()">
+    <label>Table number size</label>
+    <select onchange="set('tnSize',this.value);renderPreview()">
+      <option value="card" ${(PACK.tnSize||'card')==='card'?'selected':''}>Place card — 6 per A4 (small)</option>
+      <option value="medium" ${PACK.tnSize==='medium'?'selected':''}>Medium — 2 per A4</option>
+      <option value="large" ${PACK.tnSize==='large'?'selected':''}>Large — 1 per A4 (≈15 cm number)</option>
+    </select>
+    <label>Or exact number height in cm (optional — overrides the size above)</label>
+    <input type="number" min="2" max="26" step="0.5" value="${PACK.tnNumCm||''}" placeholder="e.g. 15" oninput="set('tnNumCm',this.value);renderPreview()">
     <label>Table names instead of numbers (one per line, optional)</label>
     <textarea placeholder="Vauxhall&#10;Astra&#10;Corsa" oninput="set('tableNames',this.value.split('\\n').map(x=>x.trim()).filter(Boolean));renderPreview()">${esc((PACK.tableNames||[]).join('\n'))}</textarea>
     <label>Guest list — one per line, optional "Name | Table | Dietary"</label>
@@ -319,13 +327,22 @@ function brandMark(onNavy){
 function tableLabels(){ const n=Math.max(1,+PACK.tables||1); if(PACK.tableNames&&PACK.tableNames.length) return PACK.tableNames.slice(); const a=[]; for(let i=1;i<=n;i++)a.push(String(i)); return a; }
 
 // ---------- item builders (full-size print HTML) ----------
+function tnConf(){
+  const P={ card:{no:44,cw:63,ch:91,per:6,cols:3,logo:12,tl:4,gap:'7mm 10mm'},
+            medium:{no:95,cw:128,ch:182,per:2,cols:1,logo:18,tl:5,gap:'14mm'},
+            large:{no:150,cw:190,ch:265,per:1,cols:1,logo:22,tl:6,gap:'0'} };
+  const c=Object.assign({}, P[PACK.tnSize]||P.card);
+  const cm=parseFloat(PACK.tnNumCm);
+  if(cm>0){ c.no=Math.min(26,cm)*10; c.ch=Math.min(265, c.no+70); c.cw=Math.min(190, Math.round(c.ch*0.7)); c.per=1; c.cols=1; c.logo=Math.max(10,Math.round(c.no*0.14)); c.tl=Math.max(4,Math.round(c.no*0.05)); c.gap='0'; }
+  return c;
+}
 function buildTableNumbers(){
-  const labels=tableLabels();
-  let cards=labels.map(l=>`<div class="tn cut"><div class="lg"><img src="${LOGO}"></div><div class="tl">Table</div><div class="no">${esc(l)}</div><div class="strip">${PACK.logos[0]?`<img src="${PACK.logos[0]}">`:''}${PACK.logos[1]?`<img src="${PACK.logos[1]}">`:''}${(!PACK.logos[0]&&!PACK.logos[1])?`<span class="wm">${esc(PACK.client||'')}</span>`:''}</div></div>`).join('');
-  // 6 per sheet (3x2) grid — paginate
-  let pages=''; const per=6;
-  for(let i=0;i<labels.length;i+=per){ const slice=labels.slice(i,i+per).map(l=>`<div class="tn cut"><div class="lg"><img src="${LOGO}"></div><div class="tl">Table</div><div class="no">${esc(l)}</div><div class="strip">${PACK.logos[0]?`<img src="${PACK.logos[0]}">`:''}${PACK.logos[1]?`<img src="${PACK.logos[1]}">`:''}${(!PACK.logos[0]&&!PACK.logos[1])?`<span class="wm">${esc(PACK.client||'')}</span>`:''}</div></div>`).join('');
-    pages+=`<div class="a4" data-page><div class="grid3">${slice}</div></div>`; }
+  const labels=tableLabels(); const c=tnConf();
+  const strip=`<div class="strip">${PACK.logos[0]?`<img src="${PACK.logos[0]}">`:''}${PACK.logos[1]?`<img src="${PACK.logos[1]}">`:''}${(!PACK.logos[0]&&!PACK.logos[1])?`<span class="wm">${esc(PACK.client||'')}</span>`:''}</div>`;
+  const card=l=>`<div class="tn cut" style="width:${c.cw}mm;height:${c.ch}mm"><div class="lg" style="padding:${(c.logo*0.5).toFixed(1)}mm 0 2mm"><img src="${LOGO}" style="height:${c.logo}mm"></div><div class="tl" style="font-size:${c.tl}mm">Table</div><div class="no" style="font-size:${c.no}mm">${esc(l)}</div>${strip}</div>`;
+  let pages='';
+  for(let i=0;i<labels.length;i+=c.per){ const slice=labels.slice(i,i+c.per).map(card).join('');
+    pages+=`<div class="a4" data-page><div class="grid3" style="grid-template-columns:repeat(${c.cols},${c.cw}mm);gap:${c.gap}">${slice}</div></div>`; }
   return pages;
 }
 function buildMenu(){
