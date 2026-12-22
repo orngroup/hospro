@@ -85,10 +85,10 @@
     var all = demoAll(), t = today();
     var mk = function (form, pid, time, fails, extra) { var f = F(form), p = P(pid) || {}; return Object.assign({ id: "x" + Math.random().toString(36).slice(2, 9), kind: "record", date: t, time: time, form: form, ref: f.ref, formName: f.name, point: pid, pointName: p.name || "", area: p.area || "", byName: "Demo Staff", fails: fails, items: (f.items || []).map(function (q, i) { return { q: q, r: fails && i === 0 ? "fail" : "pass", note: fails && i === 0 ? "Example fault — demo record" : "" }; }), fields: {}, notes: "", createdAt: Date.now() }, extra || {}); };
     all.push(mk("open", "desk", "06:40", 0, { fields: { decision: "Open", authBy: "Demo Duty Manager" } }));
-    all.push(mk("pooltest", "pool", "06:25", 0, { pool: "pool", water: { fc: 1.4, cc: 0.2, ph: 7.3, temp: 29, kit: addD(t, 200), clarity: "Clear", within: "Yes", bathers: 0 } }));
-    all.push(mk("sauna", "sauna", "06:50", 0, { fields: { temp: 85, product: "Demo" } }));
-    all.push(mk("gym", "gym", "07:05", 1));
-    all.push(mk("defect", "gym", "07:06", 0, { status: "open", fields: { what: "Treadmill 3", defect: "Belt slipping (demo)", removed: "Yes", reportedTo: "Duty Manager" } }));
+    all.push(mk("pooltest", "plant", "06:25", 0, { pool: "pool", water: { fc: 1.4, cc: 0.2, ph: 7.3, temp: 29, kit: addD(t, 200), clarity: "Clear", within: "Yes", bathers: 0 } }));
+    all.push(mk("walk", "pool", "07:00", 0, { fields: { users: 3, saunaT: 85, steamT: 44, wc: "Yes", how: "In person" } }));
+    all.push(Object.assign(mk("clean", "gym", "07:05", 0), { area: "Gym", items: HS_AREAS.Gym.map(function (x) { return { q: x[0], r: "pass", note: "" }; }) }));
+    all.push(mk("report", "gym", "07:06", 1, { status: "open", fields: { type: "Defect / broken equipment", location: "Gym", what: "Treadmill 3 belt slipping (demo)", controlled: "Taken out of use and labelled", removed: "Yes — labelled", notified: "Demo Duty Manager" } }));
     demoPut(all);
   }
 
@@ -98,8 +98,9 @@
   function sortT(a) { return a.slice().sort(function (x, y) { return (y.date + (y.time || "")).localeCompare(x.date + (x.time || "")); }); }
   function reg(type) { return S.regs.filter(function (r) { return r.type === type; }); }
   function limitsFor(pool) { return reg("limits").filter(function (r) { return r.pool === pool && r.approved; }).sort(function (a, b) { return (b.approvedDate || "").localeCompare(a.approvedDate || ""); })[0] || null; }
-  function dailyRequired() { var out = []; HS_POINTS.forEach(function (p) { p.forms.forEach(function (fid) { var f = F(fid); if (f.daily && !(p.id === "plant" && f.water)) out.push({ p: p, f: f }); }); }); return out; }
-  function isDone(d, p, f) { return recsOn(d).filter(function (r) { return r.form === f.id && (!p.area || r.area === p.area); }); }
+  function dailyRequired() { return [["open"], ["pooltest"], ["plant"], ["close"]].concat(HS_AREA_LIST.map(function (a) { return ["clean", a]; })); }
+  function doneOn(d, fid, area) { return recsOn(d).filter(function (r) { return r.form === fid && (!area || r.area === area); }).sort(function (a, b) { return (a.time || "").localeCompare(b.time || ""); }); }
+  function mondayOf(s) { var d = new Date(s + "T12:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); }
   function csv(rows) { return rows.map(function (r) { return r.map(function (c) { c = String(c == null ? "" : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(","); }).join("\n"); }
   function download(name, text) { var b = new Blob([text], { type: "text/csv" }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
   function compState(c) { if (!c || !c.date) return "none"; if (!c.expiry) return "ok"; var t = today(); if (c.expiry < t) return "exp"; if (c.expiry < addD(t, 45)) return "soon"; return "ok"; }
@@ -107,7 +108,7 @@
   /* ── render ── */
   function shell() {
     var root = $(ROOT); if (!root) return null;
-    var subs = [["today", "Today"], ["records", "Records"], ["water", "Water tests"], ["issues", "Defects & incidents"], ["training", "Training matrix"], ["coshh", "COSHH register"], ["actions", "Actions"], ["limits", "Water limits"], ["qr", "QR check points"]];
+    var subs = [["today", "Today"], ["records", "Records"], ["water", "Water tests"], ["issues", "Defects & incidents"], ["training", "Training matrix"], ["coshh", "COSHH register"], ["actions", "Actions"], ["limits", "Water limits"], ["checkins", "Customer check-ins"], ["qr", "QR codes"]];
     root.innerHTML = '<div class="hsc"><div class="ph"><div><h1>Compliance &amp; records<span class="live ' + (S.live ? "on" : "demo") + '">' + (S.live ? "● LIVE" : "DEMO — this device only") + '</span></h1><p>Daily spa safety checks from the QR points, water tests, defects, incidents, training, COSHH and the pre-operation action list. Based on the Health, Safety &amp; Operations Manual v' + HS_VERSION + '.</p></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btnx sec" href="spa/' + (S.demo ? "?demo=1" : "") + '" target="_blank" style="text-decoration:none">Open staff checks ↗</a></div></div>' +
       '<div class="sub">' + subs.map(function (s) { return '<button data-s="' + s[0] + '" class="' + (S.sub === s[0] ? "on" : "") + '">' + s[1] + "</button>"; }).join("") + '</div><div id="hsc-body"></div></div>';
@@ -116,32 +117,35 @@
   }
   function render() {
     if (!S.ready) return; var body = shell(); if (!body) return;
-    var fn = { today: vToday, records: vRecords, water: vWater, issues: vIssues, training: vTraining, coshh: vCoshh, actions: vActions, limits: vLimits, qr: vQR }[S.sub];
+    var fn = { today: vToday, records: vRecords, water: vWater, issues: vIssues, training: vTraining, coshh: vCoshh, actions: vActions, limits: vLimits, checkins: vCheckins, qr: vQR }[S.sub];
     body.innerHTML = fn(); bind(body);
   }
 
   function vToday() {
-    var t = today(), req = dailyRequired(), done = req.filter(function (x) { return isDone(t, x.p, x.f).length; }).length;
-    var tr = recsOn(t), fails = tr.filter(function (r) { return r.fails; }).length;
+    var t = today(), req = dailyRequired(), done = req.filter(function (x) { return doneOn(t, x[0], x[1]).length; }).length;
+    var tr = recsOn(t), fails = tr.filter(function (r) { return r.fails && r.form !== "report"; }).length;
     var open = S.recs.filter(function (r) { return r.status === "open"; }).length;
-    var wt = tr.filter(function (r) { return r.water; }).length;
+    var wt = doneOn(t, "pooltest"), walks = doneOn(t, "walk");
     var tm = reg("training"), expC = 0; tm.forEach(function (p) { HS_COMPS.forEach(function (c) { if (compState(p.comps && p.comps[c[0]]) === "exp") expC++; }); });
     var acts = reg("action").filter(function (a) { return a.status !== "Complete"; }).length;
-    var noLim = !limitsFor("pool") || !limitsFor("spapool");
+    var noLim = !limitsFor("pool");
     var unrev = tr.filter(function (r) { return !r.reviewedBy; }).length;
-    var html = (noLim ? '<div class="banner red"><b>Water limits not approved.</b> Approved operating limits for the pool and spa pool have not been entered by the competent person. Test results are being recorded but cannot be checked automatically. <a href="#" data-go="limits">Enter approved limits →</a></div>' : "") +
+    var line = function (label, rs, daily, extra) { var last = rs[rs.length - 1]; var st = !rs.length ? (daily ? '<span class="due">Not done</span>' : '<span class="muted">—</span>') : last.fails ? '<span class="bad">' + last.time + " · issue</span>" : '<span class="ok">✓ ' + last.time + (rs.length > 1 ? " ×" + rs.length : "") + "</span>"; return '<div class="ln' + (last ? ' clickable" data-rec="' + last.id : "") + '"><span>' + label + (extra ? ' <span class="muted">' + extra + "</span>" : "") + "</span>" + st + "</div>"; };
+    var wk = S.recs.filter(function (r) { return r.form === "weekly" && r.date >= mondayOf(t); }), mo = S.recs.filter(function (r) { return r.form === "monthly" && r.date.slice(0, 7) === t.slice(0, 7); });
+    var lw = walks[walks.length - 1], lwt = wt[wt.length - 1];
+    var mins = function (hm) { if (!hm) return 9999; var n = new Date(), p = hm.split(":"); return n.getHours() * 60 + n.getMinutes() - (+p[0] * 60 + +p[1]); };
+    var html = (noLim ? '<div class="banner red"><b>Water limits not approved.</b> The competent person has not entered approved operating limits for the pool. Results are being recorded but cannot be checked automatically. <a href="#" data-go="limits">Enter approved limits →</a></div>' : "") +
       (S.err ? '<div class="banner red"><b>Cannot read the live records</b> (' + h(S.err) + '). Check the hosfire_spa Firestore rule has been published.</div>' : "") +
-      (S.demo ? '<div class="banner amber">Demo mode — records here are examples saved on this device only. On brandon.hospro.co.uk this tab reads the live records.</div>' : "") +
-      '<div class="kpis">' + [["Daily checks", done + " / " + req.length, done === req.length ? "ok" : "due", "completed today"], ["Failed checks", fails, fails ? "bad" : "ok", "today"], ["Open defects/incidents", open, open ? "bad" : "ok", "need close-out"], ["Water tests", wt, wt ? "ok" : "due", "today"], ["Training expired", expC, expC ? "bad" : "ok", "competencies"], ["Open actions", acts, acts ? "due" : "ok", "pre-operation list"]].map(function (k) { return '<div class="kpi"><div class="l">' + k[0] + '</div><div class="v">' + k[1] + '</div><div class="d ' + k[2] + '">' + k[3] + "</div></div>"; }).join("") + "</div>" +
-      '<div class="bar"><b style="color:var(--navy)">Today by check point</b><span class="muted">· ' + new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + '</span><span style="flex:1"></span>' + (unrev ? '<button class="btnx pri" data-act="signall">Manager sign-off for today (' + unrev + ")</button>" : '<span class="ok">✓ All of today\'s records signed off</span>') + "</div>" +
-      '<div class="pts">' + HS_POINTS.map(function (p) {
-        return '<div class="pt"><h4>' + p.icon + " " + h(p.name) + "</h4>" + p.forms.concat(["defect", "incident"]).map(function (fid) {
-          var f = F(fid), rs = isDone(t, p, f).filter(function (r) { return fid === "defect" || fid === "incident" ? r.point === p.id : true; }); if ((fid === "defect" || fid === "incident") && !rs.length) return ""; if (p.id === "plant" && f.water && !rs.length) return "";
-          var last = rs[rs.length - 1];
-          var s = !rs.length ? (f.daily ? '<span class="due">Not done</span>' : '<span class="muted">—</span>') : last.fails ? '<span class="bad">' + last.time + " · " + last.fails + " issue" + (last.fails > 1 ? "s" : "") + "</span>" : '<span class="ok">✓ ' + last.time + (rs.length > 1 ? " ×" + rs.length : "") + "</span>";
-          return '<div class="ln' + (last ? ' clickable" data-rec="' + last.id : "") + '"><span>' + h(f.name) + "</span>" + s + "</div>";
-        }).join("") + "</div>";
-      }).join("") + "</div>";
+      (S.demo ? '<div class="banner amber">Demo mode — the records here are examples saved on this device only. On brandon.hospro.co.uk this tab reads the live records.</div>' : "") +
+      '<div class="kpis">' + [["Daily checks", done + " / " + req.length, done === req.length ? "ok" : "due", "done today"], ["Last headcount", lw ? lw.time : "—", lw && mins(lw.time) <= 35 ? "ok" : "bad", lw ? ((lw.fields.users || 0) + " in pool · " + mins(lw.time) + " min ago") : "none today"], ["Pool tests", wt.length, wt.length ? (lwt.fails ? "bad" : "ok") : "due", lwt ? "last " + lwt.time : "none today"], ["Open problems", open, open ? "bad" : "ok", "need close-out"], ["Training expired", expC, expC ? "bad" : "ok", "competencies"], ["Open actions", acts, acts ? "due" : "ok", "pre-operation list"]].map(function (k) { return '<div class="kpi"><div class="l">' + k[0] + '</div><div class="v">' + k[1] + '</div><div class="d ' + k[2] + '">' + k[3] + "</div></div>"; }).join("") + "</div>" +
+      '<div class="bar"><b style="color:var(--navy)">Today</b><span class="muted">· ' + new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + (fails ? ' · <span class="bad">' + fails + " failed check" + (fails > 1 ? "s" : "") + "</span>" : "") + '</span><span style="flex:1"></span>' + (unrev ? '<button class="btnx pri" data-act="signall">Manager sign-off for today (' + unrev + ")</button>" : '<span class="ok">✓ All of today\'s records signed off</span>') + "</div>" +
+      '<div class="pts">' +
+      '<div class="pt"><h4>🛎 Daily routine</h4>' + line("Opening checks", doneOn(t, "open"), true) + line("Pool tests", wt, true, lwt && lwt.water ? "FC " + lwt.water.fc + " · pH " + lwt.water.ph : "") + line("Headcounts", walks, false, walks.length ? walks.length + " today" : "") + line("Plant room log", doneOn(t, "plant"), true) + line("Closing checks", doneOn(t, "close"), true) + "</div>" +
+      '<div class="pt"><h4>🧽 Cleaning by area</h4>' + HS_AREA_LIST.map(function (a) { return line(h(a), doneOn(t, "clean", a), true); }).join("") + "</div>" +
+      '<div class="pt"><h4>🗓 Weekly &amp; monthly</h4>' + line("Weekly checks (this week)", wk, true) + line("Monthly checks (this month)", mo, true) + line("Last emergency drill", S.recs.filter(function (r) { return r.form === "drill"; }).slice(-1), false, (function () { var d = S.recs.filter(function (r) { return r.form === "drill"; }).slice(-1)[0]; if (!d) return "none recorded — due"; var age = Math.round((Date.parse(t) - Date.parse(d.date)) / 864e5); return fd(d.date) + " · " + h(d.fields.scenario || "") + (age > 182 ? " · overdue" : ""); })()) + "</div>" +
+      '<div class="pt"><h4>🚫 Closures in force</h4>' + (S.recs.filter(function (r) { return r.form === "closure" && r.status === "open"; }).map(function (r) { return '<div class="ln clickable" data-rec="' + r.id + '"><span>' + h(r.fields.area) + ' <span class="muted">' + h(r.fields.reason) + " · since " + fd(r.date) + " " + h(r.time) + '</span></span><span class="bad">Closed</span></div>'; }).join("") || '<div class="ln"><span class="muted">None — all areas open</span></div>') + "</div>" +
+      '<div class="pt"><h4>⚠️ Problems reported today</h4>' + (doneOn(t, "report").map(function (r) { return '<div class="ln clickable" data-rec="' + r.id + '"><span>' + h(r.fields.type) + ' <span class="muted">' + h(r.fields.location) + "</span></span>" + (r.status === "open" ? '<span class="bad">Open</span>' : '<span class="ok">Closed</span>') + "</div>"; }).join("") || '<div class="ln"><span class="muted">None</span></div>') + "</div>" +
+      "</div>";
     return html;
   }
 
@@ -163,9 +167,9 @@
   }
 
   function vIssues() {
-    var rs = sortT(S.recs.filter(function (r) { return r.status || (r.fails && r.form !== "defect" && r.form !== "incident"); }));
+    var rs = sortT(S.recs.filter(function (r) { return r.status || (r.fails && r.form !== "report"); }));
     var openList = rs.filter(function (r) { return r.status === "open" || (r.fails && !r.closedNote); });
-    var row = function (r) { var issue = r.form === "defect" ? (r.fields.what + " — " + r.fields.defect) : r.form === "incident" ? (r.fields.type + " — " + r.fields.what) : (r.items || []).filter(function (i) { return i.r === "fail"; }).map(function (i) { return i.q + ": " + i.note; }).join("; ") || (r.water ? "Water test outside limits / unsure" : "");
+    var row = function (r) { var issue = r.form === "report" ? (r.fields.type + " — " + r.fields.what) : r.form === "closure" ? ("CLOSED: " + r.fields.area + " — " + r.fields.reason + (r.fields.expected ? " (reopen: " + r.fields.expected + ")" : "")) : (r.items || []).filter(function (i) { return i.r === "fail"; }).map(function (i) { return i.q + ": " + i.note; }).join("; ") || (r.water ? "Water test outside limits / unsure" : "");
       return '<tr><td>' + fd(r.date) + " " + h(r.time) + "</td><td>" + h(r.formName) + "</td><td>" + h(r.area || r.pointName || (r.fields && r.fields.location) || "") + "</td><td>" + h(issue) + "</td><td>" + h(r.byName) + "</td><td>" + (r.closedNote ? '<span class="ok">Closed</span><div class="muted" style="font-size:12px">' + h(r.closedNote) + " — " + h(r.closedBy) + "</div>" : '<button class="btnx pri" data-close="' + r.id + '">Close out</button>') + ' <button class="btnx sec" data-rec="' + r.id + '">View</button></td></tr>'; };
     return '<div class="banner teal">Every failed check, defect and incident stays here until a manager records the corrective action and closes it out. RIDDOR-reportable incidents must go to the General Manager the same day.</div>' +
       '<div class="card" style="overflow:auto"><table><thead><tr><th>When</th><th>Type</th><th>Where</th><th>Issue</th><th>Reported by</th><th>Close-out</th></tr></thead><tbody>' + (rs.length ? openList.map(row).join("") + rs.filter(function (r) { return openList.indexOf(r) < 0; }).slice(0, 60).map(row).join("") : '<tr><td colspan="6" class="muted">Nothing recorded.</td></tr>') + "</tbody></table></div>";
@@ -207,7 +211,7 @@
   function vActions() {
     var as = reg("action").sort(function (a, b) { return (a.n || 99) - (b.n || 99); });
     return '<div class="banner teal">Actions that must be completed before the spa operates as fully compliant, each with an owner, interim control and completion date (GM instruction, 25 Nov 2026). The manual must not be described as fully compliant until these are closed.</div>' +
-      '<div class="bar"><span style="flex:1"></span>' + (as.length ? "" : '<button class="btnx sec" data-act="seed">Load starting lists</button>') + '<button class="btnx sec" data-act="acsv">Export CSV</button><button class="btnx pri" data-act="addaction">+ Add action</button></div>' +
+      '<div class="bar"><span style="flex:1"></span>' + (as.length ? (typeof HS_PSOP_ACTIONS !== "undefined" && !as.some(function (a) { return a.psop; }) ? '<button class="btnx sec" data-act="seedpsop">Add PSOP actions (v1.2)</button>' : "") : '<button class="btnx sec" data-act="seed">Load starting lists</button>') + '<button class="btnx sec" data-act="acsv">Export CSV</button><button class="btnx pri" data-act="addaction">+ Add action</button></div>' +
       '<div class="card" style="overflow:auto"><table><thead><tr><th>#</th><th>Action</th><th>Owner</th><th>Interim control</th><th>Due</th><th>Status</th><th>Evidence / close-out</th></tr></thead><tbody>' +
       (as.length ? as.map(function (a) { var late = a.due && a.due < today() && a.status !== "Complete"; return '<tr class="clickable" data-action="' + a.id + '"><td>' + h(a.n) + "</td><td><b>" + h(a.action) + "</b></td><td>" + h(a.owner) + '</td><td class="muted">' + h(a.interim) + '</td><td class="' + (late ? "bad" : "") + '">' + (a.due ? fd(a.due) : '<span class="due">Set date</span>') + '</td><td><span class="tag ' + (a.status === "Complete" ? "t-active" : a.status === "In progress" ? "t-frozen" : "t-risk") + '">' + h(a.status) + "</span></td><td>" + h(a.evidence) + "</td></tr>"; }).join("") : '<tr><td colspan="7" class="muted">No actions yet.</td></tr>') + "</tbody></table></div>";
   }
@@ -230,9 +234,33 @@
       if (d.fcMin === "" || d.fcMax === "" || d.phMin === "" || d.phMax === "" || !d.competent || !d.approvedBy) { alert("Enter the chlorine and pH ranges, the competent person and who approved them."); return; } put(d).then(ovClose).catch(function (e) { alert("Not saved: " + e.message); }); };
   }
 
+  /* ── customer check-ins (personal data: named staff login required) ── */
+  S.ci = null; S.ciFrom = null; S.ciTo = null; S.staff = null;
+  function loadCheckins() {
+    S.ciFrom = S.ciFrom || addD(today(), -6); S.ciTo = S.ciTo || today();
+    if (S.demo) { var a = []; try { a = JSON.parse(localStorage.getItem("hosspa_checkins_demo") || "[]"); } catch (e) {} S.ci = a.filter(function (r) { return r.date >= S.ciFrom && r.date <= S.ciTo; }); setTimeout(render, 0); return; }
+    fb.db.collection("hosspa_checkins").where("date", ">=", S.ciFrom).get().then(function (q) { S.ci = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (r) { return r.date <= S.ciTo; }); S.ciErr = ""; render(); }).catch(function (e) { S.ciErr = e.message; S.ci = []; render(); });
+  }
+  function vCheckins() {
+    var head = '<div class="banner teal">Customers scan the check-in QR at the entrance, read the health statement and pool rules, and sign on their own phone. This replaces the paper Hotel Guest / Day Pass sign-in sheets. These records hold personal data, so you need your own HosPRO login to view them.</div>';
+    if (!S.demo && !S.staff) {
+      var opts = (typeof FB_LOGINS !== "undefined" ? Object.keys(FB_LOGINS).filter(function (k) { return !FB_LOGINS[k].spare; }) : []).map(function (k) { return '<option value="' + k + '">' + h(FB_LOGINS[k].name) + "</option>"; }).join("");
+      return head + '<div class="card pad hsc-f" style="max-width:420px"><label>Your name</label><select id="ci-u">' + opts + '</select><label>Your HosPRO code</label><input id="ci-c" type="password"><button class="btnx pri" style="margin-top:12px" data-act="cilogin">Sign in to view check-ins</button><div class="bad" id="ci-e" style="margin-top:8px"></div></div>';
+    }
+    if (!S.ci) { loadCheckins(); return head + '<div class="card pad">Loading…</div>'; }
+    var rs = S.ci.slice().sort(function (a, b) { return (b.date + b.time).localeCompare(a.date + a.time); });
+    var tot = function (k) { return rs.reduce(function (n, r) { return n + (+r[k] || 0); }, 0); };
+    var byType = {}; rs.forEach(function (r) { byType[r.type] = (byType[r.type] || 0) + 1; });
+    return head + (S.ciErr ? '<div class="banner red">Cannot read check-ins (' + h(S.ciErr) + '). Check the hosspa_checkins Firestore rule has been published.</div>' : "") +
+      '<div class="kpis">' + [["Check-ins", rs.length], ["Adults", tot("adults")], ["Children", tot("children")]].concat(Object.keys(byType).slice(0, 3).map(function (k) { return [k, byType[k]]; })).map(function (k) { return '<div class="kpi"><div class="l">' + h(k[0]) + '</div><div class="v">' + k[1] + "</div></div>"; }).join("") + "</div>" +
+      '<div class="bar"><label class="muted">From</label><input type="date" id="ci-from" value="' + S.ciFrom + '"><label class="muted">to</label><input type="date" id="ci-to" value="' + S.ciTo + '"><span style="flex:1"></span><button class="btnx sec" data-act="cicsv">Export CSV</button></div>' +
+      '<div class="card" style="overflow:auto;max-height:640px"><table><thead><tr><th>Date</th><th>Time</th><th>Name</th><th>Visit</th><th>Room</th><th>Adults</th><th>Children</th><th>Agreed</th><th>Signature</th></tr></thead><tbody>' +
+      (rs.length ? rs.map(function (r) { return "<tr><td>" + fd(r.date) + "</td><td>" + h(r.time) + "</td><td>" + h(r.name) + "</td><td>" + h(r.type) + "</td><td>" + h(r.room || "") + "</td><td>" + h(r.adults) + "</td><td>" + h(r.children) + '</td><td class="ok">' + (r.ack ? "✓ " + h(r.statement || "") : "") + "</td><td>" + (r.sig ? '<img src="' + r.sig + '" style="height:30px">' : "") + "</td></tr>"; }).join("") : '<tr><td colspan="9" class="muted">No check-ins in this range.</td></tr>') + "</tbody></table></div>";
+  }
+
   function vQR() {
     return '<div class="banner teal">Print these and fix them at each point (A5 in a wipe-clean sleeve works well). Scanning opens the staff check page for that point. Staff code: <b>' + h(HS_CODE) + '</b> (change in spa/spa-defs.js).</div><div class="bar"><span style="flex:1"></span><button class="btnx pri" data-act="printqr">Print all QR posters</button></div><div class="pts">' +
-      HS_POINTS.map(function (p, i) { return '<div class="pt" style="text-align:center"><h4>' + p.icon + " " + h(p.name) + '</h4><div id="hsc-qr' + i + '" style="display:inline-block;margin:6px 0"></div><div class="muted" style="font-size:11.5px;word-break:break-all">' + h(HS_BASE + "?p=" + p.id) + "</div></div>"; }).join("") + "</div>";
+      HS_POINTS.map(function (p, i) { return '<div class="pt" style="text-align:center"><h4>' + p.icon + " " + h(p.name) + '</h4><div id="hsc-qr' + i + '" style="display:inline-block;margin:6px 0"></div><div class="muted" style="font-size:11.5px;word-break:break-all">' + h(HS_BASE + "?p=" + p.id) + "</div></div>"; }).join("") + '<div class="pt" style="text-align:center;border-color:var(--sand)"><h4>👋 Customer check-in (entrance)</h4><div id="hsc-qrci" style="display:inline-block;margin:6px 0"></div><div class="muted" style="font-size:11.5px;word-break:break-all">' + h(HS_BASE + "checkin.html") + "</div></div></div>";
   }
   function qrLib() { return window.QRCode ? Promise.resolve() : loadScript("https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"); }
 
@@ -264,8 +292,8 @@
   function printQR() {
     var w = window.open("", "_blank"); if (!w) return;
     w.document.write('<html><head><title>HosSPA QR check points</title><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script><style>@page{size:A5;margin:0}body{margin:0;font-family:Lato,Arial}.pg{width:148mm;height:209mm;page-break-after:always;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:0;box-sizing:border-box;padding:12mm}.k{letter-spacing:3px;font-size:10pt;color:#15867a;font-weight:bold}h1{font-family:Georgia,serif;color:#14232f;font-size:28pt;margin:6px 0}.q{margin:14px 0}.s{font-size:11pt;color:#14232f;max-width:110mm}.u{font-size:8pt;color:#667;margin-top:10px}</style></head><body>' +
-      HS_POINTS.map(function (p, i) { return '<div class="pg"><img src="assets/logos/logo---blue-transparent.png" style="width:42mm"><div class="k">SPA SAFETY CHECK POINT</div><h1>' + h(p.name) + '</h1><div class="q" id="q' + i + '"></div><div class="s">Scan to record: ' + p.forms.map(function (f) { return h(F(f).name); }).join(" · ") + ". Report defects and incidents here too." + (p.restricted ? "<br><b>Authorised staff only.</b>" : "") + '</div><div class="u">' + h(HS_BASE + "?p=" + p.id) + "</div></div>"; }).join("") +
-      "<script>var U=" + JSON.stringify(HS_POINTS.map(function (p) { return HS_BASE + "?p=" + p.id; })) + ';U.forEach(function(u,i){new QRCode(document.getElementById("q"+i),{text:u,width:260,height:260,colorDark:"#14232f",correctLevel:QRCode.CorrectLevel.M})});setTimeout(function(){print()},800)<\/script></body></html>');
+      HS_POINTS.concat([{ id: "__ci", name: "Welcome — please check in", forms: [], ci: true }]).map(function (p, i) { if (p.ci) return '<div class="pg"><img src="assets/logos/logo---blue-transparent.png" style="width:42mm"><div class="k">SPA &amp; HEALTH CLUB</div><h1>' + h(p.name) + '</h1><div class="q" id="q' + i + '"></div><div class="s">Scan with your phone camera, read our health statement and pool rules, and sign. It takes a minute.</div><div class="u">' + h(HS_BASE + "checkin.html") + "</div></div>"; return '<div class="pg"><img src="assets/logos/logo---blue-transparent.png" style="width:42mm"><div class="k">SPA SAFETY CHECK POINT</div><h1>' + h(p.name) + '</h1><div class="q" id="q' + i + '"></div><div class="s">Staff — scan to record: ' + p.forms.map(function (f) { return h(F(f).name); }).join(" · ") + "." + (p.restricted ? "<br><b>Authorised staff only.</b>" : "") + '</div><div class="u">' + h(HS_BASE + "?p=" + p.id) + "</div></div>"; }).join("") +
+      "<script>var U=" + JSON.stringify(HS_POINTS.map(function (p) { return HS_BASE + "?p=" + p.id; }).concat([HS_BASE + "checkin.html"])) + ';U.forEach(function(u,i){new QRCode(document.getElementById("q"+i),{text:u,width:260,height:260,colorDark:"#14232f",correctLevel:QRCode.CorrectLevel.M})});setTimeout(function(){print()},800)<\/script></body></html>');
     w.document.close();
   }
 
@@ -282,8 +310,10 @@
     on("#hsc-to", "change", function (e) { S.to = e.target.value; render(); });
     on("#hsc-form", "change", function (e) { S.fForm = e.target.value; render(); });
     on("#hsc-pool", "change", function (e) { S.fPool = e.target.value; render(); });
+    on("#ci-from", "change", function (e) { S.ciFrom = e.target.value; S.ci = null; render(); });
+    on("#ci-to", "change", function (e) { S.ciTo = e.target.value; S.ci = null; render(); });
     body.querySelectorAll("[data-act]").forEach(function (el) { el.onclick = function () { act(el.dataset.act); }; });
-    if (S.sub === "qr") qrLib().then(function () { HS_POINTS.forEach(function (p, i) { var el = document.getElementById("hsc-qr" + i); if (el && !el.childNodes.length) new QRCode(el, { text: HS_BASE + "?p=" + p.id, width: 150, height: 150, colorDark: "#14232f", correctLevel: QRCode.CorrectLevel.M }); }); }).catch(function () {});
+    if (S.sub === "qr") qrLib().then(function () { HS_POINTS.forEach(function (p, i) { var el = document.getElementById("hsc-qr" + i); if (el && !el.childNodes.length) new QRCode(el, { text: HS_BASE + "?p=" + p.id, width: 150, height: 150, colorDark: "#14232f", correctLevel: QRCode.CorrectLevel.M }); }); var ci = document.getElementById("hsc-qrci"); if (ci && !ci.childNodes.length) new QRCode(ci, { text: HS_BASE + "checkin.html", width: 150, height: 150, colorDark: "#14232f", correctLevel: QRCode.CorrectLevel.M }); }).catch(function () {});
   }
   function act(a) {
     var t = today();
@@ -294,10 +324,13 @@
     if (a === "ccsv") return download("hosspa-coshh-register.csv", csv([["Product", "Use", "Supplier", "Container", "SDS revision", "Status", "Assessor", "Review", "Notes", "Briefed"]].concat(reg("coshh").map(function (c) { return [c.product, c.use, c.supplier, c.size, c.sdsRev, c.status, c.assessor, c.review, c.notes, c.briefed]; }))));
     if (a === "acsv") return download("hosspa-actions.csv", csv([["#", "Action", "Owner", "Interim control", "Due", "Status", "Evidence"]].concat(reg("action").sort(function (x, y) { return (x.n || 0) - (y.n || 0); }).map(function (x) { return [x.n, x.action, x.owner, x.interim, x.due, x.status, x.evidence]; }))));
     if (a === "print") return printRecords();
+    if (a === "cilogin") { var u = $("#ci-u").value, c = ($("#ci-c").value || "").trim(), L = FB_LOGINS[u]; if (!L || c.toUpperCase() !== String(L.code).toUpperCase()) { $("#ci-e").textContent = "Name or code not recognised."; return; } fb.auth.signInWithEmailAndPassword(L.email, L.pw).then(function () { S.staff = L.name; S.ci = null; render(); }).catch(function (e) { $("#ci-e").textContent = "Could not sign in: " + e.message; }); return; }
+    if (a === "cicsv") return download("hosspa-checkins-" + S.ciFrom + "-to-" + S.ciTo + ".csv", csv([["Date", "Time", "Name", "Visit", "Room", "Adults", "Children", "Agreed", "Statement"]].concat((S.ci || []).map(function (r) { return [r.date, r.time, r.name, r.type, r.room, r.adults, r.children, r.ack ? "Yes" : "", r.statement]; }))));
     if (a === "printqr") return printQR();
     if (a === "addperson") return mgr(function () { personForm(); });
     if (a === "addcoshh") return mgr(function () { coshhForm(); });
     if (a === "addaction") return mgr(function () { actionForm(); });
+    if (a === "seedpsop") return mgr(function () { var n = reg("action").length; HS_PSOP_ACTIONS.forEach(function (x, i) { put({ kind: "register", type: "action", date: today(), n: n + i + 1, action: x[0], owner: x[1], interim: x[2], due: "", status: "Open", evidence: "", psop: true }); }); });
     if (a === "seed") return mgr(function () { if (reg("coshh").length || reg("action").length) { alert("Lists already exist."); return; } seedRegisters(false); });
   }
 

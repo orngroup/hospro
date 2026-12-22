@@ -86,7 +86,7 @@ canvas.sig{width:100%;height:130px;border:1.5px dashed #b9cbc7;border-radius:12p
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="../firebase-config.js"></script>
 <script src="../hosfire-defs.js"></script>
-<script src="spa-defs.js?v=20261125"></script>
+<script src="spa-defs.js?v=20261221a"></script>
 <script>
 (function(){
 var $=function(s){return document.querySelector(s)}, $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
@@ -150,24 +150,25 @@ function nameScreen(){
     st.name=n;try{localStorage.setItem("hs_name",n)}catch(e){}var w=$("#who");w.textContent="👤 "+n.split(" ")[0];w.classList.remove("hide");w.onclick=nameScreen;
     if(QF&&F(QF))openForm(QF,QP);else if(P(QP))pointScreen(QP);else homeScreen()};
 }
-function statusFor(fid,pid){var area=(P(pid)||{}).area;var rs=st.recs.filter(function(r){return r.form===fid&&(!area||r.area===area)});if(!rs.length)return F(fid).daily?'<span class="st due">Due today</span>':'<span class="st n">'+(F(fid).status?'Report':'Log')+'</span>';var last=rs[rs.length-1];return last.fails?'<span class="st bad">'+last.time+' · issue</span>':'<span class="st ok">✓ '+last.time+(rs.length>1?' ×'+rs.length:'')+'</span>'}
+function statusFor(fid,pid){var pt=P(pid)||{};var rs=st.recs.filter(function(r){return r.form===fid&&(fid!=="clean"||!pt.area||r.area===pt.area)});
+  if(fid==="clean"&&pt.areas){var left=pt.areas.filter(function(a){return !rs.some(function(r){return r.area===a})});return left.length?'<span class="st due">'+left.length+' area'+(left.length>1?'s':'')+' due</span>':'<span class="st ok">✓ all areas</span>'}if(!rs.length)return F(fid).daily?'<span class="st due">Due today</span>':'<span class="st n">'+(F(fid).status?'Report':'Log')+'</span>';var last=rs[rs.length-1];return last.fails?'<span class="st bad">'+last.time+' · issue</span>':'<span class="st ok">✓ '+last.time+(rs.length>1?' ×'+rs.length:'')+'</span>'}
 function formRow(fid,pid){var f=F(fid);return '<div class="f" data-f="'+fid+'" data-p="'+pid+'"><div class="ic">'+f.icon+'</div><div><div class="nm">'+h(f.name)+'</div><div class="s">'+h(f.ref)+' · '+h(f.freq)+'</div></div>'+statusFor(fid,pid)+'</div>'}
 function bindRows(){$$(".f[data-f]").forEach(function(el){el.onclick=function(){openForm(el.dataset.f,el.dataset.p)}})}
 function pointScreen(pid){
   var p=P(pid);window.scrollTo(0,0);
   app.innerHTML='<div class="ph"><div class="k">Check point</div><h2>'+p.icon+' '+h(p.name)+'</h2><p>'+new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+'</p></div>'+
    (p.restricted?'<div class="warn"><b>Restricted area.</b> Only trained and authorised staff may enter or carry out these checks.</div>':'')+
+   (p.note?'<div class="warn">'+h(p.note)+'</div>':'')+
    p.forms.map(function(f){return formRow(f,pid)}).join("")+
-   '<div class="mini">'+formRow("defect",pid)+formRow("incident",pid)+'</div>'+
    '<button class="btn ghost" id="all">See all check points</button><div class="foot">Brandon Hall Hotel &amp; Spa · H&amp;S Manual v'+HS_VERSION+'</div>';
   bindRows();$("#all").onclick=homeScreen;
 }
 function homeScreen(){
   window.scrollTo(0,0);
   app.innerHTML='<div class="ph"><div class="k">All check points</div><h2>Spa &amp; Health Club</h2><p>Pick where you are, or scan the QR code on the wall.</p></div>'+
-   HS_POINTS.map(function(p){var due=p.forms.filter(function(fid){return F(fid).daily&&!st.recs.some(function(r){return r.form===fid&&(!p.area||r.area===p.area)})}).length;
+   HS_POINTS.map(function(p){var due=p.forms.filter(function(fid){if(!F(fid).daily)return false;if(fid==="clean"){var ar=p.areas||[p.area];return ar.some(function(a){return !st.recs.some(function(r){return r.form==="clean"&&r.area===a})})}return !st.recs.some(function(r){return r.form===fid})}).length;
      return '<div class="f" data-pt="'+p.id+'"><div class="ic">'+p.icon+'</div><div><div class="nm">'+h(p.name)+'</div><div class="s">'+p.forms.map(function(x){return F(x).name}).join(" · ")+'</div></div>'+(due?'<span class="st due">'+due+' due</span>':'<span class="st ok">✓</span>')+'</div>'}).join("")+
-   '<div class="mini">'+formRow("defect","")+formRow("incident","")+'</div>';
+   formRow("report","");
   $$(".f[data-pt]").forEach(function(el){el.onclick=function(){pointScreen(el.dataset.pt)}});bindRows();
 }
 function fieldHtml(x){var id="fld-"+x.k;
@@ -181,7 +182,11 @@ function openForm(fid,pid){
     if(anyTrained(f.auth)&&list.indexOf(me)<0){app.innerHTML='<div class="ph"><div class="k">'+h(f.ref)+'</div><h2>'+f.icon+' '+h(f.name)+'</h2></div><div class="stop"><b>You are not on the authorised list for this task.</b><br>Do not test water, handle chemicals or operate plant. Tell the Duty Manager — they will arrange an authorised person.</div><button class="btn ghost" id="bk">Back</button>';$("#bk").onclick=function(){p.id?pointScreen(p.id):homeScreen()};return}
     authBlock=anyTrained(f.auth)?'<div class="note">✓ You are on the authorised list for this task.</div>':'<div class="warn"><b>Authorised list not set up yet.</b> Only carry out this task if you are trained and the Duty Manager has authorised you.<label class="chk" style="margin-top:10px"><input type="checkbox" id="authc"> I am trained and authorised by the Duty Manager to do this.</label></div>';}
   var html='<div class="ph"><div class="k">'+h(f.ref)+(p.name?' · '+h(p.name):'')+'</div><h2>'+f.icon+' '+h(f.name)+'</h2><p>'+h(f.freq)+'</p></div>'+authBlock+(f.note?'<div class="note">'+h(f.note)+'</div>':'');
-  if(f.water){var L=limits(f.pool);
+  if(f.clean){var choices=p.area?[p.area]:(p.areas||HS_AREA_LIST);st.area=choices.indexOf(st.area)>=0?st.area:(choices.length===1?choices[0]:"");
+    html+='<div class="card"><label>Area</label>'+(choices.length===1?'<div style="font-weight:900;font-size:18px;color:var(--navy)">'+h(choices[0])+'</div>':'<div class="seg" id="areaSeg" style="flex-wrap:wrap">'+choices.map(function(a){var done=st.recs.some(function(r){return r.form==="clean"&&r.area===a});return '<button type="button" data-a="'+h(a)+'" class="p'+(st.area===a?' on':'')+'" style="flex:1 1 45%">'+h(a)+(done?' ✓':'')+'</button>'}).join("")+'</div>')+'</div>';
+    f=Object.assign({},f,{items:st.area?HS_AREAS[st.area].map(function(x){return x[0]}):[],tgt:st.area?HS_AREAS[st.area].map(function(x){return x[1]}):[]});}
+  if(f.water){f=Object.assign({},f,{pool:st.wpool||"pool"});var L=limits(f.pool);
+    html+='<div class="card"><label>Which pool?</label><select id="wpool">'+Object.keys(HS_POOLS).map(function(k){return '<option value="'+k+'"'+(k===f.pool?' selected':'')+'>'+h(HS_POOLS[k])+'</option>'}).join("")+'</select></div>';
     html+='<div class="card">'+(L?'<div class="note">Approved site limits — approved by '+h(L.approvedBy)+' on '+h(L.approvedDate)+'.</div>':'<div class="warn"><b>Approved site limits have not been entered yet.</b> Record the readings. The Duty Manager must judge them against the current water-treatment plan. Do not use an unapproved chart as the limit.</div>')+
       '<label>Test kit expiry date *</label><input id="fld-kit" type="date">'+
       HS_WATER.map(function(w){var lo=L&&w.lim[0]?L[w.lim[0]]:null,hi=L&&w.lim[1]?L[w.lim[1]]:null;var rng=(lo!=null&&lo!==""||hi!=null&&hi!=="")?((lo!=null&&lo!==""?lo:"")+" – "+(hi!=null&&hi!==""?hi:"")):"";
@@ -190,14 +195,17 @@ function openForm(fid,pid){
       '<label>Bathers in the water at time of test</label><input id="fld-bathers" type="number" inputmode="numeric">'+
       '<label>Within the approved site limits? *</label><select id="fld-within"><option value="">Select…</option><option>Yes</option><option>No</option><option>Not sure</option></select>'+
       '<div id="wstop"></div></div>';}
-  if(f.items&&f.items.length){html+='<div class="card"><div class="ph" style="margin:0 0 6px"><div class="k">Checks</div></div>'+f.items.map(function(q,i){return '<div class="q" data-i="'+i+'"><div class="qt">'+h(q)+'</div><div class="seg"><button class="p" type="button">Pass</button><button class="x" type="button">Fail</button><button class="na" type="button">N/A</button></div><div class="nt"><input placeholder="What is wrong and what have you done? *"></div></div>'}).join("")+'</div>';}
+  if(f.items&&f.items.length){html+='<div class="card"><div class="ph" style="margin:0 0 6px"><div class="k">'+(f.clean?'Tasks':'Checks')+'</div></div>'+(f.quick?'<button type="button" class="btn ghost" id="allok" style="margin:0 0 8px;padding:10px">All OK</button>':'')+f.items.map(function(q,i){var L3=f.clean?["Done","Problem","Not today"]:["Pass","Fail","N/A"];return '<div class="q" data-i="'+i+'"><div class="qt">'+h(q)+(f.tgt?' <span style="font-weight:400;color:var(--mut);font-size:12.5px">· '+h(f.tgt[i])+'</span>':'')+'</div><div class="seg"><button class="p" type="button">'+L3[0]+'</button><button class="x" type="button">'+L3[1]+'</button><button class="na" type="button">'+L3[2]+'</button></div><div class="nt"><input placeholder="What is wrong and what have you done? *"></div></div>'}).join("")+'</div>';}
   if(f.fields&&f.fields.length)html+='<div class="card">'+f.fields.map(fieldHtml).join("")+'</div>';
   html+='<div class="card"><label>Notes / corrective action</label><textarea id="fld-notes" placeholder="Optional"></textarea>'+
-   '<label>Your signature</label><canvas class="sig" id="sig"></canvas><div style="text-align:right;margin-top:4px"><button class="btn ghost" style="display:inline-block;width:auto;padding:7px 14px;margin:0;font-size:13px" id="sigc" type="button">Clear</button></div>'+
+   (f.quick?'':'<label>Your signature</label><canvas class="sig" id="sig"></canvas><div style="text-align:right;margin-top:4px"><button class="btn ghost" style="display:inline-block;width:auto;padding:7px 14px;margin:0;font-size:13px" id="sigc" type="button">Clear</button></div>')+
    '<label class="chk" style="margin-top:12px"><input type="checkbox" id="conf"> I, '+h(st.name)+', did this check myself and this record is true.</label>'+
    '<button class="btn" id="save">Save record</button><button class="btn ghost" id="bk">Cancel</button><div class="err" id="e"></div></div>';
   app.innerHTML=html;
-  sigPad($("#sig"));$("#sigc").onclick=function(){$("#sig")._clear()};
+  if($("#sig")){sigPad($("#sig"));$("#sigc").onclick=function(){$("#sig")._clear()}}
+  if($("#allok"))$("#allok").onclick=function(){$$(".q").forEach(function(q){q.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x.classList.contains("p"))});q.classList.remove("fail")})};
+  if($("#areaSeg"))$$("#areaSeg button").forEach(function(b){b.onclick=function(){st.area=b.dataset.a;openForm(fid,pid)}});
+  if($("#wpool"))$("#wpool").onchange=function(){st.wpool=this.value;openForm(fid,pid)};
   $$(".q .seg button").forEach(function(b){b.onclick=function(){var q=b.closest(".q");q.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b)});q.classList.toggle("fail",b.classList.contains("x"))}});
   if(f.water){var chk=function(){var out=false;HS_WATER.forEach(function(w){var el=$("#w-"+w.k);if(!el||el.value==="")return;var v=+el.value,lo=el.dataset.lo,hi=el.dataset.hi,bad=(lo!==""&&v<+lo)||(hi!==""&&v>+hi);var li=$("#lim-"+w.k);if(li)li.classList.toggle("out",bad);if(bad)out=true});
       var wi=$("#fld-within").value,cl=$("#fld-clarity").value;if(out&&wi==="Yes")$("#fld-within").value="No";
@@ -212,25 +220,29 @@ function openForm(fid,pid){
     if(miss){e.textContent="Answer every check. Every Fail needs a note.";return}
     var fields={},bad=false;(f.fields||[]).forEach(function(x){var v=($("#fld-"+x.k).value||"").trim();if(x.req&&v===""){bad=true}fields[x.k]=v});
     if(bad){e.textContent="Fill in the fields marked *.";return}
+    if(f.id==="walk"&&typeof HS_SITE!=="undefined"&&HS_SITE.maxBathers&&+fields.users>HS_SITE.maxBathers){if(!confirm("That is over the maximum bather load ("+HS_SITE.maxBathers+"). Stop more people going in and tell the Duty Manager. Save this headcount as an issue?"))return;fails++;items.push({q:"Bather load within limit ("+HS_SITE.maxBathers+")",r:"fail",note:fields.users+" in the pool"})}
+    if(f.id==="walk"&&fields.wc&&fields.wc.indexOf("No")===0){fails++;items.push({q:"Water clear — sump visible",r:"fail",note:"Not clear — EAP 7"})}
+    if(f.id==="closure"&&fields.cleared&&fields.cleared.indexOf("No")===0)fails++;
     var water=null;
     if(f.water){water={};var wb=false;HS_WATER.forEach(function(w){var v=$("#w-"+w.k).value;if(w.k!=="temp"&&v===""){wb=true}water[w.k]=v===""?null:+v});
       ["kit","clarity","bathers","within"].forEach(function(k){water[k]=$("#fld-"+k).value});
       if(wb||!water.kit||!water.clarity||!water.within){e.textContent="Enter the test kit expiry, each reading, the clarity and whether it is within limits.";return}
       if(water.kit<today()){e.textContent="The test kit is out of date. Do not use it — tell the Duty Manager.";return}
       if($("#fld-dmtold")){water.dmTold=$("#fld-dmtold").value.trim();water.poolStatus=$("#fld-poolstatus").value;water.reopenBy=$("#fld-reopenby").value.trim();if(!water.dmTold||!water.poolStatus){e.textContent="Record who you told and the pool status.";return}fails++}}
-    if(!$("#sig")._drawn){e.textContent="Please sign in the box.";return}
+    if(f.clean&&!st.area){e.textContent="Choose the area first.";return}
+    if($("#sig")&&!$("#sig")._drawn){e.textContent="Please sign in the box.";return}
     if(!$("#conf").checked){e.textContent="Tick the confirmation box.";return}
     if(f.id==="open"&&fields.decision==="Open"&&fails){e.textContent="There is a failed check — choose Restricted opening or Remain closed, or correct the fault first.";return}
-    var rec={form:f.id,ref:f.ref,formName:f.name,point:p.id||"",pointName:p.name||"",area:p.area||"",items:items,fields:fields,fails:fails,notes:$("#fld-notes").value.trim(),sig:sigData($("#sig"))};
+    var rec={form:f.id,ref:f.ref,formName:f.name,point:p.id||"",pointName:p.name||"",area:f.clean?st.area:(p.area||""),items:items,fields:fields,fails:fails,notes:$("#fld-notes").value.trim(),sig:$("#sig")?sigData($("#sig")):""};
     if(water){rec.water=water;rec.pool=f.pool}
     if(f.status)rec.status="open";
-    if(f.id==="incident"&&/Serious|Contamination|Chemical|Safeguarding|Missing/.test(fields.type))rec.fails=rec.fails||1;
+    if(f.id==="report"||f.id==="closure")rec.fails=Math.max(1,rec.fails);
     $("#save").disabled=true;$("#save").textContent="Saving…";
     save(rec).then(function(){doneScreen(f,p,rec)}).catch(function(err){$("#save").disabled=false;$("#save").textContent="Save record";e.textContent="Not saved: "+err.message+". Use the paper form and tell the Duty Manager."})};
 }
 function doneScreen(f,p,rec){window.scrollTo(0,0);var bad=rec.fails>0||f.status;
-  app.innerHTML='<div class="card done'+(rec.fails?' bad':'')+'"><div class="tick">'+(rec.fails?'!':'✓')+'</div><h2 class="disp" style="font-size:28px">'+(rec.fails?'Saved — action needed':'Saved')+'</h2><p style="color:var(--mut);margin-top:6px">'+h(f.name)+' · '+hm()+' · '+h(st.name)+'</p>'+
-   (rec.fails?'<div class="stop" style="text-align:left"><b>Tell the Duty Manager now.</b> '+(f.id==="defect"?'Keep the item out of use until it is repaired and released.':'A failed check is not closed until the fault is put right and a manager signs it off.')+'</div>':'')+
+  app.innerHTML='<div class="card done'+(rec.fails?' bad':'')+'"><div class="tick">'+(rec.fails?'!':'✓')+'</div><h2 class="disp" style="font-size:28px">'+(f.id==="closure"?'Closure logged':f.id==="report"?'Reported':rec.fails?'Saved — action needed':'Saved')+'</h2><p style="color:var(--mut);margin-top:6px">'+h(f.name)+' · '+hm()+' · '+h(st.name)+'</p>'+
+   (rec.fails?'<div class="stop" style="text-align:left"><b>Tell the Duty Manager now.</b> '+(f.id==="closure"?'Keep the closure sign up. Nobody goes back in until a manager records the retest and the reopening on HosSPA.':f.id==="report"?'Keep anything unsafe out of use until it is repaired and released.':'A failed check is not closed until the fault is put right and a manager signs it off.')+'</div>':'')+
    (f.status&&!rec.fails?'<div class="note" style="text-align:left">The Health Club Manager has been flagged on the HosSPA dashboard.</div>':'')+
    '<button class="btn" id="bk">'+(p.id?'Back to '+h(p.name):'Back to check points')+'</button></div>';
   $("#bk").onclick=function(){p.id?pointScreen(p.id):homeScreen()};}
