@@ -382,7 +382,7 @@ function buildNameCards(){
       ${g.table?`<div style="font-size:4mm;color:${PACK.accent};font-weight:700;margin-top:2mm">Table ${esc(g.table)}</div>`:''}
       ${PACK.logos[0]?`<img src="${PACK.logos[0]}" style="max-height:8mm;margin-top:4mm">`:''}
       ${g.diet?`<div style="font-size:3mm;color:#999;margin-top:2mm">${esc(g.diet)}</div>`:''}</div>`;
-    return `<div style="width:190mm;border:0.2mm dashed #ccc;margin:0 auto 6mm">${face}<div style="border-top:0.3mm dashed ${PACK.accent};text-align:center;font-size:2.6mm;color:#bbb">fold</div><div style="transform:rotate(180deg)">${face}</div></div>`;
+    return `<div style="width:190mm;border:0.2mm dashed #ccc;margin:0 auto 6mm"><div style="transform:rotate(180deg)">${face}</div><div style="border-top:0.3mm dashed ${PACK.accent};text-align:center;font-size:2.6mm;color:#bbb">fold</div>${face}</div>`;
   }).join(''); pages+=`<div class="a4" data-page>${slice}</div>`; }
   return pages;
 }
