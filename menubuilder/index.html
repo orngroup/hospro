@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Menu Builder · Brandon Hall</title>
+<meta name="theme-color" content="#22394F">
+<link rel="icon" href="../assets/favicon.png">
+<style>
+:root{--navy:#22394F;--navy2:#162737;--gold:#BB9979;--gold2:#9C7B5C;--cream:#F7F3EE;--ink:#1F2B36;--muted:#66727D;--line:#E2DDD6;--soft:#F1EDE7;--ok:#1E7B4A;--okbg:#E3F3EA;--warn:#9A5B00;--warnbg:#FDF0DA;--bad:#B3261E;--badbg:#FBE5E3;--blue:#1F5FA8;--bluebg:#E6EEF8}
+*{box-sizing:border-box}html{background:var(--cream)}body{margin:0;color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}a{color:var(--navy)}
+.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 16px 0}
+.top .r1{display:flex;align-items:center;gap:12px;padding-bottom:8px}.top img{height:32px;background:#fff;border-radius:7px;padding:3px 6px}
+.top b{font-size:17px;letter-spacing:.02em}.top b span{color:var(--gold)}.top small{display:block;color:#C6D0D9;font-size:12px}.top .sp{flex:1}.top .who{font-size:13px;color:#DCE3EA}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.tabs button{border:0;background:none;color:#C6D0D9;padding:10px 14px;font-weight:700;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}.tabs button.on{color:#fff;border-color:var(--gold)}
+.banner{background:var(--warnbg);color:var(--warn);text-align:center;font-size:13px;padding:7px 12px;font-weight:600}
+main{max-width:1180px;margin:0 auto;padding:16px 16px 90px}
+h1{font-size:24px;margin:4px 0 4px;color:var(--navy)}h2{font-size:18px;margin:0 0 10px;color:var(--navy)}h3{font-size:15px;margin:16px 0 8px;color:var(--navy)}
+.sub{color:var(--muted);margin:0 0 14px}.muted{color:var(--muted)}.small{font-size:13px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}.kpi .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700}.kpi .v{font-size:24px;font-weight:800;color:var(--navy)}.kpi .d{font-size:12.5px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.mcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;transition:.15s;border-top:4px solid var(--gold)}.mcard:hover{box-shadow:0 6px 18px rgba(34,57,79,.12)}
+.mcard h3{margin:0 0 4px;font-size:17px}.mcard .gp{font-size:28px;font-weight:800}
+.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;background:var(--navy);color:#fff;cursor:pointer}.btn.gold{background:var(--gold);color:#fff}.btn.ghost{background:#fff;color:var(--navy);border:1.5px solid var(--line)}.btn.sm{padding:6px 11px;font-size:13px}.btn.red{background:#fff;color:var(--bad);border:1.5px solid #E9C3C0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+table{width:100%;border-collapse:collapse}th,td{padding:8px 8px;border-bottom:1px solid var(--soft);text-align:left;vertical-align:middle}th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:700;background:#FBF9F6;position:sticky;top:0}
+td.n,th.n{text-align:right;white-space:nowrap}tr.click{cursor:pointer}tr.click:hover td{background:#FBF9F6}tr.sec td{background:var(--soft);font-weight:800;color:var(--navy);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.scroll{overflow-x:auto}
+.chip{display:inline-block;border-radius:20px;padding:2px 9px;font-size:12px;font-weight:700;white-space:nowrap}.c-ok{background:var(--okbg);color:var(--ok)}.c-warn{background:var(--warnbg);color:var(--warn)}.c-bad{background:var(--badbg);color:var(--bad)}.c-blue{background:var(--bluebg);color:var(--blue)}.c-grey{background:var(--soft);color:var(--muted)}
+.gp-ok{color:var(--ok);font-weight:800}.gp-warn{color:var(--warn);font-weight:800}.gp-bad{color:var(--bad);font-weight:800}
+input.in,select.in,textarea.in{padding:9px 10px;border:1.5px solid var(--line);border-radius:9px;background:#fff;width:100%}input.in:focus,select.in:focus,textarea.in:focus{outline:none;border-color:var(--gold)}
+input.num{width:84px;text-align:right;padding:7px 8px;border:1.5px solid var(--line);border-radius:8px}input.price{width:90px}
+label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:10px 0 4px}
+.two{display:grid;grid-template-columns:1.6fr 1fr;gap:14px}@media(max-width:900px){.two{grid-template-columns:1fr}}
+.f3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}@media(max-width:640px){.f3{grid-template-columns:1fr}}
+.tot{background:var(--navy);color:#fff;border-radius:14px;padding:16px;position:sticky;top:110px}.tot .big{font-size:30px;font-weight:800}.tot .l{color:#C6D0D9;font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:700}.tot table td{border-color:rgba(255,255,255,.12);color:#fff;padding:6px 4px}.tot .hint{color:#C6D0D9;font-size:12.5px}
+.type{font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px;letter-spacing:.04em}.t-i{background:#EEF3F8;color:var(--navy)}.t-p{background:#F4ECE3;color:var(--gold2)}.t-c{background:var(--soft);color:var(--muted)}
+.ac{position:relative}.ac .list{position:absolute;z-index:30;left:0;right:0;top:100%;background:#fff;border:1.5px solid var(--line);border-radius:10px;max-height:260px;overflow:auto;box-shadow:0 10px 24px rgba(0,0,0,.12)}.ac .list div{padding:8px 10px;cursor:pointer;display:flex;justify-content:space-between;gap:10px}.ac .list div:hover,.ac .list div.on{background:var(--soft)}
+.modal{position:fixed;inset:0;background:rgba(22,39,55,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px;overflow:auto}.modal .box{background:#fff;border-radius:16px;max-width:560px;width:100%;padding:18px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:24px;font-weight:700;z-index:60;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.gate{min-height:calc(100vh - 60px);display:flex;align-items:center;justify-content:center;padding:20px}.gate .box{background:#fff;border-radius:18px;padding:24px;max-width:420px;width:100%;border:1px solid var(--line)}
+.note{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:13.5px}
+.del{border:0;background:none;color:#B9B2A8;font-size:18px;cursor:pointer;padding:2px 6px}.del:hover{color:var(--bad)}
+@media print{.top,.noprint,.btn{display:none!important}body,html{background:#fff}main{padding:0;max-width:none}.card{border:0;padding:0}th{position:static}}
+</style>
+</head>
+<body>
+<div class="top"><div class="r1"><img src="../assets/marketing/logos/logo-blue-crop.png" alt="Brandon Hall"><div><b>Menu <span>Builder</span></b><small>The Clarendon · costing, pricing and margins</small></div><span class="sp"></span><span class="who" id="who"></span></div>
+<nav class="tabs" id="tabs"></nav></div>
+<div class="banner" id="banner" hidden></div>
+<main id="app"><p class="muted">Loading…</p></main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="../firebase-config.js"></script>
+<script src="../hosfire-defs.js"></script>
+<script src="mb-seed.js?v=20261222a"></script>
+<script>
+/* HosPRO Menu Builder — brandon.hospro.co.uk/menubuilder (22 Dec 2026)
+   Ingredients (£ per kg / litre / each) → prep recipes (batch ÷ portions) → dishes (lines of ingredients, preps or £) → menus (prices) → GP.
+   Data: Firestore collection "menubuilder", one document per ingredient / prep / dish / menu, plus "settings". Seeded from mb-seed.js on first open.
+   Rule needed:  match /menubuilder/{doc} { allow read, create, update: if isFire(); allow delete: if isFireAdmin(); }  */
+const CODE = "1958";  // same as the HosKitchen chef app
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const gbp = (v) => (v == null || isNaN(v) ? "—" : (v < 0 ? "-£" : "£") + Math.abs(v).toFixed(2));
+const pct = (v) => (v == null || isNaN(v) || !isFinite(v) ? "—" : (v * 100).toFixed(1) + "%");
+const num = (v) => { const n = parseFloat(String(v).replace(/[£,\s]/g, "")); return isNaN(n) ? null : n; };
+const uid = (p) => p + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const today = () => new Date().toISOString().slice(0, 10);
+const Q = new URLSearchParams(location.search), DEMO = Q.get("demo") === "1", LK = "mb_local_v1";
+const S = { settings: { target: 0.7, vat: 0.2 }, ingredients: {}, preps: {}, dishes: {}, menus: {}, mode: "cloud", user: "" };
+let fb = null, view = "menus", arg = null;
+
+/* ── data ── */
+const TYPES = ["ingredients", "preps", "dishes", "menus"], PFX = { ingredients: "ing__", preps: "prep__", dishes: "dish__", menus: "menu__" };
+const Data = {
+  async load() {
+    if (DEMO || S.mode === "local") return this.loadLocal();
+    try {
+      firebase.apps.length || firebase.initializeApp(firebaseConfig);
+      fb = { auth: firebase.auth(), db: firebase.firestore() };
+      if (!fb.auth.currentUser) await fb.auth.signInWithEmailAndPassword(HF_KIOSK.email, HF_KIOSK.pw);
+      const snap = await fb.db.collection("menubuilder").get();
+      if (snap.empty) { await this.seedCloud(); return; }
+      snap.docs.forEach((d) => { const x = d.data(), id = d.id; if (id === "settings") S.settings = { ...S.settings, ...x }; else TYPES.forEach((t) => { if (id.startsWith(PFX[t])) S[t][x.id] = x; }); });
+    } catch (e) { console.warn(e); S.mode = "local"; banner(`Can't reach the HosPRO database (${e.code || e.message}). Working on this device only — changes are kept in this browser until the database rule is published.`); this.loadLocal(); }
+  },
+  loadLocal() { const j = JSON.parse(localStorage.getItem(LK) || "null"); const src = j || JSON.parse(JSON.stringify(MB_SEED)); S.settings = src.settings; TYPES.forEach((t) => (S[t] = src[t] || {})); if (!j) this.saveLocal(); if (DEMO) banner("Practice mode — changes stay in this browser only."); },
+  saveLocal() { const o = { settings: S.settings }; TYPES.forEach((t) => (o[t] = S[t])); localStorage.setItem(LK, JSON.stringify(o)); },
+  async seedCloud() {
+    const seed = JSON.parse(JSON.stringify(MB_SEED)); S.settings = seed.settings; TYPES.forEach((t) => (S[t] = seed[t]));
+    const all = [["settings", { ...seed.settings, seededAt: Date.now(), seedVersion: seed.version }]]; TYPES.forEach((t) => Object.values(seed[t]).forEach((x) => all.push([PFX[t] + x.id, x])));
+    for (let i = 0; i < all.length; i += 400) { const b = fb.db.batch(); all.slice(i, i + 400).forEach(([id, x]) => b.set(fb.db.collection("menubuilder").doc(id), x)); await b.commit(); }
+  },
+  async put(t, x) {
+    x.updatedBy = S.user; x.updatedAt = Date.now(); S[t][x.id] = x;
+    if (S.mode === "local" || DEMO) return this.saveLocal();
+    try { await fb.db.collection("menubuilder").doc(PFX[t] + x.id).set(x); } catch (e) { toast("Not saved to HosPRO: " + (e.code || e.message)); }
+  },
+  async del(t, id) { delete S[t][id]; if (S.mode === "local" || DEMO) return this.saveLocal(); try { await fb.db.collection("menubuilder").doc(PFX[t] + id).delete(); } catch (e) { toast("Could not delete: " + (e.code || e.message)); } },
+  async putSettings() { if (S.mode === "local" || DEMO) return this.saveLocal(); try { await fb.db.collection("menubuilder").doc("settings").set({ ...S.settings, updatedBy: S.user, updatedAt: Date.now() }, { merge: true }); } catch (e) { toast("Not saved: " + e.message); } }
+};
+
+/* ── costing ── */
+const UNITS = { kg: ["g", "kg"], l: ["ml", "l"], each: ["each"] };
+const conv = (q, u, base) => { if (q == null) return null; if (base === "kg") return u === "kg" ? q : u === "g" ? q / 1000 : null; if (base === "l") return u === "l" ? q : u === "ml" ? q / 1000 : null; return u === "each" ? q : null; };
+function lineCost(l, seen = new Set()) {
+  if (l.t === "c") return num(l.cost) || 0;
+  if (l.t === "i") { const g = S.ingredients[l.id]; if (!g) return null; const b = conv(num(l.q), l.u, g.unit); return b == null || g.price == null ? null : b * g.price; }
+  if (l.t === "p") { const p = S.preps[l.id]; if (!p || seen.has(l.id)) return null; const pp = prepPortion(p, new Set([...seen, l.id])); return pp == null ? null : pp * (num(l.q) || 0); }
+  return null;
+}
+const sumLines = (ls, seen) => { let t = 0, ok = true; (ls || []).forEach((l) => { const c = lineCost(l, seen); if (c == null) ok = false; else t += c; }); return { total: t, ok }; };
+const prepTotal = (p, seen) => sumLines(p.lines, seen).total;
+const prepPortion = (p, seen) => (p.yield > 0 ? prepTotal(p, seen) / p.yield : null);
+const dishCost = (d) => sumLines(d.lines).total;
+const net = (price) => (price == null ? null : price / (1 + S.settings.vat));
+const gpPct = (price, cost) => { const n = net(price); return n ? (n - cost) / n : null; };
+const gpClass = (g) => (g == null ? "" : g >= S.settings.target ? "gp-ok" : g >= S.settings.target - 0.08 ? "gp-warn" : "gp-bad");
+const suggest = (cost) => (cost / (1 - S.settings.target)) * (1 + S.settings.vat);
+const chipBy = (x) => (x.checked ? '<span class="chip c-ok">✓ David</span>' : '<span class="chip c-blue">Estimate</span>');
+const D = (id) => S.dishes[id];
+/* menu lines: priced items, or set-price averages */
+function menuStats(m) {
+  const items = m.items.filter((it) => D(it.dish));
+  if (m.type === "set") {
+    const bucket = (s) => (/starter/i.test(s) ? "Starters" : /main|roast|sunday/i.test(s) ? "Mains" : /dessert|pudding/i.test(s) ? "Desserts" : s);
+    const bySec = {}; items.forEach((it) => { if (it.supp != null && /ribeye/i.test(D(it.dish).name)) return; const b = bucket(it.section); (bySec[b] = bySec[b] || []).push(dishCost(D(it.dish))); });
+    const avg = (a) => (a && a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+    const lines = (m.setPrices || []).map((sp) => {
+      const L = sp.label || "", want = /three/i.test(L) ? ["Starters", "Mains", "Desserts"] : /two/i.test(L) ? (bySec.Starters ? ["Starters", "Mains"] : ["Mains", "Desserts"]) : /dessert/i.test(L) ? ["Mains", "Desserts"] : /starter/i.test(L) ? ["Starters"] : ["Mains"];
+      const parts = want.filter((s) => bySec[s]);
+      const cost = parts.reduce((t, s) => t + avg(bySec[s]), 0) + (num(sp.extra) || 0);
+      return { label: L, price: num(sp.price), cost, gp: gpPct(num(sp.price), cost), parts };
+    });
+    return { lines, avg: lines.length ? lines.reduce((t, l) => t + (l.gp || 0), 0) / lines.length : null, below: lines.filter((l) => l.gp != null && l.gp < S.settings.target).length, count: items.length };
+  }
+  const lines = items.filter((it) => num(it.price)).map((it) => { const c = dishCost(D(it.dish)) + (num(it.extra) || 0); return { label: it.label ? D(it.dish).name + " — " + it.label : D(it.dish).name, price: num(it.price), cost: c, gp: gpPct(num(it.price), c) }; });
+  return { lines, avg: lines.length ? lines.reduce((t, l) => t + (l.gp || 0), 0) / lines.length : null, below: lines.filter((l) => l.gp != null && l.gp < S.settings.target).length, count: items.length };
+}
+
+/* ── shell ── */
+const TABS = [["menus", "Menus"], ["dishes", "Dishes"], ["preps", "Prep recipes"], ["ingredients", "Ingredients & prices"], ["settings", "Settings"]];
+function nav(v, a) { view = v; arg = a == null ? null : a; render(); scrollTo(0, 0); }
+function render() {
+  $("#tabs").innerHTML = TABS.map(([k, l]) => `<button class="${view.split(":")[0] === k || (k === "menus" && view === "menu") || (k === "dishes" && view === "dish") || (k === "preps" && view === "prep") ? "on" : ""}" onclick="nav('${k}')">${l}</button>`).join("");
+  ({ menus: vMenus, menu: vMenu, dishes: vDishes, dish: vDish, preps: vPreps, prep: vPrep, ingredients: vIngs, settings: vSettings }[view] || vMenus)();
+}
+function banner(t) { const b = $("#banner"); b.hidden = false; b.textContent = t; }
+function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+
+/* ── Menus ── */
+function vMenus() {
+  const ds = Object.values(S.dishes), costed = ds.filter((d) => d.checked).length;
+  const ms = Object.values(S.menus).map((m) => ({ m, st: menuStats(m) }));
+  const allLines = ms.flatMap((x) => x.st.lines), below = allLines.filter((l) => l.gp != null && l.gp < S.settings.target).length;
+  const avg = allLines.length ? allLines.reduce((t, l) => t + (l.gp || 0), 0) / allLines.length : null;
+  $("#app").innerHTML = `<h1>Menus</h1><p class="sub">Every dish has a starting breakdown. Lines marked <span class="chip c-blue">Estimate</span> use HosPRO's estimated wholesale prices; <span class="chip c-ok">✓ David</span> are David's own costings. Tap a menu, then a dish, to change grams, portions or prices.</p>
+  <div class="kpis"><div class="kpi"><div class="l">Average GP</div><div class="v ${gpClass(avg)}">${pct(avg)}</div><div class="d">Target ${pct(S.settings.target)} · prices less ${pct(S.settings.vat)} VAT</div></div>
+   <div class="kpi"><div class="l">Below target</div><div class="v ${below ? "gp-bad" : "gp-ok"}">${below}</div><div class="d">of ${allLines.length} priced items</div></div>
+   <div class="kpi"><div class="l">Checked by David</div><div class="v">${costed}<span class="muted" style="font-size:16px"> / ${ds.length}</span></div><div class="d">dishes — the rest are estimates</div></div>
+   <div class="kpi"><div class="l">Ingredients</div><div class="v">${Object.keys(S.ingredients).length}</div><div class="d">${Object.values(S.ingredients).filter((i) => i.src !== "Estimate").length} with checked prices</div></div></div>
+  <div class="row noprint" style="margin-bottom:10px"><h2 style="margin:0">Your menus</h2><span class="sp"></span><button class="btn gold" onclick="newMenu()">+ Build a new menu</button></div>
+  <div class="grid">${ms.map(({ m, st }) => `<div class="mcard" onclick="nav('menu','${m.id}')"><h3>${esc(m.name)}</h3><div class="muted small">${st.count} dishes · ${m.type === "set" ? "set price " + (m.setPrices || []).map((s) => "£" + num(s.price)).join(" / ") : st.lines.length + " priced"}</div>
+    <div class="row" style="margin-top:10px"><div><div class="gp ${gpClass(st.avg)}">${pct(st.avg)}</div><div class="muted small">average GP</div></div><span class="sp"></span>${st.below ? `<span class="chip c-bad">${st.below} below target</span>` : st.lines.length ? '<span class="chip c-ok">All on target</span>' : ""}</div></div>`).join("")}</div>`;
+}
+function newMenu() {
+  modal(`<h2>Build a new menu</h2><label class="l">Menu name</label><input class="in" id="nm" placeholder="e.g. Spring à la carte, Valentine's set menu">
+  <label class="l">How is it priced?</label><select class="in" id="ty"><option value="alacarte">Each dish has its own price</option><option value="set">Set price (2 or 3 courses)</option></select>
+  <label class="l">Start from</label><select class="in" id="cp"><option value="">An empty menu</option>${Object.values(S.menus).map((m) => `<option value="${m.id}">A copy of ${esc(m.name)}</option>`).join("")}</select>
+  <div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn" id="ok">Create menu</button></div>`);
+  $("#ok").onclick = async () => { const n = $("#nm").value.trim(); if (!n) return; const src = S.menus[$("#cp").value]; const ty = $("#ty").value;
+    const m = { id: uid("m"), name: n, type: ty, items: src ? JSON.parse(JSON.stringify(src.items)) : [], setPrices: ty === "set" ? (src && src.setPrices ? JSON.parse(JSON.stringify(src.setPrices)) : [{ label: "Two courses", price: 0 }, { label: "Three courses", price: 0 }]) : undefined, created: today() };
+    await Data.put("menus", m); closeModal(); nav("menu", m.id); };
+}
+
+/* ── one menu ── */
+function vMenu() {
+  const m = S.menus[arg]; if (!m) return nav("menus"); const st = menuStats(m);
+  const secs = []; m.items.forEach((it, i) => { if (!D(it.dish)) return; let s = secs.find((x) => x.n === it.section); if (!s) secs.push((s = { n: it.section, rows: [] })); s.rows.push([it, i]); });
+  $("#app").innerHTML = `<div class="row noprint"><button class="btn ghost sm" onclick="nav('menus')">← Menus</button><span class="sp"></span><button class="btn ghost sm" onclick="print()">🖨 Print costing</button><button class="btn ghost sm" onclick="renameMenu()">Rename</button></div>
+  <h1>${esc(m.name)}</h1><p class="sub">${m.type === "set" ? "Set-price menu: GP is worked out from the average cost of the dishes in each course." : "Type a price against a dish to see its margin. Prices include VAT."} ${esc(m.note || "")}</p>
+  ${m.type === "set" ? `<div class="card"><h2>Set prices</h2><div class="scroll"><table><tr><th>Option</th><th class="n">Price inc VAT</th><th class="n">Average food cost</th><th class="n">GP</th><th class="n">Price for ${pct(S.settings.target)}</th><th></th></tr>
+    ${st.lines.map((l, i) => `<tr><td><input class="in" style="max-width:220px" value="${esc(m.setPrices[i].label)}" onchange="setP(${i},'label',this.value)"><div class="muted small">${esc(l.parts.join(" + "))}</div></td><td class="n">£<input class="num price" value="${l.price ?? ""}" onchange="setP(${i},'price',this.value)"></td><td class="n">${gbp(l.cost)}</td><td class="n ${gpClass(l.gp)}">${pct(l.gp)}</td><td class="n muted">${gbp(suggest(l.cost))}</td><td><button class="del" title="Remove" onclick="setP(${i},'del')">✕</button></td></tr>`).join("")}</table></div>
+    <button class="btn ghost sm noprint" style="margin-top:8px" onclick="setP(-1,'add')">+ Add a set price</button></div>` : `<div class="kpis"><div class="kpi"><div class="l">Average GP</div><div class="v ${gpClass(st.avg)}">${pct(st.avg)}</div></div><div class="kpi"><div class="l">Below target</div><div class="v ${st.below ? "gp-bad" : "gp-ok"}">${st.below}</div><div class="d">of ${st.lines.length} priced</div></div></div>`}
+  <div class="card"><div class="row noprint" style="margin-bottom:6px"><h2 style="margin:0">Dishes</h2><span class="sp"></span><button class="btn sm" onclick="addToMenu()">+ Add a dish</button></div>
+  <div class="scroll"><table><tr><th>Dish</th><th>Costing</th><th class="n">${m.type === "set" ? "Supplement" : "Price inc VAT"}</th><th class="n">Food cost</th><th class="n">GP</th><th class="n">Food cost %</th><th class="n">Price for ${pct(S.settings.target)}</th><th class="noprint"></th></tr>
+  ${secs.map((s) => `<tr class="sec"><td colspan="8">${esc(s.n)}</td></tr>` + s.rows.map(([it, i]) => { const d = D(it.dish), c = dishCost(d) + (num(it.extra) || 0), p = m.type === "set" ? null : num(it.price), g = p ? gpPct(p, c) : null;
+    return `<tr><td class="click" onclick="nav('dish','${d.id}')"><b>${esc(d.name)}${it.label ? " — " + esc(it.label) : ""}</b><div class="muted small">${esc(d.desc || "")}</div></td><td>${chipBy(d)}</td>
+    <td class="n">${m.type === "set" ? (it.supp ? "£" + it.supp : "—") : `£<input class="num price" value="${it.price ?? ""}" onchange="setItem(${i},'price',this.value)">`}${it.extra != null ? `<div class="muted small">+ extras £<input class="num" style="width:60px" value="${it.extra}" onchange="setItem(${i},'extra',this.value)"></div>` : ""}</td>
+    <td class="n">${gbp(c)}</td><td class="n ${gpClass(g)}">${pct(g)}</td><td class="n">${p ? pct(c / net(p)) : "—"}</td><td class="n muted">${gbp(suggest(c))}</td><td class="noprint"><button class="del" title="Take off this menu" onclick="setItem(${i},'del')">✕</button></td></tr>`; }).join("")).join("") || '<tr><td colspan="8" class="muted">No dishes yet — add one.</td></tr>'}</table></div></div>
+  <p class="muted small">Price for ${pct(S.settings.target)} = the menu price (inc VAT) that would give the target GP at today's cost.</p>`;
+}
+async function setP(i, k, v) { const m = S.menus[arg]; if (k === "add") m.setPrices.push({ label: "New option", price: 0 }); else if (k === "del") m.setPrices.splice(i, 1); else m.setPrices[i][k] = k === "price" ? num(v) : v; await Data.put("menus", m); vMenu(); }
+async function setItem(i, k, v) { const m = S.menus[arg]; if (k === "del") { if (!confirm("Take this dish off the menu? (The dish itself is kept.)")) return; m.items.splice(i, 1); } else m.items[i][k] = num(v); await Data.put("menus", m); vMenu(); }
+function renameMenu() { const m = S.menus[arg]; const n = prompt("Menu name", m.name); if (n && n.trim()) { m.name = n.trim(); Data.put("menus", m).then(vMenu); } }
+function addToMenu() {
+  const m = S.menus[arg], secs = Array.from(new Set(m.items.map((i) => i.section).concat(["Starters", "Mains", "Desserts", "Sides"])));
+  modal(`<h2>Add a dish to ${esc(m.name)}</h2><label class="l">Dish</label><select class="in" id="ds"><option value="__new">+ A new dish…</option>${Object.values(S.dishes).sort((a, b) => a.name.localeCompare(b.name)).map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join("")}</select>
+  <div id="nw"><label class="l">New dish name</label><input class="in" id="dn"></div>
+  <div class="f3"><div><label class="l">Course / section</label><input class="in" id="sc" list="secl" value="Mains"><datalist id="secl">${secs.map((s) => `<option>${esc(s)}</option>`).join("")}</datalist></div>${m.type === "set" ? "" : `<div><label class="l">Price inc VAT</label><input class="in" id="pr" inputmode="decimal" placeholder="£"></div>`}</div>
+  <div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn" id="ok">Add</button></div>`);
+  $("#ds").onchange = () => { $("#nw").hidden = $("#ds").value !== "__new"; const d = S.dishes[$("#ds").value]; if (d) $("#sc").value = d.section || "Mains"; };
+  $("#ok").onclick = async () => { let id = $("#ds").value; const sec = $("#sc").value.trim() || "Mains";
+    if (id === "__new") { const n = $("#dn").value.trim(); if (!n) return; const d = { id: uid("d"), name: n, section: sec, desc: "", allergens: "", lines: [], by: S.user, checked: false, note: "" }; await Data.put("dishes", d); id = d.id; }
+    m.items.push({ dish: id, section: sec, price: $("#pr") ? num($("#pr").value) : null }); await Data.put("menus", m); closeModal(); vMenu(); };
+}
+
+/* ── Dishes list ── */
+function vDishes() {
+  const q = (arg || "").toLowerCase(), ds = Object.values(S.dishes).filter((d) => !q || d.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name));
+  const onMenus = (id) => Object.values(S.menus).filter((m) => m.items.some((i) => i.dish === id));
+  $("#app").innerHTML = `<div class="row"><h1>Dishes</h1><span class="sp"></span><button class="btn gold" onclick="newDish()">+ New dish</button></div><p class="sub">${ds.length} dishes. Each dish is costed once and used on every menu it appears on.</p>
+  <input class="in" placeholder="Search dishes" value="${esc(arg || "")}" oninput="arg=this.value;clearTimeout(window._t);window._t=setTimeout(()=>{vDishes();$('input.in').focus();$('input.in').setSelectionRange(99,99)},250)" style="margin-bottom:12px">
+  <div class="card"><div class="scroll"><table><tr><th>Dish</th><th>Costing</th><th class="n">Food cost</th><th>On menus (price)</th></tr>
+  ${ds.map((d) => { const c = dishCost(d); return `<tr class="click" onclick="nav('dish','${d.id}')"><td><b>${esc(d.name)}</b><div class="muted small">${d.lines.length} lines</div></td><td>${chipBy(d)}</td><td class="n">${gbp(c)}</td><td class="small">${onMenus(d.id).map((m) => { const it = m.items.find((i) => i.dish === d.id), p = num(it.price), g = p ? gpPct(p, c) : null; return `${esc(m.name)}${p ? ` £${p.toFixed(2)} <span class="${gpClass(g)}">${pct(g)}</span>` : ""}`; }).join("<br>") || '<span class="muted">Not on a menu</span>'}</td></tr>`; }).join("")}</table></div></div>`;
+}
+async function newDish() { const n = prompt("Name of the new dish"); if (!n || !n.trim()) return; const d = { id: uid("d"), name: n.trim(), section: "Mains", desc: "", allergens: "", lines: [], by: S.user, checked: false, note: "" }; await Data.put("dishes", d); nav("dish", d.id); }
+
+/* ── line editor (shared by dishes and preps) ── */
+function linesTable(owner, kind) {
+  const rows = owner.lines.map((l, i) => {
+    const c = lineCost(l);
+    if (l.t === "c") return `<tr><td><span class="type t-c">£</span></td><td><input class="in" value="${esc(l.text)}" onchange="L(${i},'text',this.value)"></td><td colspan="2" class="muted small">fixed amount</td><td class="n">—</td><td class="n">£<input class="num" value="${l.cost ?? ""}" onchange="L(${i},'cost',this.value)"></td><td><button class="del" onclick="L(${i},'del')">✕</button></td></tr>`;
+    if (l.t === "p") { const p = S.preps[l.id]; return `<tr><td><span class="type t-p">PREP</span></td><td><a href="#" onclick="nav('prep','${l.id}');return false"><b>${esc(p ? p.name : "Missing prep")}</b></a><div class="muted small">${p ? gbp(prepPortion(p)) + " a portion · batch of " + p.yield : ""}</div></td><td><input class="num" value="${l.q ?? ""}" onchange="L(${i},'q',this.value)"></td><td>portion</td><td class="n muted">${p ? gbp(prepPortion(p)) : "—"}</td><td class="n"><b>${gbp(c)}</b></td><td><button class="del" onclick="L(${i},'del')">✕</button></td></tr>`; }
+    const g = S.ingredients[l.id];
+    return `<tr><td><span class="type t-i">ING</span></td><td><b>${esc(g ? g.name : "Missing ingredient")}</b><div class="muted small">${g ? (g.src === "Estimate" ? '<span class="chip c-blue" style="font-size:10.5px">est. price</span>' : '<span class="chip c-ok" style="font-size:10.5px">' + esc(g.src) + "</span>") : ""}</div></td>
+      <td><input class="num" value="${l.q ?? ""}" onchange="L(${i},'q',this.value)"></td><td><select onchange="L(${i},'u',this.value)" style="padding:6px;border:1.5px solid var(--line);border-radius:8px">${(UNITS[g ? g.unit : "each"] || ["each"]).map((u) => `<option ${u === l.u ? "selected" : ""}>${u}</option>`).join("")}</select></td>
+      <td class="n">£<input class="num" style="width:70px" value="${g ? g.price : ""}" title="Price per ${g ? g.unit : ""} — changes it everywhere" onchange="setIngPrice('${l.id}',this.value)"><span class="muted small">/${g ? g.unit : ""}</span></td><td class="n"><b>${gbp(c)}</b></td><td><button class="del" onclick="L(${i},'del')">✕</button></td></tr>`;
+  }).join("");
+  return `<div class="scroll"><table><tr><th></th><th>Ingredient or prep</th><th>Qty</th><th>Unit</th><th class="n">Price</th><th class="n">Cost</th><th></th></tr>${rows || `<tr><td colspan="7" class="muted">No lines yet.</td></tr>`}</table></div>
+  <div class="row noprint" style="margin-top:10px"><div class="ac" style="flex:1;min-width:240px"><input class="in" id="addq" placeholder="Add an ingredient or prep — start typing (e.g. salmon, mash, jus)" autocomplete="off"><div class="list" id="addl" hidden></div></div>
+  <button class="btn ghost sm" onclick="addLine({t:'c',text:'',cost:0})">+ £ amount</button></div>
+  <p class="muted small">Prices are per kg, litre or each, ex VAT. Changing a price here changes it for every dish that uses it.</p>`;
+}
+function bindAdd(owner, kind) {
+  const q = $("#addq"), list = $("#addl"); if (!q) return; let opts = [], sel = 0;
+  const draw = () => { const t = q.value.trim().toLowerCase(); if (!t) { list.hidden = true; return; }
+    opts = Object.values(S.preps).filter((p) => p.name.toLowerCase().includes(t) && !(kind === "prep" && p.id === owner.id)).map((p) => ({ t: "p", id: p.id, n: p.name, d: gbp(prepPortion(p)) + " / portion" }))
+      .concat(Object.values(S.ingredients).filter((g) => g.name.toLowerCase().includes(t)).map((g) => ({ t: "i", id: g.id, n: g.name, d: gbp(g.price) + " / " + g.unit }))).slice(0, 14);
+    opts.push({ t: "new", n: `+ New ingredient “${q.value.trim()}”`, d: "" }); sel = 0;
+    list.innerHTML = opts.map((o, i) => `<div data-i="${i}" class="${i === sel ? "on" : ""}"><span>${o.t === "p" ? '<span class="type t-p">PREP</span> ' : o.t === "i" ? '<span class="type t-i">ING</span> ' : ""}${esc(o.n)}</span><span class="muted small">${esc(o.d)}</span></div>`).join(""); list.hidden = false;
+    $$("div[data-i]", list).forEach((el) => (el.onmousedown = (e) => { e.preventDefault(); pick(opts[+el.dataset.i]); })); };
+  const pick = (o) => { if (!o) return; if (o.t === "new") return newIng(q.value.trim(), (g) => addLine({ t: "i", id: g.id, q: g.unit === "each" ? 1 : 100, u: g.unit === "each" ? "each" : g.unit === "kg" ? "g" : "ml" }));
+    if (o.t === "p") addLine({ t: "p", id: o.id, q: 1, u: "portion" }); else { const g = S.ingredients[o.id]; addLine({ t: "i", id: o.id, q: g.unit === "each" ? 1 : 100, u: g.unit === "each" ? "each" : g.unit === "kg" ? "g" : "ml" }); } };
+  q.oninput = draw; q.onblur = () => setTimeout(() => (list.hidden = true), 150);
+  q.onkeydown = (e) => { if (list.hidden) return; if (e.key === "ArrowDown") { sel = Math.min(sel + 1, opts.length - 1); draw2(); e.preventDefault(); } if (e.key === "ArrowUp") { sel = Math.max(sel - 1, 0); draw2(); e.preventDefault(); } if (e.key === "Enter") { e.preventDefault(); pick(opts[sel]); } };
+  const draw2 = () => $$("div[data-i]", list).forEach((el, i) => el.classList.toggle("on", i === sel));
+}
+let EDIT = null; // {kind, obj}
+async function L(i, k, v) { const o = EDIT.obj; if (k === "del") o.lines.splice(i, 1); else o.lines[i][k] = k === "text" || k === "u" ? v : num(v); await saveEdit(); }
+async function addLine(l) { EDIT.obj.lines.push(l); await saveEdit(); const q = $("#addq"); if (q) q.focus(); }
+async function saveEdit() { await Data.put(EDIT.kind === "dish" ? "dishes" : "preps", EDIT.obj); EDIT.kind === "dish" ? vDish() : vPrep(); }
+async function setIngPrice(id, v) { const g = S.ingredients[id], p = num(v); if (p == null) return; g.price = p; g.src = "Edited by " + (S.user || "chef"); g.priced = today(); await Data.put("ingredients", g); toast(`${g.name}: £${p.toFixed(2)} per ${g.unit} — updated everywhere`); render(); }
+function newIng(name, cb) {
+  modal(`<h2>New ingredient</h2><label class="l">Name</label><input class="in" id="gn" value="${esc(name)}"><div class="f3"><div><label class="l">Priced per</label><select class="in" id="gu"><option value="kg">kg</option><option value="l">litre</option><option value="each">each</option></select></div><div><label class="l">Price £ (ex VAT)</label><input class="in" id="gp" inputmode="decimal"></div><div><label class="l">Category</label><input class="in" id="gc" value="Other"></div></div>
+  <div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn" id="ok">Add ingredient</button></div>`);
+  $("#ok").onclick = async () => { const n = $("#gn").value.trim(); if (!n) return; const g = { id: uid("ing"), name: n, unit: $("#gu").value, price: num($("#gp").value), cat: $("#gc").value.trim() || "Other", src: "Added by " + (S.user || "chef"), priced: today() }; await Data.put("ingredients", g); closeModal(); cb && cb(g); };
+}
+
+/* ── one dish ── */
+function vDish() {
+  const d = S.dishes[arg]; if (!d) return nav("dishes"); EDIT = { kind: "dish", obj: d };
+  const c = dishCost(d), on = Object.values(S.menus).map((m) => ({ m, it: m.items.find((i) => i.dish === d.id) })).filter((x) => x.it);
+  $("#app").innerHTML = `<div class="row noprint"><button class="btn ghost sm" onclick="history.length>1?history.back():nav('dishes')">← Back</button><span class="sp"></span><button class="btn ghost sm" onclick="print()">🖨 Print</button><button class="btn red sm" onclick="delDish()">Delete dish</button></div>
+  <div class="two"><div>
+   <div class="card"><input class="in" style="font-size:20px;font-weight:800;color:var(--navy)" value="${esc(d.name)}" onchange="D('${d.id}').name=this.value;saveEdit()">
+    <div class="f3"><div><label class="l">Description on the menu</label><input class="in" value="${esc(d.desc || "")}" onchange="D('${d.id}').desc=this.value;saveEdit()"></div><div><label class="l">Course</label><input class="in" value="${esc(d.section || "")}" onchange="D('${d.id}').section=this.value;saveEdit()"></div><div><label class="l">Allergens</label><input class="in" value="${esc(d.allergens || "")}" onchange="D('${d.id}').allergens=this.value;saveEdit()"></div></div>
+    ${d.note ? `<div class="note" style="margin-top:10px">${esc(d.note)}</div>` : ""}</div>
+   <div class="card"><h2>What goes on the plate</h2><p class="muted small" style="margin:-4px 0 10px">One portion. Change any quantity, unit or price — the cost updates straight away. Use a <b>prep</b> for anything made in a batch (sauces, mash, chips, terrine).</p>${linesTable(d, "dish")}</div>
+  </div><div>
+   <div class="tot"><div class="l">Food cost per portion</div><div class="big">${gbp(c)}</div>
+    <table style="margin-top:8px">${on.map(({ m, it }) => { const p = m.type === "set" ? null : num(it.price), extra = num(it.extra) || 0, g = p ? gpPct(p, c + extra) : null;
+      return `<tr><td>${esc(m.name)}${it.label ? " — " + esc(it.label) : ""}</td><td class="n">${p ? "£" + p.toFixed(2) : m.type === "set" ? "set price" : "no price"}</td><td class="n"><b class="${gpClass(g)}" style="color:${g == null ? "#fff" : ""}">${p ? pct(g) : ""}</b></td></tr>`; }).join("") || '<tr><td class="hint">Not on a menu yet.</td></tr>'}</table>
+    <p class="hint" style="margin:10px 0 0">For ${pct(S.settings.target)} GP the menu price would be <b style="color:#fff">${gbp(suggest(c))}</b> inc VAT.</p>
+    <label class="row" style="margin-top:14px;gap:8px;cursor:pointer"><input type="checkbox" ${d.checked ? "checked" : ""} onchange="D('${d.id}').checked=this.checked;D('${d.id}').by=this.checked?'Checked by '+(S.user||'chef')+', '+new Date().toLocaleDateString('en-GB'):D('${d.id}').by;saveEdit()" style="width:20px;height:20px"> <b>Checked by David</b></label>
+    <p class="hint" style="margin:4px 0 0">${esc(d.by || "")}${d.updatedBy ? " · last change " + esc(d.updatedBy) : ""}</p></div>
+  </div></div>`;
+  bindAdd(d, "dish");
+}
+async function delDish() { const d = S.dishes[arg]; if (!confirm(`Delete “${d.name}”? It is taken off every menu.`)) return; for (const m of Object.values(S.menus)) if (m.items.some((i) => i.dish === d.id)) { m.items = m.items.filter((i) => i.dish !== d.id); await Data.put("menus", m); } await Data.del("dishes", d.id); nav("dishes"); }
+
+/* ── preps ── */
+function vPreps() {
+  const ps = Object.values(S.preps).sort((a, b) => a.name.localeCompare(b.name)), used = (id) => Object.values(S.dishes).filter((d) => d.lines.some((l) => l.t === "p" && l.id === id)).length;
+  $("#app").innerHTML = `<div class="row"><h1>Prep recipes</h1><span class="sp"></span><button class="btn gold" onclick="newPrep()">+ New prep</button></div><p class="sub">Anything made in a batch — sauces, chutneys, mash, chips, pie filling. Batch cost ÷ portions = cost per portion, which dishes then use. This is how David costs his batches.</p>
+  <div class="card"><div class="scroll"><table><tr><th>Prep</th><th>Costing</th><th class="n">Batch cost</th><th class="n">Portions</th><th class="n">Per portion</th><th class="n">Used in</th></tr>
+  ${ps.map((p) => `<tr class="click" onclick="nav('prep','${p.id}')"><td><b>${esc(p.name)}</b></td><td>${chipBy(p)}</td><td class="n">${gbp(prepTotal(p))}</td><td class="n">${p.yield}</td><td class="n"><b>${gbp(prepPortion(p))}</b></td><td class="n">${used(p.id)} dishes</td></tr>`).join("")}</table></div></div>`;
+}
+async function newPrep() { const n = prompt("Name of the prep (e.g. Peppercorn sauce)"); if (!n || !n.trim()) return; const p = { id: uid("p"), name: n.trim(), yield: 10, lines: [], by: S.user, checked: false, note: "" }; await Data.put("preps", p); nav("prep", p.id); }
+function vPrep() {
+  const p = S.preps[arg]; if (!p) return nav("preps"); EDIT = { kind: "prep", obj: p };
+  const used = Object.values(S.dishes).filter((d) => d.lines.some((l) => l.t === "p" && l.id === p.id));
+  $("#app").innerHTML = `<div class="row noprint"><button class="btn ghost sm" onclick="history.length>1?history.back():nav('preps')">← Back</button><span class="sp"></span><button class="btn red sm" onclick="delPrep()">Delete prep</button></div>
+  <div class="two"><div><div class="card"><input class="in" style="font-size:20px;font-weight:800;color:var(--navy)" value="${esc(p.name)}" onchange="S.preps['${p.id}'].name=this.value;saveEdit()">
+   <div class="f3"><div><label class="l">Portions the batch makes</label><input class="in" inputmode="numeric" value="${p.yield}" onchange="S.preps['${p.id}'].yield=num(this.value)||1;saveEdit()"></div></div>${p.note ? `<div class="note" style="margin-top:10px">${esc(p.note)}</div>` : ""}</div>
+   <div class="card"><h2>The whole batch</h2><p class="muted small" style="margin:-4px 0 10px">Either ingredient + quantity, or just a £ amount for the batch (as David writes it).</p>${linesTable(p, "prep")}</div></div>
+  <div><div class="tot"><div class="l">Batch cost</div><div class="big">${gbp(prepTotal(p))}</div><div class="l" style="margin-top:10px">Per portion (÷ ${p.yield})</div><div class="big">${gbp(prepPortion(p))}</div>
+   <p class="hint">Used in: ${used.map((d) => `<a href="#" style="color:#fff" onclick="nav('dish','${d.id}');return false">${esc(d.name)}</a>`).join(", ") || "no dishes yet"}</p>
+   <label class="row" style="margin-top:12px;gap:8px;cursor:pointer"><input type="checkbox" ${p.checked ? "checked" : ""} onchange="S.preps['${p.id}'].checked=this.checked;saveEdit()" style="width:20px;height:20px"> <b>Checked by David</b></label><p class="hint">${esc(p.by || "")}</p></div></div></div>`;
+  bindAdd(p, "prep");
+}
+async function delPrep() { const p = S.preps[arg]; if (Object.values(S.dishes).some((d) => d.lines.some((l) => l.t === "p" && l.id === p.id))) return alert("This prep is used in dishes. Take it out of them first."); if (!confirm(`Delete “${p.name}”?`)) return; await Data.del("preps", p.id); nav("preps"); }
+
+/* ── ingredients ── */
+function vIngs() {
+  const q = (arg || "").toLowerCase(), gs = Object.values(S.ingredients).filter((g) => !q || g.name.toLowerCase().includes(q) || (g.cat || "").toLowerCase().includes(q)).sort((a, b) => (a.cat || "").localeCompare(b.cat || "") || a.name.localeCompare(b.name));
+  const uses = (id) => Object.values(S.dishes).filter((d) => d.lines.some((l) => l.t === "i" && l.id === id)).length + Object.values(S.preps).filter((p) => p.lines.some((l) => l.t === "i" && l.id === id)).length;
+  let cat = "";
+  $("#app").innerHTML = `<div class="row"><h1>Ingredients & prices</h1><span class="sp"></span><button class="btn gold" onclick="newIng('',()=>vIngs())">+ New ingredient</button></div>
+  <p class="sub">Starting prices are HosPRO estimates of UK catering wholesale (ex VAT, December 2026) — a guide only. Type the price you actually pay and it updates every dish. Next step: prices from supplier bills in Xero fill in automatically.</p>
+  <input class="in" placeholder="Search ingredients or a category (Meat, Fish, Dairy, Veg…)" value="${esc(arg || "")}" oninput="arg=this.value;clearTimeout(window._t);window._t=setTimeout(()=>{vIngs();$('input.in').focus();$('input.in').setSelectionRange(99,99)},250)" style="margin-bottom:12px">
+  <div class="card"><div class="scroll"><table><tr><th>Ingredient</th><th class="n">Price (ex VAT)</th><th>Per</th><th>Price source</th><th class="n">Used</th></tr>
+  ${gs.map((g) => { const h = g.cat !== cat ? `<tr class="sec"><td colspan="5">${esc((cat = g.cat) || "Other")}</td></tr>` : ""; return h + `<tr><td><b>${esc(g.name)}</b></td><td class="n">£<input class="num" value="${g.price ?? ""}" onchange="setIngPrice('${g.id}',this.value)"></td><td>${g.unit}</td><td>${g.src === "Estimate" ? '<span class="chip c-blue">Estimate</span>' : `<span class="chip c-ok">${esc(g.src)}</span>`}${g.priced ? ` <span class="muted small">${esc(g.priced)}</span>` : ""}</td><td class="n">${uses(g.id)}</td></tr>`; }).join("")}</table></div></div>`;
+}
+
+/* ── settings ── */
+function vSettings() {
+  $("#app").innerHTML = `<h1>Settings</h1><div class="card" style="max-width:560px"><label class="l">Target food GP %</label><input class="in" style="max-width:140px" inputmode="decimal" value="${(S.settings.target * 100).toFixed(0)}" onchange="S.settings.target=(num(this.value)||70)/100;Data.putSettings();toast('Saved')">
+  <label class="l">VAT in menu prices %</label><input class="in" style="max-width:140px" inputmode="decimal" value="${(S.settings.vat * 100).toFixed(0)}" onchange="S.settings.vat=(num(this.value)??20)/100;Data.putSettings();toast('Saved')">
+  <h3>Download</h3><button class="btn ghost sm" onclick="csv()">Download all dish costings (CSV for Excel)</button>
+  <h3>Where the data lives</h3><p class="small muted">${S.mode === "local" || DEMO ? "On this device only (practice or offline)." : "Saved in HosPRO (Firebase). Everyone using the link sees the same data."} Every change records who made it.</p>
+  <h3>Coming next</h3><ul class="small muted"><li>Ingredient prices from supplier bills in Xero (last price paid, flagged when it moves).</li><li>Sales by dish from the tills, so the menu P&L shows volume as well as margin.</li><li>Nutrition per dish (calories) from FatSecret, through a small HosPRO cloud function.</li></ul></div>`;
+}
+function csv() {
+  const rows = [["Menu", "Section", "Dish", "Price inc VAT", "Food cost", "GP %", "Costing"]];
+  Object.values(S.menus).forEach((m) => m.items.forEach((it) => { const d = D(it.dish); if (!d) return; const c = dishCost(d), p = num(it.price); rows.push([m.name, it.section, d.name + (it.label ? " — " + it.label : ""), p ?? "", c.toFixed(2), p ? (gpPct(p, c) * 100).toFixed(1) : "", d.checked ? "David" : "Estimate"]); }));
+  const b = new Blob([rows.map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n")], { type: "text/csv" }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "menu-costings-" + today() + ".csv"; a.click();
+}
+
+/* ── modal ── */
+function modal(html) { closeModal(); const m = document.createElement("div"); m.className = "modal"; m.id = "modal"; m.innerHTML = `<div class="box">${html}</div>`; m.onclick = (e) => { if (e.target === m) closeModal(); }; document.body.appendChild(m); const f = $("input,select", m); f && f.focus(); }
+function closeModal() { const m = $("#modal"); m && m.remove(); }
+
+/* ── start ── */
+window.addEventListener("popstate", (e) => { if (e.state) { view = e.state.v; arg = e.state.a; render(); } });
+const _nav = nav; nav = function (v, a) { history.pushState({ v, a }, ""); _nav(v, a); };
+function gate() {
+  $("#app").innerHTML = `<div class="gate"><div class="box"><h1>Menu Builder</h1><p class="muted">Cost every dish, build menus and see the margin. For the chef and managers.</p>
+  <label class="l">Your name</label><input class="in" id="gn" placeholder="e.g. David" autocomplete="name"><label class="l">Code</label><input class="in" id="gc" type="password" inputmode="numeric" placeholder="Chef code">
+  <button class="btn" style="width:100%;margin-top:14px" id="go">Open</button><p class="err" id="ge" style="color:var(--bad);font-weight:700"></p></div></div>`;
+  $("#gc").onkeydown = (e) => { if (e.key === "Enter") $("#go").click(); };
+  $("#go").onclick = () => { const n = $("#gn").value.trim(); if (!n) return ($("#ge").textContent = "Enter your name."); if ($("#gc").value.trim() !== CODE) return ($("#ge").textContent = "That code is not right.");
+    localStorage.setItem("mb_user", n); start(); };
+}
+async function start() { S.user = localStorage.getItem("mb_user") || "Chef"; $("#who").textContent = S.user; $("#app").innerHTML = '<p class="muted">Loading the menus…</p>'; await Data.load(); history.replaceState({ v: "menus", a: null }, ""); _nav("menus"); }
+localStorage.getItem("mb_user") || DEMO ? start() : gate();
+</script>
+</body>
+</html>
