@@ -99,6 +99,10 @@ const TILL = (c) => { c = String(c || ""); if (/^RS_/.test(c)) return "Room serv
 /* meal for the overview chart and the P&L split: lunch / dinner come from the analysis code (RES1_LUN, BAR1_DIN …) */
 const MEAL = (c) => { c = String(c || ""); if (/BRK/.test(c)) return "Breakfast"; if (/AFT_TEA/.test(c)) return "Afternoon tea"; if (/^RS_/.test(c)) return "Room service"; if (/_LUN\b|_LUN$/.test(c)) return "Lunch"; if (/_DIN\b|_DIN$/.test(c)) return "Dinner"; return "Other food"; };
 const MEALS = ["Breakfast", "Lunch", "Dinner", "Afternoon tea", "Room service", "Other food"];
+/* Guestline posts many bar drinks under the bar "food" codes (BAR1_DIN, BAR1_LUN), so drinks are spotted by name too.
+   Anything matched to a dish is food; otherwise a drink name, or any BAR1_ item, counts as drinks. */
+const DRINK = /\b(dbl|sgl|single|double|half|pint|bottle|glass|carafe|\d+ ?ml|wine|beer|lager|ale|ipa|stout|cider|guinness|peroni|moretti|heineken|neck oil|corona|asahi|madri|camden|aspall|smirnoff|absolut|grey goose|gordons?|tanqueray|bombay|hendricks|grouse|bells|jameson|jack daniels?|malibu|bacardi|captain morgan|kraken|baileys|disaronno|tia maria|whisk(e)?y|vodka|gin|rum|tequila|brandy|cognac|port|sherry|prosecco|champagne|cava|rose|ros[eé]|sauvignon|chardonnay|merlot|cabernet|pinot|rioja|malbec|shiraz|nyala|coke|pepsi|lemonade|tonic|soda|j2o|j20|juice|water|fever ?tree|fanta|sprite|tango|irn bru|red bull|melonade|cappuc+ino|latte|americano|espresso|flat white|mocha|macchiato|coffee|hot chocolate|mocktail|cocktail|spritz|aperol|pimms|shot|mixer|cordial|squash|crisp|nuts)\b/i;
+const isDrink = (it, o, matched) => /drinks/.test(o) || (!matched && !/^AFT_/.test(it.c || "") && (DRINK.test(it.d || "") || /^BAR1_/.test(it.c || "")));   // a till item matched to a dish is always food
 const ALL_OUTLETS = ["Restaurant food", "Bar food", "Room service", "Afternoon tea", "Events and functions", "Pack lunches", "Restaurant drinks", "Bar drinks", "Room service drinks"];
 const DISC = /discount|disc\b|% ?off|\bcomp\b|complimentary|staff (meal|disc)|promo|voucher|reduction|refund|void|allowance|adjust/i;
 const norm = (s) => String(s || "").toLowerCase().replace(/[’']/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").replace(/\b(the|and|with|of|a|oz|10oz|8oz|4oz|homemade|chefs?)\b/g, " ").replace(/\s+/g, " ").trim();
@@ -133,9 +137,11 @@ function plDay(date) {
   if (S_) (S_.items || []).forEach((it) => {
     const o = OUTLET(it.c), n = +it.n || 0, q = +it.q || 0;
     if (o === "Breakfast") return;                                   // breakfast is counted by covers, below
-    if (!cfg.outlets.includes(o)) { if (/drinks/.test(o)) out.drinks += n; return; }
+    const id0 = /drinks/.test(o) ? null : matchDish(it.d);
+    if (isDrink(it, o, !!id0)) { if (n > 0 && !DISC.test(it.d || "")) out.drinks += n; return; }
+    if (!cfg.outlets.includes(o)) return;
     if (n < 0 || DISC.test(it.d || "")) { out.disc += n; out.net += n; return; }
-    const id = /drinks/.test(o) ? null : matchDish(it.d); const c = id && S.dishes[id] ? dishCost(S.dishes[id]) * q : null;
+    const id = id0; const c = id && S.dishes[id] ? dishCost(S.dishes[id]) * q : null;
     const cost = c != null ? c : n * (cfg.unmatchedPct || 0), meal = out.meals[MEAL(it.c)];
     out.qty += q; out.net += n; out.tills[TILL(it.c)] = (out.tills[TILL(it.c)] || 0) + n; meal.net += n; meal.cost += cost; meal.q += q;
     if (c != null) { out.food += c; out.foodKnown += n; } else { out.unmatchedNet += n; out.food += cost; }
