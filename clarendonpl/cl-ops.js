@@ -71,9 +71,26 @@ const STAFF_DEPTS = ["Kitchen", "Restaurant", "Bar"];
 const PAY_DEPT = { Kitchen: "Kitchen", Restaurant: "Restaurant", Bar: "Bar", "F&B Admin": "Restaurant" };
 let ROTA = null;   // loaded once in Data.load (read-only)
 function shiftHours(v) { let mins = 0; String(v || "").split(/&|,/).forEach((p) => { const m = /(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/.exec(p); if (!m) return; let a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4]; if (b <= a) b += 1440; mins += b - a; }); return mins / 60; }
+/* hourly pay actually paid, from the Xero pay bills (xpay__YYYY-MM); compared with what the HosTIME hours come to for the same person and month */
+function xpayFor(date) {
+  const m = date.slice(0, 7), X = S.docs["xpay__" + m]; if (!X || OPS.plCfg().xeroPay === false) return null;
+  const key = m + (X.at || 0) + ":" + ((S.docs.cfg__payroll || {}).at || 0); xpayFor._c = xpayFor._c || {}; if (xpayFor._c[m] && xpayFor._c[m].key === key) return xpayFor._c[m];
+  const days = OPS.days(m + "-01", OPS.day(OPS.day(m + "-28", 4).slice(0, 7) + "-01", -1)), app = {};
+  days.forEach((d) => { const L = S.docs["labour__" + d]; if (L && L.src === "payroll") (L.people || []).forEach((q) => (app[q.n] = (app[q.n] || 0) + (q.c || 0))); });
+  const top = (X.people || []).filter((p) => p.pay !== "salaried").map((p) => ({ ...p, app: app[p.n] || 0 })).map((p) => ({ ...p, gap: p.net - p.app, day: Math.max(0, p.net - p.app) / days.length })).filter((p) => p.gap > 0.5);
+  return (xpayFor._c[m] = { key, top, all: (X.people || []).map((p) => ({ ...p, app: app[p.n] || 0 })), at: X.at, label: X.label || "" });
+}
 function labourOn(date) {
   const on = 1 + (OPS.plCfg().onCostPct || 0), L = S.docs["labour__" + date];
-  if (L && L.src === "payroll") { const by = {}; Object.entries(L.by || {}).forEach(([k, v]) => (by[k] = v * on)); return { total: (L.total || 0) * on, by, hours: L.hours || 0, people: (L.people || []).map((x) => ({ ...x, c: x.c * on })), src: L.hourlyEst ? "part-estimate" : "payroll" }; }
+  if (L && L.src === "payroll") {
+    const xp = xpayFor(date);
+    if (xp) { /* Xero has what was actually paid that month: use the people rows (no same-weekday estimate) and top up anyone paid for more than HosTIME shows */
+      const people = (L.people || []).map((x) => ({ ...x })), by = {};
+      xp.top.forEach((t) => { const q = people.find((y) => y.n === t.n); if (q) { q.c += t.day; q.u = q.u || "Xero pay top-up"; q.how = (q.how || "") + ` · plus ${gbp(t.day)} a day: paid ${gbp(t.net)} in Xero for the month, HosTIME hours cover ${gbp(t.app)}`; }
+        else people.push({ n: t.n, dept: t.dept, shift: "", h: 0, c: t.day, pay: "hourly", how: `Paid ${gbp(t.net)} in Xero for the month; HosTIME hours cover ${gbp(t.app)} — the rest is spread evenly over the month`, u: "Xero pay top-up" }); });
+      people.forEach((x) => { x.c *= on; by[x.dept] = (by[x.dept] || 0) + x.c; });
+      return { total: Object.values(by).reduce((t, v) => t + v, 0), by, hours: L.hours || 0, people, src: "payroll+xero" }; }
+    const by = {}; Object.entries(L.by || {}).forEach(([k, v]) => (by[k] = v * on)); return { total: (L.total || 0) * on, by, hours: L.hours || 0, people: (L.people || []).map((x) => ({ ...x, c: x.c * on })), src: L.hourlyEst ? "part-estimate" : "payroll" }; }
   if (OPS.plCfg().estimate === false) return null;
   const a = weekdayAvg()[new Date(date + "T12:00:00Z").getUTCDay()]; if (!a) return null;
   const by = {}; Object.entries(a.by).forEach(([k, v]) => (by[k] = v * on)); return { total: a.total * on, by, hours: a.hours, src: "estimate" };
@@ -101,56 +118,140 @@ async function payUpload() {
   if (!C.length || !("r1_hourly_rate" in C[0])) return toast("The second file doesn't look like the staff costs export");
   const staff = C.filter((r) => PAY_DEPT[r.department_desc]).map((r) => ({ disp: (r.employee_first_name + " " + r.employee_last_name).trim().replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => a + b.toLowerCase()), name: (r.employee_first_name + " " + r.employee_last_name).trim().toLowerCase(), known: (r.per_known_as_name || r.employee_first_name || "").trim().toLowerCase(), code: r.employee_code, dept: PAY_DEPT[r.department_desc], salaried: /salary/i.test(r.payroll_method_desc) && +r.salary > 0, salary: +r.salary || 0, rate: +r.r1_hourly_rate || 0, from: r.hotel_start_date || "", to: r.termination_date || "" }));
   const byName = {}; staff.forEach((p) => (byName[p.name] = p)); const byCode = {}; staff.forEach((p) => p.code && (byCode[p.code] = p));
+  /* HosTIME sometimes has first names only ("Archie", "Glenn") or nicknames ("Stelios") — match them to payroll where it's clear */
+  const ALIAS = { stelios: "stylianos panouchos", niven: "nevin babu" }, HDEPT = { Kitchen: "Kitchen", "Restaurant F&B": "Restaurant", Bar: "Bar" }, unknown = {};
+  const findP = (raw, hdept) => { const n = (raw || "").trim().toLowerCase(); if (byName[n]) return byName[n]; if (ALIAS[n] && byName[ALIAS[n]]) return byName[ALIAS[n]];
+    const first = staff.filter((p) => p.name.split(" ")[0] === n.split(" ")[0] && (n.includes(" ") ? p.name.endsWith(n.split(" ").slice(-1)[0]) : true)); if (first.length === 1) return first[0];
+    if (!HDEPT[hdept]) return null;   // not F&B
+    if (unknown[n]) return unknown[n];
+    /* on the F&B rota but paid under another department (e.g. Reception): their hourly rate, shown in the F&B department */
+    const other = C.filter((r) => !PAY_DEPT[r.department_desc] && (r.employee_first_name || "").trim().toLowerCase() === n.split(" ")[0] && (!n.includes(" ") || (r.employee_last_name || "").trim().toLowerCase() === n.split(" ").slice(-1)[0]));
+    if (other.length === 1 && !first.length) { const r = other[0], sal = /salar/i.test(r.payroll_method_desc);
+      return (unknown[n] = { disp: (r.employee_first_name + " " + r.employee_last_name).trim(), name: n, code: r.employee_code, dept: HDEPT[hdept], salaried: false, salary: 0, rate: sal ? 0 : num(r.r1_hourly_rate) || 0, other: r.department_desc, from: "", to: "" }); }
+    const f0 = n.split(" ")[0], like = (full) => { const f = String(full || "").trim().toLowerCase().split(" ")[0]; return f !== f0 && (f.startsWith(f0) || f0.startsWith(f)) || (f === f0 && String(full).trim().includes(" ")); };
+    const amb = [...new Set([...staff.map((p) => p.disp), ...((ROTA && ROTA.staff) || []).filter((t) => /kitchen|restaurant|bar/.test(t.dept)).map((t) => t.name.trim())].filter(like).map((x) => x.replace(/\b([A-Z])([A-Z]+)\b/g, (m, a, b) => a + b.toLowerCase())))];
+    if (amb.length === 1) { const one = staff.find((p) => p.disp === amb[0]); if (one) return one; }
+    /* clocked in under F&B but not in the payroll file: cost at the default hourly rate and flag it */
+    return (unknown[n] = { disp: raw.trim(), name: n, code: "", dept: HDEPT[hdept], salaried: false, salary: 0, rate: num((OPS.plCfg().defaultRate)) || 12.71, unknown: true, amb: amb.length > 1 ? amb : null, from: "", to: "" }); };
   const hDates = H.map((r) => r.Date).filter(Boolean).sort(), first = hDates[0].slice(0, 8) + "01", last = [hDates[hDates.length - 1], OPS.yesterday()].sort()[0];
   const days = OPS.days(first < "2026-11-01" ? "2026-11-01" : first, last), clocked = {};
-  H.forEach((r) => { const p = byName[(r.Staff || "").trim().toLowerCase()], h = +r["Actual hours"] || 0; if (!p || !(h > 0)) return; const ci = r["Clock in"], co = r["Clock out"];
+  const seen = {};   // person|date rows HosTIME has (any status) — the clock is the record, so the rota isn't used for those
+  const RS = {};   // what the rota said for each person and day (HosTIME carries the rostered shift once the rota is published)
+  H.forEach((r) => { const p = findP(r.Staff, r.Department); if (!p) return; seen[(p.code || p.name) + "|" + r.Date] = 1;
+    const rs = String(r["Rostered shift"] || "").trim(); if (rs && rs !== "—") (RS[r.Date] = RS[r.Date] || {})[p.disp] = { p, rs: rs.replace(/\s+/g, ""), rh: +r["Scheduled hours"] || shiftHours(rs), st: String(r.Status || "").trim() }; });
+  H.forEach((r) => { const p = findP(r.Staff, r.Department), h = +r["Actual hours"] || 0; if (!p || !(h > 0)) return; const ci = r["Clock in"], co = r["Clock out"];
     (clocked[r.Date] = clocked[r.Date] || {})[p.code || p.name] = { p, h, shift: ci && co && ci !== "—" && co !== "—" ? ci + "–" + co : "clocked", how: "clock-in" }; });
-  const rotaStaff = (ROTA && ROTA.staff) || [], out = {};
+  const rotaStaff = (ROTA && ROTA.staff) || [];
+  /* pass 1 — who worked each day: clocked in, or a shift on the rota (holiday on the rota counts as a paid day for salaried staff) */
+  const W = {};
   days.forEach((d) => {
-    const by = {}, hby = {}, add = (k, v) => (by[k] = (by[k] || 0) + v); let hours = 0, hourly = 0, hourHours = 0;
-    /* who worked: clocked in, or on the rota that day */
-    const worked = {}, people = []; Object.entries(clocked[d] || {}).forEach(([k, w]) => (worked[k] = w));
-    const rotaCells = ((ROTA && ROTA.rota) || {})[d], cells = rotaCells || {};
-    rotaStaff.forEach((s) => { const p = byCode[s.staffCode]; if (!p || worked[p.code]) return; let c = cells[s.id]; if (c && typeof c === "object") c = c.shift; const h = shiftHours(c); if (h) worked[p.code] = { p, h, shift: String(c).replace(/\s+/g, ""), how: "rota" }; });
-    /* salaried: a day's pay (40 h a week over 5 days = salary ÷ 260) for each rota shift or clock-in; before the rota existed, spread evenly (salary ÷ 364 a day) */
-    staff.forEach((p) => { if (!p.salaried || (p.from && p.from > d) || (p.to && p.to < d)) return; const w = worked[p.code || p.name];
-      if (rotaCells) { if (w) { add(p.dept, p.salary / 260); hours += w.h; people.push({ n: p.disp, dept: p.dept, shift: w.shift, h: Math.round(w.h * 10) / 10, c: Math.round(p.salary / 260 * 100) / 100, pay: "salaried", how: w.how }); } }
-      else { add(p.dept, p.salary / 364); people.push({ n: p.disp, dept: p.dept, shift: w ? w.shift : "", h: w ? Math.round(w.h * 10) / 10 : 0, c: Math.round(p.salary / 364 * 100) / 100, pay: "salaried", how: "no rota yet — salary spread evenly" }); } });
-    /* hourly (zero-hours): hours × rate */
-    Object.values(worked).forEach(({ p, h, shift, how }) => { if (p.salaried) return; people.push({ n: p.disp, dept: p.dept, shift, h: Math.round(h * 10) / 10, c: Math.round(h * p.rate * 100) / 100, pay: "hourly", how }); add(p.dept, h * p.rate); hby[p.dept] = (hby[p.dept] || 0) + h * p.rate; hourly += h * p.rate; hours += h; hourHours += h; });
-    out[d] = { by, hby, hours, hourHours, hourly, hasHourly: hourly > 0, people };
+    const worked = {}; Object.entries(clocked[d] || {}).forEach(([k, w]) => (worked[k] = w));
+    const cells = ((ROTA && ROTA.rota) || {})[d] || {};
+    rotaStaff.forEach((s) => { const p = byCode[s.staffCode]; if (!p || worked[p.code] || (!p.salaried && seen[p.code + "|" + d])) return; let c = cells[s.id]; if (c && typeof c === "object") c = c.shift; const h = shiftHours(c);
+      if (h) worked[p.code] = { p, h, shift: String(c).replace(/\s+/g, ""), how: "rota" }; else if (p.salaried && /holiday|hol\b|annual/i.test(String(c || ""))) worked[p.code] = { p, h: 0, shift: "holiday", how: "rota" }; });
+    W[d] = worked;
   });
+  const out = {}; days.forEach((d) => (out[d] = { by: {}, hby: {}, hours: 0, hourHours: 0, hourly: 0, people: [] }));
+  const add = (d, k, v) => (out[d].by[k] = (out[d].by[k] || 0) + v);
+  /* salaried: the salary is paid every week whatever the rota says (salary ÷ 52 a week, ÷ 364 a day). Each week's pay is put on the days they
+     worked — 5 shifts = salary ÷ 260 a shift — and spread evenly over the week when there's no clock-in or rota record */
+  const weeks = {}; days.forEach((d) => { const m = OPS.monday(d); (weeks[m] = weeks[m] || []).push(d); });
+  staff.forEach((p) => { if (!p.salaried) return;
+    Object.values(weeks).forEach((wd) => { const E = wd.filter((d) => !(p.from && p.from > d) && !(p.to && p.to < d)); if (!E.length) return;
+      const budget = p.salary / 364 * E.length, onAll = E.filter((d) => W[d][p.code || p.name]),
+        on = onAll.length >= Math.min(5, E.length) ? onAll : [];   // a full week of records → pay by shift; patchy clock-ins → spread evenly so one day doesn't carry the whole week
+      (on.length ? on : E).forEach((d) => { const w = W[d][p.code || p.name], c = budget / (on.length || E.length);
+        add(d, p.dept, c); if (w) out[d].hours += w.h;
+        out[d].people.push({ n: p.disp, dept: p.dept, shift: w ? w.shift : "", h: w ? Math.round(w.h * 10) / 10 : 0, c: Math.round(c * 100) / 100, pay: "salaried", how: w ? w.how + (on.length ? "" : " · salary spread evenly over the week (not every shift was recorded)") : "salary spread evenly over the week" }); }); }); });
+  /* hourly (zero-hours): hours × rate */
+  days.forEach((d) => { const x = out[d];
+    Object.values(W[d]).forEach(({ p, h, shift, how }) => { if (p.salaried) return; const c = h * p.rate; x.people.push({ n: p.disp, dept: p.dept, shift, h: Math.round(h * 10) / 10, c: Math.round(c * 100) / 100, pay: "hourly", how: p.unknown ? how + " · not in payroll, £" + p.rate + "/h" : p.other ? how + " · paid under " + p.other : how, u: p.unknown ? (p.amb ? "Which " + p.amb.join(" or ") + "?" : "Not in payroll") : p.other ? "Paid under " + p.other : "" });
+      add(d, p.dept, c); x.hby[p.dept] = (x.hby[p.dept] || 0) + c; x.hourly += c; x.hours += h; x.hourHours += h; });
+    x.hasHourly = x.hourly > 0; });
+  /* rota vs worked: put the rostered shift beside what was worked, and list rota shifts nobody worked (no-shows) at £0 */
+  days.forEach((d) => { const x = out[d], rs = { ...(RS[d] || {}) }, cells = ((ROTA && ROTA.rota) || {})[d];
+    if (cells) rotaStaff.forEach((t) => { const p = byCode[t.staffCode]; if (!p || rs[p.disp]) return; let c = cells[t.id]; if (c && typeof c === "object") c = c.shift; const h = shiftHours(c); if (h) rs[p.disp] = { p, rs: String(c).replace(/\s+/g, ""), rh: h, st: "" }; });
+    Object.values(rs).forEach((r) => { const q = x.people.find((y) => y.n === r.p.disp);
+      if (q) { q.rs = r.rs; q.rh = Math.round(r.rh * 10) / 10; if (/late|early/i.test(r.st)) q.st = r.st; else if (/no show/i.test(r.st) && !(q.h > 0)) q.st = "No clock-in"; }
+      else x.people.push({ n: r.p.disp, dept: r.p.dept, shift: "", h: 0, c: 0, pay: r.p.salaried ? "salaried" : "hourly", how: "on the rota, didn't clock in", rs: r.rs, rh: Math.round(r.rh * 10) / 10, st: "No show", u: r.p.unknown ? (r.p.amb ? "Which " + r.p.amb.join(" or ") + "?" : "Not in payroll") : r.p.other ? "Paid under " + r.p.other : "" }); }); });
   /* hourly part for days with none (before clock-ins started): same-weekday average */
   const acc = {}; Object.entries(out).forEach(([d, x]) => { if (!x.hasHourly) return; const w = new Date(d + "T12:00:00Z").getUTCDay(), a = acc[w] || (acc[w] = { n: 0, by: {}, hours: 0 }); a.n++; a.hours += x.hourHours;
     Object.entries(x.hby).forEach(([k, v]) => (a.by[k] = (a.by[k] || 0) + v)); });
   let n = 0;
   for (const [d, x] of Object.entries(out)) {
-    let est = false; if (!x.hasHourly) { const a = acc[new Date(d + "T12:00:00Z").getUTCDay()]; if (a) { Object.entries(a.by).forEach(([k, v]) => (x.by[k] = (x.by[k] || 0) + v / a.n)); x.hours += a.hours / a.n; est = true; } }
+    let est = false; if (!x.hasHourly) { const a = acc[new Date(d + "T12:00:00Z").getUTCDay()]; if (a) { Object.entries(a.by).forEach(([k, v]) => { x.by[k] = (x.by[k] || 0) + v / a.n; x.estAmt = (x.estAmt || 0) + v / a.n; }); x.hours += a.hours / a.n; est = true; } }
     const by = {}; Object.entries(x.by).forEach(([k, v]) => (by[k] = Math.round(v * 100) / 100));
-    await OPS.put("labour__" + d, { date: d, src: "payroll", people: x.people.sort((a, b) => STAFF_DEPTS.indexOf(a.dept) - STAFF_DEPTS.indexOf(b.dept) || a.n.localeCompare(b.n)), by, total: Object.values(by).reduce((t, v) => t + v, 0), hours: Math.round(x.hours * 10) / 10, hourlyEst: est, at: Date.now(), by_user: S.user }); n++;
+    await OPS.put("labour__" + d, { date: d, src: "payroll", people: x.people.sort((a, b) => STAFF_DEPTS.indexOf(a.dept) - STAFF_DEPTS.indexOf(b.dept) || a.n.localeCompare(b.n)), by, total: Object.values(by).reduce((t, v) => t + v, 0), hours: Math.round(x.hours * 10) / 10, hourlyEst: est, est: Math.round((x.estAmt || 0) * 100) / 100, at: Date.now(), by_user: S.user }); n++;
   }
-  await OPS.put("cfg__payroll", { at: Date.now(), by: S.user, from: days[0], to: days[days.length - 1], people: staff.length });
+  /* checks: who's costed how, so the totals can be tallied */
+  const per = {}; Object.values(out).forEach((x) => x.people.forEach((q) => { const k = q.n; const r = per[k] || (per[k] = { n: q.n, dept: q.dept, pay: q.pay, h: 0, c: 0, days: 0 }); r.h += q.h || 0; r.c += q.c; if (q.c || q.h) r.days++; }));
+  const noHours = staff.filter((p) => !p.salaried && (!p.from || p.from <= days[days.length - 1]) && !(per[p.disp] && per[p.disp].c > 0)).map((p) => p.disp);
+  const fix = Object.values(unknown).filter((p) => p.amb).map((p) => ({ n: p.disp, dept: p.dept, could: p.amb }));
+  const unk = Object.values(unknown).filter((p) => p.unknown).map((p) => ({ n: p.disp, dept: p.dept, h: Math.round((per[p.disp] || { h: 0 }).h * 10) / 10, rate: p.rate })).filter((x) => x.h > 0);
+  const sumBy = (f) => Math.round(Object.values(per).filter(f).reduce((t, r) => t + r.c, 0) * 100) / 100;
+  const estAdd = Math.round(Object.values(out).reduce((t, x) => t + (x.estAmt || 0), 0) * 100) / 100;
+  await OPS.put("cfg__payroll", { at: Date.now(), by: S.user, from: days[0], to: days[days.length - 1], people: staff.length,
+    checks: { salaried: sumBy((r) => r.pay === "salaried"), hourly: sumBy((r) => r.pay === "hourly"), estimated: estAdd, perPerson: Object.values(per).map((r) => ({ ...r, h: Math.round(r.h * 10) / 10, c: Math.round(r.c * 100) / 100 })).sort((a, b) => STAFF_DEPTS.indexOf(a.dept) - STAFF_DEPTS.indexOf(b.dept) || b.c - a.c), noHours, unknown: unk, fix } });
   weekdayAvg._k = null; toast(`Staff cost worked out for ${n} days`); vLabour();
 }
 let LWEEK = null, LDEPT = "Kitchen";
+/* when each source was last brought in — shown at the top of the P&L, staff, purchases and overview pages */
+function freshStrip() {
+  const t = (ms) => (ms ? new Date(ms).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "never"), sd = Object.keys(S.docs).filter((k) => k.startsWith("sales__")).sort(), lastSale = sd.length ? sd[sd.length - 1].slice(7) : null;
+  const lr = S.docs.cfg__importlog, up = S.docs.cfg__payroll, buys = Object.keys(S.docs).filter((k) => k.startsWith("buy__")).map((k) => S.docs[k]), bAt = Math.max(0, ...buys.map((b) => b.at || 0)), bTo = buys.flatMap((b) => (b.lines || []).map((l) => l.d)).sort().pop(), bSrc = buys.some((b) => b.src === "xero") ? "Xero (live pull)" : "Xero file";
+  const item = (lbl, when, to, stale) => `<span style="white-space:nowrap;margin-right:16px"><b>${lbl}</b> ${when}${to ? ` · to ${OPS.label(to)}` : ""}${stale ? ' <span class="bdg warn" style="display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:#fdf0d5;color:#8a5a00">check</span>' : ""}</span>`;
+  const y = OPS.yesterday();
+  return `<div class="note small" style="margin-bottom:12px">Data last brought in: ${item("Guestline sales", t(lr && lr.lastRun), lastSale, lastSale && lastSale < OPS.day(y, -1))}${item("Staff (HosTIME + payroll)", t(up && up.at), up && up.to, up && up.to < OPS.day(y, -7))}${item(bSrc + " purchases", t(bAt), bTo, bTo && bTo < OPS.day(y, -10))}${item("David's costings", t(S.docs.cfg__sync && S.docs.cfg__sync.at))}</div>`;
+}
 function vLabour() {
-  const mon = LWEEK || OPS.monday(OPS.yesterday()), days = OPS.days(mon, OPS.day(mon, 6)), cfg = OPS.plCfg(), up = S.docs.cfg__payroll;
-  const D = days.map((d) => ({ d, L: labourOn(d), sales: plDay(d).net })), week = D.reduce((t, x) => t + (x.L ? x.L.total : 0), 0), wsales = D.reduce((t, x) => t + x.sales, 0);
-  const tag = (L) => (!L ? "" : L.src === "estimate" ? '<div class="muted small">estimate</div>' : L.src === "part-estimate" ? '<div class="muted small">hourly est.</div>' : "");
-  const names = {}; D.forEach((x) => ((x.L && x.L.people) || []).forEach((p) => { if (LDEPT !== "All" && p.dept !== LDEPT) return; const k = p.n; names[k] = names[k] || { n: p.n, dept: p.dept, pay: p.pay, days: {} }; names[k].days[x.d] = p; }));
-  const list = Object.values(names).sort((a, b) => STAFF_DEPTS.indexOf(a.dept) - STAFF_DEPTS.indexOf(b.dept) || a.n.localeCompare(b.n));
-  const cell = (p) => p ? `<div title="${esc(p.how || "")}">${p.shift ? `<span class="small">${esc(p.shift)}</span><br>` : ""}${p.h ? p.h + "h · " : ""}<b>${gbp(p.c)}</b></div>` : '<span class="muted">—</span>';
-  $("#app").innerHTML = `<h1>Staff cost</h1><p class="sub">Who worked, which shift, the hours and what it cost — by person and by day. Salaried staff: a day's pay (salary ÷ 260 — 40 hours over 5 days) for each shift worked. Zero-hours staff: hours × their rate. Shifts are HosTIME clock-ins, or the rota if someone didn't clock in.${cfg.onCostPct ? " Plus " + pct(cfg.onCostPct) + " on-costs." : " No on-costs added yet — set them in P&L settings."}</p>
-  <div class="card"><h2>Update from HosTIME and payroll</h2>
-   <p class="muted small">${up ? `Last updated ${new Date(up.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} by ${esc(up.by)}, covering ${OPS.label(up.from)} to ${OPS.label(up.to)}.` : "Not updated yet."} Choose the two exports and press the button. Names, shifts, hours and cost per day are saved for this page; bank details, NI numbers and addresses in the payroll file are never saved.</p>
-   <div class="f3"><div><label class="l">HosTIME export (hours)</label><input type="file" id="pfH" accept=".csv"></div><div><label class="l">Staff costs export (pay)</label><input type="file" id="pfC" accept=".csv"></div><div style="align-self:end"><button class="btn gold" onclick="payUpload()">Work out staff cost</button></div></div></div>
+  const mon = LWEEK || OPS.monday(OPS.yesterday()), days = OPS.days(mon, OPS.day(mon, 6)), cfg = OPS.plCfg(), up = S.docs.cfg__payroll, target = cfg.splh || 30;
+  const yd = OPS.yesterday(), D = days.map((d) => { if (d > yd) return { d, L: null, sales: 0, qty: 0, future: true }; const P = plDay(d); return { d, L: labourOn(d), sales: P.net, qty: P.qty }; });
+  const inDept = (p) => LDEPT === "All" || p.dept === LDEPT, ppl = (x) => ((x.L && x.L.people) || []).filter(inDept);
+  D.forEach((x) => { const P = ppl(x); x.rota = P.some((p) => p.rs); x.onRota = P.filter((p) => p.rs).length; x.worked = P.filter((p) => p.h > 0).length;
+    x.rh = P.reduce((t, p) => t + (p.rh || 0), 0); x.wh = P.reduce((t, p) => t + (p.h || 0), 0); x.cost = LDEPT === "All" ? (x.L ? x.L.total : 0) : (x.L && x.L.by[LDEPT]) || 0; });
+  const week = D.reduce((t, x) => t + x.cost, 0), wsales = D.reduce((t, x) => t + x.sales, 0), wh = D.reduce((t, x) => t + x.wh, 0), wrh = D.reduce((t, x) => t + x.rh, 0);
+  const names = {}; D.forEach((x) => ppl(x).forEach((p) => { const k = p.n; names[k] = names[k] || { n: p.n, dept: p.dept, pay: p.pay, days: {} }; names[k].days[x.d] = p; }));
+  const list = Object.values(names).sort((a, b) => STAFF_DEPTS.indexOf(a.dept) - STAFF_DEPTS.indexOf(b.dept) || (a.pay === b.pay ? 0 : a.pay === "salaried" ? -1 : 1) || a.n.localeCompare(b.n));
+  const h1 = (v) => (Math.round(v * 10) / 10).toString(), badge = (t, cls) => `<span class="bdg ${cls}">${t}</span>`;
+  const cell = (p, x) => { if (!p) return x.rota ? '<span class="muted small">off</span>' : '<span class="muted">—</span>';
+    let b = ""; if (p.st === "No show") b = badge("No show", "bad");
+    else if (x.rota && !p.rs && p.h > 0) b = badge("Not on rota", "warn");
+    else if (p.rs && p.h > 0 && p.h - p.rh >= 0.5) b = badge("+" + h1(p.h - p.rh) + "h over rota", "warn");
+    else if (p.rs && p.h > 0 && p.rh - p.h >= 0.5) b = badge(h1(p.rh - p.h) + "h short", "info");
+    if (p.st && /late|early|no clock/i.test(p.st)) b += badge(esc(p.st), "info");
+    if (p.u) b += badge(esc(p.u), /^Which/.test(p.u) ? "bad" : "warn");
+    return `<div title="${esc(p.how || "")}">${p.rs ? `<div class="small muted">Rota ${esc(p.rs)} · ${h1(p.rh)}h</div>` : ""}${p.h > 0 ? `<div class="small">Worked ${p.shift && p.shift !== "clocked" ? esc(p.shift) + " · " : ""}${h1(p.h)}h</div>` : p.pay === "salaried" && !p.st ? '<div class="small muted">salary</div>' : ""}<b>${p.c ? gbp(p.c) : "£0"}</b>${b ? "<div>" + b + "</div>" : ""}</div>`; };
+  const flagged = list.reduce((t, p) => t + Object.values(p.days).filter((q) => q.st === "No show").length, 0);
+  $("#app").innerHTML = `<h1>Staff cost</h1><p class="sub">Each person, each day: the rota shift, what they actually worked, and what it cost. Use it to check the rota is right and spot days that were overstaffed for the takings.</p>
+  ${freshStrip()}
+  <style>.bdg{display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;margin-top:3px;font-weight:600}.bdg.bad{background:#fde2e1;color:#a4261d}.bdg.warn{background:#fdf0d5;color:#8a5a00}.bdg.info{background:#e6eef8;color:#2b4c7e}</style>
+  ${up && up.checks ? (() => { const k = up.checks, grand = k.salaried + k.hourly + k.estimated; return `<div class="card"><h2>Totals check: ${OPS.label(up.from)} to ${OPS.label(up.to)}</h2>
+   <table style="margin-top:8px;max-width:620px"><tr><td>Salaried staff (full salary for the days employed)</td><td class="n"><b>${gbp(k.salaried)}</b></td></tr><tr><td>Hourly staff (clocked hours × rate)</td><td class="n"><b>${gbp(k.hourly)}</b></td></tr><tr><td>Estimated hourly pay for days with no clock-ins</td><td class="n"><b>${gbp(k.estimated)}</b></td></tr><tr><td><b>Total F&B staff cost, before on-costs</b></td><td class="n"><b>${gbp(grand)}</b></td></tr></table>
+   ${(() => { const ms = Object.keys(S.docs).filter((k) => k.startsWith("xpay__")).map((k) => k.slice(6)).sort(); if (!ms.length || OPS.plCfg().xeroPay === false) return ""; const live = OPS.days(up.from, up.to).reduce((t, d) => { const L = labourOn(d); return t + (L ? L.total : 0); }, 0);
+     return `<p class="small" style="margin:8px 0 0">For ${ms.map((m) => new Date(m + "-15").toLocaleDateString("en-GB", { month: "long" })).join(", ")}, hourly pay is taken from what Xero actually paid instead of the estimate. <b>Staff cost used in the P&L for this period: ${gbp(live)}</b>${OPS.plCfg().onCostPct ? " (with on-costs)" : ""}.</p>`; })()}
+   ${k.unknown.length ? `<div class="note" style="margin-top:10px"><b>Clocked in but not in the payroll file</b>, costed at £${(k.unknown[0].rate || 12.71).toFixed(2)} an hour: ${k.unknown.map((x) => `${esc(x.n)} (${esc(x.dept)}, ${x.h}h)`).join(", ")}.</div>` : ""}
+   ${(k.fix || []).length ? `<div class="note" style="margin-top:10px"><b>Rota names to fix</b> — these are first names only, and more than one person on payroll could be meant, so they're shown on their own (they'd otherwise be counted twice): ${k.fix.map((x) => `${esc(x.n)} (${esc(x.dept)}: ${x.could.map(esc).join(" or ")}?)`).join(", ")}. Put the full name on the rota and in HosTIME.</div>` : ""}
+   ${k.noHours.length ? `<div class="note" style="margin-top:10px"><b>Hourly staff with no clock-ins in this period</b>, so £0 here: ${k.noHours.map(esc).join(", ")}.</div>` : ""}</div>`; })() : ""}
+  ${(() => { const X = xpayFor(mon) || xpayFor(OPS.day(mon, 6)); if (!X) return ""; const m = (S.docs["xpay__" + mon.slice(0, 7)] ? mon : OPS.day(mon, 6)).slice(0, 7), nm = new Date(m + "-15").toLocaleDateString("en-GB", { month: "long" }), rows = X.all.filter((p) => p.pay !== "salaried").sort((a, b) => (b.net - b.app) - (a.net - a.app)), tn = rows.reduce((t, p) => t + p.net, 0), ta = rows.reduce((t, p) => t + p.app, 0);
+    return `<div class="card"><div class="row"><h2 style="margin:0">Hourly pay check against Xero: ${nm}</h2><span class="sp"></span><button class="btn ghost sm" onclick="const t=document.getElementById('xpp');t.hidden=!t.hidden">Each person</button></div>
+     <p class="small" style="margin:6px 0 0">Xero shows <b>${gbp(tn)}</b> paid to hourly F&B staff for ${nm}; their clocked HosTIME hours only come to <b>${gbp(ta)}</b>. So hours are missing from HosTIME — the difference (<b>${gbp(Math.max(0, tn - ta))}</b>) is added to the P&L, spread evenly over the month, and shown as "Xero pay top-up". ${esc(X.label)}</p>
+     <div id="xpp" hidden style="margin-top:10px"><div class="scroll"><table><tr><th>Person</th><th>Dept</th><th class="n">HosTIME hours × rate</th><th class="n">Paid (Xero)</th><th class="n">Missing</th><th class="n">≈ hours missing</th></tr>${rows.map((p) => `<tr><td>${esc(p.n)}</td><td>${esc(p.dept)}</td><td class="n">${gbp(p.app)}</td><td class="n"><b>${gbp(p.net)}</b></td><td class="n ${p.net - p.app > 50 ? "gp-bad" : ""}">${gbp(p.net - p.app)}</td><td class="n">${Math.round(Math.max(0, p.net - p.app) / 12.71)}h</td></tr>`).join("")}</table></div></div></div>`; })()}
   <div class="card"><div class="row"><h2 style="margin:0">Week of ${OPS.label(mon)}</h2><span class="sp"></span>${["Kitchen", "Restaurant", "Bar", "All"].map((k) => `<button class="btn ${LDEPT === k ? "" : "ghost"} sm" onclick="LDEPT='${k}';vLabour()">${k}</button>`).join("")}<button class="btn ghost sm" onclick="LWEEK=OPS.day('${mon}',-7);vLabour()">‹ Previous</button><button class="btn ghost sm" onclick="LWEEK=OPS.day('${mon}',7);vLabour()">Next ›</button></div>
+   <p class="muted small" style="margin:6px 0 0">${D.some((x) => x.rota) ? "" : "No rota is saved for this week, so only worked hours are shown. "}Overstaffed: food sales per hour worked below £${target} (red). ${flagged ? flagged + " no-show" + (flagged > 1 ? "s" : "") + " this week." : ""}</p>
    <div class="scroll" style="margin-top:10px"><table><tr><th>Person</th>${D.map((x) => `<th class="n">${OPS.label(x.d)}</th>`).join("")}<th class="n">Week</th></tr>
-   ${list.map((p) => `<tr><td><b>${esc(p.n)}</b><div class="muted small">${esc(p.dept)} · ${p.pay}</div></td>${D.map((x) => `<td class="n">${cell(p.days[x.d])}</td>`).join("")}<td class="n"><b>${gbp(Object.values(p.days).reduce((t, y) => t + y.c, 0))}</b><div class="muted small">${Math.round(Object.values(p.days).reduce((t, y) => t + (y.h || 0), 0))}h</div></td></tr>`).join("") || `<tr><td colspan="9" class="muted">${up ? "No individual shifts for this week (days before HosTIME/the rota, or after the last update, are estimated as a total only)." : "Upload the two files above to see each person."}</td></tr>`}
-   ${STAFF_DEPTS.filter((k) => LDEPT === "All" || LDEPT === k).map((k) => `<tr><td class="muted">${k} total</td>${D.map((x) => `<td class="n">${x.L && x.L.by[k] ? gbp(x.L.by[k]) : "—"}</td>`).join("")}<td class="n">${gbp(D.reduce((t, x) => t + (x.L && x.L.by[k] ? x.L.by[k] : 0), 0))}</td></tr>`).join("")}
-   <tr><td><b>All F&B staff</b></td>${D.map((x) => `<td class="n"><b>${x.L ? gbp(x.L.total) : "—"}</b>${tag(x.L)}</td>`).join("")}<td class="n"><b>${gbp(week)}</b></td></tr>
+   ${list.map((p) => { const v = Object.values(p.days), c = v.reduce((t, y) => t + y.c, 0), h = v.reduce((t, y) => t + (y.h || 0), 0), r = v.reduce((t, y) => t + (y.rh || 0), 0);
+     return `<tr><td><b>${esc(p.n)}</b><div class="muted small">${esc(p.dept)} · ${p.pay}</div></td>${D.map((x) => `<td class="n">${cell(p.days[x.d], x)}</td>`).join("")}<td class="n"><b>${gbp(c)}</b><div class="small">${h1(h)}h worked</div>${r ? `<div class="small muted">${h1(r)}h rota</div>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="9" class="muted">${up ? "No individual shifts for this week — it's before the files start or after the last upload, so the cost is an estimate." : "Upload the two files below to see each person."}</td></tr>`}
+   <tr><td class="muted">People: rota / worked</td>${D.map((x) => `<td class="n">${x.future ? "—" : (x.rota ? x.onRota + " / " : "") + x.worked}</td>`).join("")}<td></td></tr>
+   <tr><td class="muted">Hours: rota / worked</td>${D.map((x) => `<td class="n">${x.future ? "—" : (x.rota ? h1(x.rh) + " / " : "") + h1(x.wh)}</td>`).join("")}<td class="n">${wrh ? h1(wrh) + " / " : ""}${h1(wh)}</td></tr>
+   <tr><td><b>Staff cost${LDEPT === "All" ? "" : " — " + LDEPT}</b></td>${D.map((x) => `<td class="n"><b>${x.L ? gbp(x.cost) : "—"}</b>${x.L && x.L.src === "estimate" ? '<div class="muted small">estimate</div>' : x.L && x.L.src === "part-estimate" ? '<div class="muted small">hourly est.</div>' : ""}</td>`).join("")}<td class="n"><b>${gbp(week)}</b></td></tr>
    <tr><td class="muted">Food sales</td>${D.map((x) => `<td class="n muted">${x.sales ? gbp(x.sales) : "—"}</td>`).join("")}<td class="n muted">${gbp(wsales)}</td></tr>
-   <tr><td class="muted">Staff % of sales</td>${D.map((x) => `<td class="n ${x.sales && x.L && x.L.total / x.sales > 0.35 ? "gp-bad" : ""}">${x.sales && x.L ? pct(x.L.total / x.sales) : "—"}</td>`).join("")}<td class="n"><b>${wsales ? pct(week / wsales) : "—"}</b></td></tr></table></div></div>`;
+   <tr><td class="muted">Dishes sold</td>${D.map((x) => `<td class="n muted">${x.qty || "—"}</td>`).join("")}<td class="n muted">${D.reduce((t, x) => t + (x.qty || 0), 0)}</td></tr>
+   <tr><td class="muted">Sales per hour worked</td>${D.map((x) => `<td class="n ${x.wh && x.sales / x.wh < target ? "gp-bad" : ""}">${x.wh && x.sales ? gbp(x.sales / x.wh) : "—"}</td>`).join("")}<td class="n"><b>${wh && wsales ? gbp(wsales / wh) : "—"}</b></td></tr>
+   <tr><td class="muted">Staff % of sales</td>${D.map((x) => `<td class="n ${x.sales && x.cost / x.sales > 0.35 ? "gp-bad" : ""}">${x.sales && x.L ? pct(x.cost / x.sales) : "—"}</td>`).join("")}<td class="n"><b>${wsales ? pct(week / wsales) : "—"}</b></td></tr></table></div>
+   <p class="muted small" style="margin-top:8px">Salaried staff: the full salary is always counted (÷ 52 a week) and put on the days they worked; a week with no record is spread evenly. Hourly staff: hours worked × their rate. Hover a cell to see where the hours came from.${cfg.onCostPct ? " Plus " + pct(cfg.onCostPct) + " on-costs." : " No on-costs (NI, pension, holiday) added yet — set them in P&L settings."}</p></div>
+  <div class="card"><h2>Update from HosTIME and payroll</h2>
+   <p class="muted small">Choose the two exports and press the button. Uploading again replaces the earlier figures for those dates, so nothing is counted twice. Names, shifts, hours and cost are kept; bank details, NI numbers and addresses in the payroll file are never saved.</p>
+   <div class="f3"><div><label class="l">HosTIME export (hours)</label><input type="file" id="pfH" accept=".csv"></div><div><label class="l">Staff costs export (pay)</label><input type="file" id="pfC" accept=".csv"></div><div style="align-self:end"><button class="btn gold" onclick="payUpload()">Work out staff cost</button></div></div></div>`;
 }
 
 /* ═════════ GUESTLINE, BREAKFAST AND P&L ═════════ */
@@ -225,13 +326,16 @@ function plDay(date) {
   out.staffFood = staffFoodOn(date); const L = labourOn(date); out.labour = L ? L.total : 0; out.labourSet = !!L; out.labourSrc = L ? L.src : null;
   out.menuFood = out.food + out.staffFood;
   if (MODE() === "actual") { out.food = buyOn(date); out.staffFood = 0; }   // staff food and breakfast food are inside the purchases
-  out.gp = out.net - out.food; out.profit = out.gp - out.staffFood - out.labour; return out;
+  out.util = utilDay(date); out.gp = out.net - out.food; out.profit = out.gp - out.staffFood - out.labour - out.util; return out;
 }
+/* utilities (gas, electricity, water): the monthly bill x F&B's share, spread evenly over the days of the month */
+function utilDay(date) { const c = OPS.plCfg(); if (c.utilOn === false) return 0; const m = date.slice(0, 7), dim = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
+  return ((c.utilMonth == null ? 30000 : c.utilMonth) * (c.utilShare == null ? 0.3 : c.utilShare)) / dim; }
 function plSum(D) {
   const sum = (k) => D.reduce((t, x) => t + (x[k] || 0), 0), meals = {};
   MEALS.forEach((m) => (meals[m] = D.reduce((t, x) => ({ net: t.net + x.meals[m].net, cost: t.cost + x.meals[m].cost, q: t.q + x.meals[m].q }), { net: 0, cost: 0, q: 0 })));
-  const net = sum("net"), food = sum("food"), sf = sum("staffFood"), lab = sum("labour");
-  return { menuFood: sum("menuFood"), net, food, sf, lab, gp: net - food, profit: net - food - sf - lab, qty: sum("qty"), um: sum("unmatchedNet"), disc: sum("disc"), drinks: sum("drinks"), meals,
+  const net = sum("net"), food = sum("food"), sf = sum("staffFood"), lab = sum("labour"), util = sum("util");
+  return { menuFood: sum("menuFood"), net, food, sf, lab, gp: net - food, util, profit: net - food - sf - lab - util, qty: sum("qty"), um: sum("unmatchedNet"), disc: sum("disc"), drinks: sum("drinks"), meals,
     bk: D.reduce((t, x) => ({ incl: t.incl + x.bk.incl, walk: t.walk + x.bk.walk, net: t.net + x.bk.net, cost: t.cost + x.bk.cost }), { incl: 0, walk: 0, net: 0, cost: 0 }) };
 }
 
@@ -271,25 +375,26 @@ function toCost() {
 }
 function vPL() {
   const bar = periodBar("vPL");
-  const D = OPS.days(PL.from, PL.to).map(plDay), T = plSum(D), { net, food, sf, lab, gp, profit, qty, um } = T, gross = net * (1 + S.settings.vat), cfg = OPS.plCfg();
+  const D = OPS.days(PL.from, PL.to).map(plDay), T = plSum(D), { net, food, sf, lab, util, gp, profit, qty, um } = T, gross = net * (1 + S.settings.vat), cfg = OPS.plCfg();
   const P = (v) => (net ? pct(v / net) : "—"), labS = (x) => (/estimate/.test(x.labourSrc || "") ? ' <span class="muted small">est.</span>' : "");
   const top = {}; D.forEach((x) => x.lines.forEach((l) => { const k = l.id || "?" + l.d; const t = top[k] || (top[k] = { name: l.id ? S.dishes[l.id].name : l.d, id: l.id, q: 0, n: 0, cost: 0, known: !!l.id }); t.q += l.q; t.n += l.n; t.cost += l.cost || 0; }));
   const dishes = Object.values(top).sort((a, b) => b.n - a.n), unm = dishes.filter((t) => !t.known), tills = {}; D.forEach((x) => Object.entries(x.tills).forEach(([k, v]) => (tills[k] = (tills[k] || 0) + v)));
   if (T.bk.net) tills["Breakfast (covers)"] = T.bk.net;
   const weeks = {}; D.forEach((x) => { const w = OPS.monday(x.date); (weeks[w] = weeks[w] || []).push(x); });
   const est = D.filter((x) => x.labourSrc === "estimate" || x.labourSrc === "part-estimate").length, rotaDays = D.filter((x) => x.labourSrc === "payroll" || x.labourSrc === "part-estimate").length, tc = toCost();
-  const row = (lab1, x, bold) => { const g = x.net - x.food, pr = g - x.sf - x.lab; const B = (v) => (bold ? `<b>${v}</b>` : v);
-    return `<tr><td>${lab1}</td><td class="n">${B(gbp(x.net))}</td><td class="n">${B(gbp(x.food))}</td><td class="n ${gpClass(x.net ? g / x.net : null)}">${x.net ? pct(g / x.net) : "—"}</td><td class="n">${B(gbp(x.sf))}</td><td class="n">${B(gbp(x.lab))}${x.estN ? ' <span class="muted small">' + x.estN + " est.</span>" : ""}</td><td class="n">${B(gbp(pr))}</td><td class="n">${x.net ? pct(pr / x.net) : "—"}</td></tr>`; };
-  const sumOf = (arr) => ({ net: arr.reduce((t, x) => t + x.net, 0), food: arr.reduce((t, x) => t + x.food, 0), sf: arr.reduce((t, x) => t + x.staffFood, 0), lab: arr.reduce((t, x) => t + x.labour, 0), estN: arr.filter((x) => /estimate/.test(x.labourSrc || "")).length });
-  const head = '<tr><th></th><th class="n">Food sales</th><th class="n">Food cost</th><th class="n">GP %</th><th class="n">Staff meals</th><th class="n">Staff cost</th><th class="n">Profit</th><th class="n">% of sales</th></tr>';
+  const row = (lab1, x, bold) => { const g = x.net - x.food, pr = g - x.sf - x.lab - x.util; const B = (v) => (bold ? `<b>${v}</b>` : v);
+    return `<tr><td>${lab1}</td><td class="n">${B(gbp(x.net))}</td><td class="n">${B(gbp(x.food))}</td><td class="n ${gpClass(x.net ? g / x.net : null)}">${x.net ? pct(g / x.net) : "—"}</td><td class="n">${B(gbp(x.sf))}</td><td class="n">${B(gbp(x.lab))}${x.estN ? ' <span class="muted small">' + x.estN + " est.</span>" : ""}</td><td class="n">${B(gbp(x.util))}</td><td class="n">${B(gbp(pr))}</td><td class="n">${x.net ? pct(pr / x.net) : "—"}</td></tr>`; };
+  const sumOf = (arr) => ({ net: arr.reduce((t, x) => t + x.net, 0), food: arr.reduce((t, x) => t + x.food, 0), sf: arr.reduce((t, x) => t + x.staffFood, 0), lab: arr.reduce((t, x) => t + x.labour, 0), util: arr.reduce((t, x) => t + (x.util || 0), 0), estN: arr.filter((x) => /estimate/.test(x.labourSrc || "")).length });
+  const head = '<tr><th></th><th class="n">Food sales</th><th class="n">Food cost</th><th class="n">GP %</th><th class="n">Staff meals</th><th class="n">Staff cost</th><th class="n">Utilities</th><th class="n">Profit</th><th class="n">% of sales</th></tr>';
   $("#app").innerHTML = `<div class="row"><h1>P&L</h1><span class="sp"></span><button class="btn ghost sm noprint" onclick="print()">🖨 Print</button><button class="btn ghost sm noprint" onclick="plSettings()">Settings</button></div>
-  <p class="sub">Food only: food sales from Guestline against ${MODE() === "actual" ? "actual food purchases from Xero" : "the cost of each dish"}, plus breakfast covers, less staff meals and Kitchen, Restaurant and Bar staff cost. Net of VAT unless marked gross.</p>${bar}
+  <p class="sub">Food only: food sales from Guestline against ${MODE() === "actual" ? "actual food purchases from Xero" : "the cost of each dish"}, plus breakfast covers, less staff meals, Kitchen, Restaurant and Bar staff cost, and F&B's share of the utility bills. Net of VAT unless marked gross.</p>${freshStrip()}${bar}
   <div class="kpis"><div class="kpi"><div class="l">Dishes sold</div><div class="v">${Math.round(qty).toLocaleString("en-GB")}</div><div class="d">+ ${Math.round(T.bk.incl + T.bk.walk).toLocaleString("en-GB")} breakfasts</div></div>
    <div class="kpi"><div class="l">Food sales</div><div class="v">${gbp(net)}</div><div class="d">${gbp(gross)} gross inc VAT</div></div>
    <div class="kpi"><div class="l">Food cost${MODE() === "actual" ? " (actual)" : ""}</div><div class="v">${gbp(food)}</div><div class="d">${P(food)} of sales${MODE() === "actual" ? " · menu costing " + P(T.menuFood) : ""}</div></div>
    <div class="kpi"><div class="l">Gross profit</div><div class="v ${gpClass(net ? gp / net : null)}">${gbp(gp)}</div><div class="d">GP ${P(gp)} · target ${pct(S.settings.target)}</div></div>
    <div class="kpi"><div class="l">Staff meals</div><div class="v">${gbp(sf)}</div><div class="d">${P(sf)} of sales</div></div>
    <div class="kpi"><div class="l">Staff cost</div><div class="v">${gbp(lab)}</div><div class="d">${P(lab)} of sales · ${rotaDays} days from payroll${est ? " · " + est + " part or fully estimated" : ""}</div></div>
+   <div class="kpi"><div class="l">Utilities (F&B share)</div><div class="v">${gbp(util)}</div><div class="d">${cfg.utilOn === false ? "switched off" : pct(cfg.utilShare == null ? 0.3 : cfg.utilShare) + " of " + gbp(cfg.utilMonth == null ? 30000 : cfg.utilMonth) + " a month · " + P(util) + " of sales"}</div></div>
    <div class="kpi"><div class="l">Profit</div><div class="v ${profit >= 0 ? "gp-ok" : "gp-bad"}">${gbp(profit)}</div><div class="d">${P(profit)} of sales</div></div></div>
   ${MODE() === "actual" ? `<div class="note" style="margin-bottom:14px"><b>Food cost here is what was actually bought (food invoices in Xero, by invoice date).</b> Staff meals and breakfast food are inside those purchases, so they aren't added again; events and functions food sales are included because their food comes off the same invoices. Purchases are lumpy day to day — read it by week or month.<br>Menu costing says food should have cost <b>${gbp(T.menuFood)}</b> (${P(T.menuFood)}); actual purchases were <b>${gbp(food)}</b> (${P(food)}). The difference of <b>${gbp(food - T.menuFood)}</b> is waste, portion sizes, price changes, stock on the shelves and anything not costed yet.</div>` : ""}
   ${um > 0 ? `<div class="note" style="margin-bottom:14px">${gbp(um)} of sales (${P(um)}) are till items not yet matched to a dish, so their cost is estimated at ${pct(cfg.unmatchedPct)} of their sales. Match them in "Still to cost" below.</div>` : ""}
@@ -301,10 +406,10 @@ function vPL() {
   <div class="card"><h2>By dish (${dishes.length})</h2><div class="scroll"><table><tr><th>Dish</th><th class="n">Sold</th><th class="n">Avg price (net)</th><th class="n">Cost a portion</th><th class="n">Sales</th><th class="n">Food cost</th><th class="n">GP</th><th class="n">GP %</th><th class="n">% of sales</th></tr>
    ${T.bk.net ? `<tr><td>Breakfast (covers)</td><td class="n">${Math.round(T.bk.incl + T.bk.walk)}</td><td class="n">${gbp(T.bk.net / Math.max(1, T.bk.incl + T.bk.walk))}</td><td class="n">${gbp(bkCoverCost())}</td><td class="n">${gbp(T.bk.net)}</td><td class="n">${gbp(T.bk.cost)}</td><td class="n">${gbp(T.bk.net - T.bk.cost)}</td><td class="n ${gpClass((T.bk.net - T.bk.cost) / T.bk.net)}">${pct((T.bk.net - T.bk.cost) / T.bk.net)}</td><td class="n">${P(T.bk.net)}</td></tr>` : ""}
    ${dishes.map((t) => `<tr${t.id ? ` class="click" onclick="nav('dish','${t.id}')"` : ""}><td>${esc(t.name)}${t.known ? (S.dishes[t.id].checked ? "" : ' <span class="chip c-blue">estimate</span>') : ' <span class="chip c-warn">not matched</span>'}</td><td class="n">${Math.round(t.q)}</td><td class="n">${t.q ? gbp(t.n / t.q) : "—"}</td><td class="n">${t.known ? gbp(dishCost(S.dishes[t.id])) : "—"}</td><td class="n">${gbp(t.n)}</td><td class="n">${t.known ? gbp(t.cost) : "—"}</td><td class="n">${t.known ? gbp(t.n - t.cost) : "—"}</td><td class="n ${t.known ? gpClass(t.n ? (t.n - t.cost) / t.n : null) : ""}">${t.known && t.n ? pct((t.n - t.cost) / t.n) : "—"}</td><td class="n">${P(t.n)}</td></tr>`).join("") || '<tr><td colspan="9" class="muted">No sales for these days yet.</td></tr>'}</table></div></div>
-  <div class="card"><h2>Day by day</h2><p class="muted small" style="margin-top:-4px">Sales against food cost and staff cost for each day. Tap a day to see who worked, their shifts and cost.</p><div class="scroll"><table><tr><th>Day</th><th class="n">Dishes</th><th class="n">Breakfasts</th><th class="n">Food sales</th><th class="n">Food cost</th><th class="n">GP %</th><th class="n">Kitchen staff</th><th class="n">Restaurant & bar staff</th><th class="n">Staff % of sales</th><th class="n">Staff meals</th><th class="n">Profit</th><th class="n">Profit %</th></tr>
+  <div class="card"><h2>Day by day</h2><p class="muted small" style="margin-top:-4px">Sales against food cost and staff cost for each day. Tap a day to see who worked, their shifts and cost.</p><div class="scroll"><table><tr><th>Day</th><th class="n">Dishes</th><th class="n">Breakfasts</th><th class="n">Food sales</th><th class="n">Food cost</th><th class="n">GP %</th><th class="n">Kitchen staff</th><th class="n">Restaurant & bar staff</th><th class="n">Staff % of sales</th><th class="n">Staff meals</th><th class="n">Utilities</th><th class="n">Profit</th><th class="n">Profit %</th></tr>
    ${D.map((x) => { const L = labourOn(x.date), k = L ? L.by.Kitchen || 0 : 0, f = L ? (L.by.Restaurant || 0) + (L.by.Bar || 0) : 0, ppl = (L && L.people) || [];
-     return `<tr class="click" onclick="const r=document.getElementById('pd-${x.date}');if(r)r.hidden=!r.hidden"><td>${OPS.label(x.date)}${x.have ? "" : ' <span class="chip c-grey">not in yet</span>'}</td><td class="n">${x.have ? Math.round(x.qty) : "—"}</td><td class="n">${x.bk.have ? x.bk.covers : "—"}</td><td class="n">${x.have ? gbp(x.net) : "—"}</td><td class="n">${x.have ? gbp(x.food) : "—"}</td><td class="n ${gpClass(x.net ? x.gp / x.net : null)}">${x.net ? pct(x.gp / x.net) : "—"}</td><td class="n">${L ? gbp(k) : "—"}</td><td class="n">${L ? gbp(f) : "—"}${labS(x)}</td><td class="n ${x.net && x.labour / x.net > 0.35 ? "gp-bad" : ""}">${x.net && L ? pct(x.labour / x.net) : "—"}</td><td class="n">${gbp(x.staffFood)}</td><td class="n"><b>${x.have ? gbp(x.profit) : "—"}</b></td><td class="n">${x.net ? pct(x.profit / x.net) : "—"}</td></tr>
-     ${ppl.length ? `<tr id="pd-${x.date}" hidden><td colspan="12" style="background:#faf7f2"><table class="small">${ppl.map((p) => `<tr><td>${esc(p.n)}</td><td class="muted">${esc(p.dept)} · ${p.pay}</td><td>${esc(p.shift || "")}</td><td class="n">${p.h ? p.h + "h" : ""}</td><td class="n"><b>${gbp(p.c)}</b></td></tr>`).join("")}</table></td></tr>` : ""}`; }).join("")}</table></div></div>
+     return `<tr class="click" onclick="const r=document.getElementById('pd-${x.date}');if(r)r.hidden=!r.hidden"><td>${OPS.label(x.date)}${x.have ? "" : ' <span class="chip c-grey">not in yet</span>'}</td><td class="n">${x.have ? Math.round(x.qty) : "—"}</td><td class="n">${x.bk.have ? x.bk.covers : "—"}</td><td class="n">${x.have ? gbp(x.net) : "—"}</td><td class="n">${x.have ? gbp(x.food) : "—"}</td><td class="n ${gpClass(x.net ? x.gp / x.net : null)}">${x.net ? pct(x.gp / x.net) : "—"}</td><td class="n">${L ? gbp(k) : "—"}</td><td class="n">${L ? gbp(f) : "—"}${labS(x)}</td><td class="n ${x.net && x.labour / x.net > 0.35 ? "gp-bad" : ""}">${x.net && L ? pct(x.labour / x.net) : "—"}</td><td class="n">${gbp(x.staffFood)}</td><td class="n">${gbp(x.util)}</td><td class="n"><b>${x.have ? gbp(x.profit) : "—"}</b></td><td class="n">${x.net ? pct(x.profit / x.net) : "—"}</td></tr>
+     ${ppl.length ? `<tr id="pd-${x.date}" hidden><td colspan="13" style="background:#faf7f2"><table class="small">${ppl.map((p) => `<tr><td>${esc(p.n)}</td><td class="muted">${esc(p.dept)} · ${p.pay}</td><td>${esc(p.shift || "")}</td><td class="n">${p.h ? p.h + "h" : ""}</td><td class="n"><b>${gbp(p.c)}</b></td></tr>`).join("")}</table></td></tr>` : ""}`; }).join("")}</table></div></div>
   <div class="two"><div>
    <div class="card"><h2>By till</h2><table>${Object.entries(tills).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n"><b>${gbp(v)}</b></td><td class="n muted">${P(v)}</td></tr>`).join("") || '<tr><td class="muted">—</td></tr>'}</table>
    <p class="muted small">Discounts, voids and comps: ${gbp(T.disc)} (already taken off food sales).</p></div></div>
@@ -324,9 +429,9 @@ function plSettings() { const c = OPS.plCfg();
   modal(`<h2>P&L settings</h2><label class="l">Outlets in the food P&L</label><div style="columns:2">${ALL_OUTLETS.map((o) => `<label class="row small" style="gap:6px;margin:4px 0"><input type="checkbox" value="${o}" ${c.outlets.includes(o) ? "checked" : ""} class="plo"> ${o}</label>`).join("")}</div>
   <label class="row small" style="gap:6px;margin:10px 0"><input type="checkbox" id="pb" ${c.breakfast !== false ? "checked" : ""}> Include breakfast (covers × price, covers × cost per cover — see Breakfast)</label>
   <label class="row small" style="gap:6px;margin:10px 0"><input type="checkbox" id="pe" ${c.estimate !== false ? "checked" : ""}> Estimate staff cost for days without payroll data (average of the same weekday)</label>
-  <div class="f3"><div><label class="l">Unmatched items costed at % of sales</label><input class="in" id="pu" value="${Math.round(c.unmatchedPct * 100)}"></div><div><label class="l">Staff on-costs %</label><input class="in" id="po" value="${Math.round(c.onCostPct * 100)}"></div></div>
+  <div class="f3"><div><label class="l">Unmatched items costed at % of sales</label><input class="in" id="pu" value="${Math.round(c.unmatchedPct * 100)}"></div><div><label class="l">Staff on-costs %</label><input class="in" id="po" value="${Math.round(c.onCostPct * 100)}"></div><div><label class="l">Default £ an hour (people not in payroll)</label><input class="in" id="pr" value="${c.defaultRate || 12.71}"></div><div><label class="l">Overstaffed below £ sales per hour worked</label><input class="in" id="ps" value="${c.splh || 30}"></div><div><label class="l">Utility bills £ a month</label><input class="in" id="pum" value="${c.utilMonth == null ? 30000 : c.utilMonth}"></div><div><label class="l">F&B share of utilities %</label><input class="in" id="pus" value="${Math.round((c.utilShare == null ? 0.3 : c.utilShare) * 100)}"></div><div><label class="l">Hourly pay</label><select class="in" id="px"><option value="1" ${c.xeroPay !== false ? "selected" : ""}>Top up to what Xero paid</option><option value="0" ${c.xeroPay === false ? "selected" : ""}>HosTIME hours only</option></select></div></div>
   <div class="row" style="margin-top:16px"><span class="sp"></span><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn" id="ok">Save</button></div>`);
-  $("#ok").onclick = async () => { c.outlets = $$(".plo").filter((x) => x.checked).map((x) => x.value); c.breakfast = $("#pb").checked; c.estimate = $("#pe").checked; c.unmatchedPct = (num($("#pu").value) || 0) / 100; c.onCostPct = (num($("#po").value) || 0) / 100; await OPS.put("cfg__pl", c); closeModal(); render(); }; }
+  $("#ok").onclick = async () => { c.outlets = $$(".plo").filter((x) => x.checked).map((x) => x.value); c.breakfast = $("#pb").checked; c.estimate = $("#pe").checked; c.unmatchedPct = (num($("#pu").value) || 0) / 100; c.onCostPct = (num($("#po").value) || 0) / 100; c.defaultRate = num($("#pr").value) || 12.71; c.splh = num($("#ps").value) || 30; c.xeroPay = $("#px").value !== "0"; c.utilMonth = num($("#pum").value) ?? 30000; c.utilShare = (num($("#pus").value) ?? 30) / 100; xpayFor._c = {}; await OPS.put("cfg__pl", c); closeModal(); render(); }; }
 function plSignIn() {
   modal(`<h2>Director sign-in</h2><p class="muted small">Only needed to import or re-import days straight away — new days come in automatically every morning. Use your HosBIZ PIN. Lasts 12 hours on this device.</p><label class="l">First name</label><select class="in" id="pn"><option value="Ajay Kawa">Ajay</option><option value="Raj Kumar">Raj</option><option value="Alia Taub">Alia</option></select>
   <label class="l">HosBIZ PIN</label><input class="in" id="pp" type="password" inputmode="numeric" maxlength="4"><p id="pe" style="color:var(--bad);font-weight:700"></p>

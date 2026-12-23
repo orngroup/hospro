@@ -83,8 +83,8 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);text-tra
 <script src="../firebase-config.js"></script>
 <script src="../hosfire-defs.js"></script>
 <script src="cl-seed.js?v=20261223b"></script>
-<script src="cl-ops.js?v=20261223h"></script>
-<script src="cl-dash.js?v=20261223g"></script>
+<script src="cl-ops.js?v=20261224b"></script>
+<script src="cl-dash.js?v=20261224b"></script>
 <script>
 /* The Clarendon — brandon.hospro.co.uk/clarendonpl (22 Dec 2026, v3; was Menu Builder at /menubuilder)
    Ingredients (£ per kg / litre / each) → prep recipes (batch ÷ portions) → dishes (lines of ingredients, preps or £) → menus (prices) → GP.
@@ -117,7 +117,9 @@ const Data = {
       if (!fb.auth.currentUser) await fb.auth.signInWithEmailAndPassword(HF_KIOSK.email, HF_KIOSK.pw);
       const snap = await fb.db.collection(COL).get();
       if (snap.empty) { await this.copyFromMB(true); await this.upgrade(); }
-      snap.docs.forEach((d) => { const x = d.data(), id = d.id; if (id === "settings") { S.settings = { ...S.settings, ...x }; return; } const t = TYPES.find((t) => id.startsWith(PFX[t])); if (t) S[t][x.id] = x; else S.docs[id] = x; });
+      snap.docs.forEach((d) => { const x = d.data(), id = d.id; if (id === "settings") { S.settings = { ...S.settings, ...x }; return; } const t = TYPES.find((t) => id.startsWith(PFX[t])); if (t) S[t][x.id] = x; else S.docs[id] = x;
+        /* purchases pulled straight from Xero are stored compactly: [id, date, supplier, description, reference, status, net, category] */
+        if (id.startsWith("buy__") && !x.lines && x.linesJson) { try { x.lines = JSON.parse(x.linesJson).map((a) => ({ id: a[0], d: a[1].length === 5 ? String(x.month).slice(0, 5) + a[1] : a[1], sup: a[2], desc: a[3], ref: a[4], src: "Xero bill · " + a[5], net: a[6], cat: a[7] })); } catch (e) { x.lines = []; } } });
       await this.upgrade();
       try { const r = await fb.db.collection("hospro_public").doc("rota").get(); ROTA = r.exists ? r.data() : null; } catch (e) { console.warn("rota", e); }
     } catch (e) { console.warn(e); S.mode = "local"; banner(`Can't reach the HosPRO database (${e.code || e.message}). Working on this device only — changes are kept in this browser until the database rule is published.`); this.loadLocal(); }
