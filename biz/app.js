@@ -204,6 +204,7 @@
       adr: rooms ? acc / rooms : null,
       revpar: avail ? acc / avail : null,
       trevpar: avail ? total / avail : null,
+      trevpor: rooms ? total / rooms : null,
       bk: { inRate: bkIn, inRateV: r2(bkInV), paid: bkPaid, paidV: r2(bkPaidV), total: bkIn + bkPaid, value: r2(bkInV + bkPaidV) },
       till: { room: r2(tillRoom), paid: r2(tillPaid) }
     };
@@ -314,7 +315,39 @@
   }
   function splitLine(o) { return 'Rooms ' + fmtGBP(o.acc) + ' · F&amp;B ' + fmtGBP(o.fb) + ' · Other ' + fmtGBP(o.oth); }
   /* drill: optional key; the tile opens a breakdown sheet when tapped (see openDrill) */
+  /* What each figure means, in plain words. Opened with the small (i) on a tile. */
+  var HELP = {
+    occ: ['Occupancy', 'The share of rooms we could sell that were sold: rooms sold \u00f7 ' + LET + ' lettable rooms. Out-of-service and staff rooms are not counted as lettable.'],
+    rooms: ['Rooms sold', 'Rooms occupied by paying or complimentary guests that night, from Guestline.'],
+    adr: ['ADR (average daily rate)', 'What an occupied room earned on average: rooms revenue \u00f7 rooms sold, net of VAT. It is also RevPAR worked out per occupied room.'],
+    revpar: ['RevPAR (revenue per available room)', 'Rooms revenue \u00f7 every lettable room (' + LET + '), sold or not. It combines rate and occupancy in one number: it rises if you sell more rooms or sell them for more. Worked out per occupied room instead, it is the same as ADR.'],
+    trevpar: ['TRevPAR (total revenue per available room)', 'All revenue (rooms, food, drink, conference, room hire, spa and other) \u00f7 every lettable room (' + LET + '). It shows how much the whole hotel earns for each room it has, whether the room is full or empty.'],
+    trevpor: ['TRevPOR (total revenue per occupied room)', 'All revenue \u00f7 rooms sold. It shows how much each staying room brings in across the whole hotel, so it tells you how well we sell food, drink and extras to the guests we have. It is not affected by empty rooms.'],
+    acc: ['Rooms revenue', 'Accommodation revenue from Guestline, net of VAT. Breakfast included in a rate is counted under food.'],
+    fb: ['Food and beverage', 'Restaurant, bar, breakfast and room service takings from Guestline, net of VAT.'],
+    total: ['Total revenue', 'Everything the hotel took that day, net of VAT: rooms, food and drink, conference, room hire and other income.'],
+    sleepers: ['Sleepers', 'Guests staying overnight, adults and children. Divide by rooms sold to see guests per room.'],
+    bk: ['Breakfasts', 'Breakfasts served the next morning: those included in the room rate plus those paid for separately.'],
+    oos: ['Lost to out of service', 'Rooms that could not be sold because they were out of service, multiplied by that night\u2019s ADR: the revenue they would have earned.'],
+    oth: ['Other revenue', 'Room hire, conference packages, miscellaneous and sundries.'],
+    fc: ['With pick up', 'Rooms on the books plus the bookings we usually still take before the night, based on recent pick-up.']
+  };
+  function helpKey(label) {
+    var l = String(label).replace(/<[^>]+>/g, '').toLowerCase().replace(/&amp;/g, '&');
+    if (/^trevpor/.test(l)) return 'trevpor'; if (/^trevpar/.test(l)) return 'trevpar'; if (/^revpar/.test(l)) return 'revpar';
+    if (/^adr/.test(l)) return 'adr'; if (/^occupancy/.test(l)) return 'occ'; if (/^with pick up/.test(l)) return 'fc'; if (/^rooms sold/.test(l)) return 'rooms';
+    if (/^rooms revenue/.test(l)) return 'acc'; if (/^(food|f&b)/.test(l)) return 'fb'; if (/^(total revenue|revenue on the books)/.test(l)) return 'total';
+    if (/^sleepers/.test(l)) return 'sleepers'; if (/^breakfasts/.test(l)) return 'bk'; if (/^lost to out of service/.test(l)) return 'oos'; if (/^other/.test(l)) return 'oth';
+    return null;
+  }
+  function helpDrill(k) {
+    var H = HELP[k]; if (!H) return '';
+    return drillHead(esc(H[0]), 'What this figure means') + '<p class="help-p">' + esc(H[1]) + '</p>' +
+      (k === 'revpar' || k === 'trevpar' || k === 'trevpor' || k === 'adr' ? '<div class="help-cmp"><b>Two ways to divide revenue</b><span><i>Per available room</i> (RevPAR, TRevPAR): \u00f7 all ' + LET + ' lettable rooms. Shows what the hotel earns from everything it has.</span><span><i>Per occupied room</i> (ADR, TRevPOR): \u00f7 rooms sold. Shows what each staying guest room is worth.</span></div>' : '');
+  }
   function kpi(label, value, sub, drill) {
+    var hk = helpKey(label);
+    if (hk) label = label + ' <button type="button" class="kpi-i" data-drill="help:' + hk + '" aria-label="What is ' + esc(String(label).replace(/<[^>]+>/g, '')) + '?">i</button>';
     return '<div class="tile' + (drill ? ' tap" role="button" tabindex="0" data-drill="' + esc(drill) : '') + '"><div class="l">' + label + (drill ? '<i class="chev">›</i>' : '') + '</div><div class="v">' + value + '</div>' + (sub ? '<div class="d">' + sub + '</div>' : '') + '</div>';
   }
   function deltaTxt(a, b, f) {
@@ -364,8 +397,9 @@
       '<div class="grid2">' +
       kpi('Rooms sold', fmtInt(y.rooms) + ' <small>of ' + LET + '</small>', fmtPct(y.occ, 2) + ' occupancy · ' + fmtInt(y.sleepers) + ' sleepers', 'k:rooms') +
       kpi('ADR', fmtGBP2(y.adr), lw ? deltaTxt(y.adr, lw.adr, lwName) : 'net of VAT', 'k:adr') +
-      kpi('RevPAR', fmtGBP2(y.revpar), 'rooms revenue ÷ ' + LET, 'k:revpar') +
-      kpi('TRevPAR', fmtGBP2(y.trevpar), 'all revenue ÷ ' + LET, 'k:trevpar') +
+      kpi('RevPAR', fmtGBP2(y.revpar), 'per available room · rooms revenue ÷ ' + LET + ' · per occupied room it is the ADR', 'k:revpar') +
+      kpi('TRevPAR', fmtGBP2(y.trevpar), 'per available room · all revenue ÷ ' + LET, 'k:trevpar') +
+      kpi('TRevPOR', fmtGBP2(y.trevpor), 'per occupied room · all revenue ÷ ' + fmtInt(y.rooms) + ' rooms sold', 'k:trevpor') +
       kpi('Rooms revenue', fmtGBP(y.acc), lw ? deltaTxt(y.acc, lw.acc, lwName) : '', 'k:acc') +
       kpi('Food &amp; beverage', fmtGBP(y.fb), 'Food ' + fmtGBP(y.food) + ' · Bev ' + fmtGBP(y.bev), 'k:fb') +
       kpi('Breakfasts · ' + labelShort(shift(yd, 1)).split(' ')[0] + ' morning', fmtInt(y.bk.total), fmtInt(y.bk.inRate) + ' in rate · ' + fmtInt(y.bk.paid) + ' paid · ' + fmtGBP(y.bk.value), 'k:bk') +
@@ -425,6 +459,7 @@
     adr:     { l: 'ADR', f: function (t) { return t.adr; }, fmt: fmtGBP2, sub: function (t) { return fmtInt(t.rooms) + ' rooms'; } },
     revpar:  { l: 'RevPAR', f: function (t) { return t.revpar; }, fmt: fmtGBP2 },
     trevpar: { l: 'TRevPAR', f: function (t) { return t.trevpar; }, fmt: fmtGBP2, sub: function (t) { return fmtGBP(t.total) + ' total'; } },
+    trevpor: { l: 'TRevPOR', f: function (t) { return t.trevpor; }, fmt: fmtGBP2, sub: function (t) { return fmtGBP(t.total) + ' ÷ ' + fmtInt(t.rooms) + ' rooms'; } },
     acc:     { l: 'Rooms revenue', f: function (t) { return t.acc; }, fmt: fmtGBP },
     fb:      { l: 'Food and beverage', f: function (t) { return t.fb; }, fmt: fmtGBP, sub: function (t) { return 'Food ' + fmtGBP(t.food) + ' · Bev ' + fmtGBP(t.bev); } },
     bk:      { l: 'Breakfasts', f: function (t) { return t.bk.total; }, fmt: fmtInt, sub: function (t) { return fmtInt(t.bk.inRate) + ' in rate · ' + fmtInt(t.bk.paid) + ' paid'; } },
@@ -505,6 +540,7 @@
         splitTable([[monthLabel(pm), pt]]) + '<h2 class="bsec">Night by night</h2>' + drillRows(pd.slice().reverse().map(closedRow));
     }
     if (kind === 'd') return dayDrill(parts[1]);
+    if (kind === 'help') return helpDrill(parts[1]);
     if (kind === 'n') return nightDrill(parts[1]);
     if (kind === 'k') {
       var M = METRIC[parts[1]]; if (!M) return '';
@@ -513,8 +549,8 @@
       var extra = '';
       if (parts[1] === 'fb' || parts[1] === 'total') extra = '<h2 class="bsec">' + (ds.length === 1 ? labelShort(ds[0]) : 'This period') + ' by till and meal</h2>' + posDrill(ds);
       if (parts[1] === 'oth') extra = othDrill(ds);
-      var avg = /adr|revpar|trevpar|occ/.test(parts[1]) ? M.f(all) : M.f(all) / (ds.length || 1);
-      return drillHead(M.l, labelShort(ds[0]) + ' to ' + labelShort(ds[ds.length - 1]) + ' · ' + (/adr|revpar|trevpar|occ/.test(parts[1]) ? 'period ' : 'a night on average ') + M.fmt(avg)) + extra +
+      var avg = /adr|revpar|trevpar|trevpor|occ/.test(parts[1]) ? M.f(all) : M.f(all) / (ds.length || 1);
+      return drillHead(M.l, labelShort(ds[0]) + ' to ' + labelShort(ds[ds.length - 1]) + ' · ' + (/adr|revpar|trevpar|trevpor|occ/.test(parts[1]) ? 'period ' : 'a night on average ') + M.fmt(avg)) + extra +
         '<h2 class="bsec">Night by night</h2>' + drillRows(rows2, M.fmt);
     }
     if (kind === 'pos' || kind === 'out') {
@@ -610,7 +646,7 @@
     var t = tally([x]), lw = S.byDay[shift(d, -7)], l = lw && isClosed(lw) ? tally([lw]) : null;
     return drillHead(labelDay(d), 'Closed day in Guestline' + (l ? ' · compared with ' + labelShort(shift(d, -7)) : '')) +
       '<div class="grid2">' + kpi('Total revenue', fmtGBP2(t.total), l ? deltaTxt(t.total, l.total, 'a week before') : '') + kpi('Rooms sold', fmtInt(t.rooms), fmtPct(t.occ, 1) + ' · ' + fmtInt(t.sleepers) + ' sleepers') +
-      kpi('ADR', fmtGBP2(t.adr), l ? deltaTxt(t.adr, l.adr, 'a week before') : '') + kpi('RevPAR', fmtGBP2(t.revpar), '') + kpi('TRevPAR', fmtGBP2(t.trevpar), '') +
+      kpi('ADR', fmtGBP2(t.adr), l ? deltaTxt(t.adr, l.adr, 'a week before') : '') + kpi('RevPAR', fmtGBP2(t.revpar), 'per available room') + kpi('TRevPAR', fmtGBP2(t.trevpar), 'per available room') + kpi('TRevPOR', fmtGBP2(t.trevpor), 'per occupied room') +
       kpi('F&amp;B', fmtGBP(t.fb), 'Food ' + fmtGBP(t.food) + ' · Bev ' + fmtGBP(t.bev)) + kpi('Breakfasts', fmtInt(t.bk.total), fmtInt(t.bk.inRate) + ' in rate · ' + fmtInt(t.bk.paid) + ' paid') + kpi('Other', fmtGBP(t.oth), '') + '</div>' +
       '<h2 class="bsec">By till and meal</h2>' + posDrill([d]) + othDrill([d]);
   }
@@ -1067,7 +1103,7 @@
       t.nights++; t.rooms += n ? n.so : 0; t.acc += n ? n.acc : 0; t.total += n ? n.total || 0 : 0; t.fc += f.fc; t.fcRev += f.fcRev; t.guests += f.guests; t.fb += r ? +r.fbNet || 0 : 0;
     }
     var avail = LET * t.nights;
-    t.occ = avail ? t.rooms / avail * 100 : null; t.adr = t.rooms ? t.acc / t.rooms : null; t.revpar = avail ? t.acc / avail : null; t.trevpar = avail ? t.total / avail : null;
+    t.occ = avail ? t.rooms / avail * 100 : null; t.adr = t.rooms ? t.acc / t.rooms : null; t.revpar = avail ? t.acc / avail : null; t.trevpar = avail ? t.total / avail : null; t.trevpor = t.rooms ? t.total / t.rooms : null;
     t.fcOcc = avail ? t.fc / avail * 100 : null;
     return t;
   }
@@ -1082,8 +1118,9 @@
     h += '<h2 class="bsec">Past · ' + labelShort(R.pf) + ' to ' + labelShort(R.pt) + '</h2><div class="grid2">' +
       kpi('Occupancy', fmtPct(past.occ), fmtInt(past.rooms) + ' rooms · ' + deltaTxt(past.occ, prev.occ, vs), 'st:past:occ') +
       kpi('ADR', fmtGBP2(past.adr), deltaTxt(past.adr, prev.adr, vs), 'st:past:adr') +
-      kpi('RevPAR', fmtGBP2(past.revpar), deltaTxt(past.revpar, prev.revpar, vs), 'st:past:revpar') +
-      kpi('TRevPAR', fmtGBP2(past.trevpar), deltaTxt(past.trevpar, prev.trevpar, vs), 'st:past:trevpar') +
+      kpi('RevPAR', fmtGBP2(past.revpar), 'per available room · ' + deltaTxt(past.revpar, prev.revpar, vs), 'st:past:revpar') +
+      kpi('TRevPAR', fmtGBP2(past.trevpar), 'per available room · ' + deltaTxt(past.trevpar, prev.trevpar, vs), 'st:past:trevpar') +
+      kpi('TRevPOR', fmtGBP2(past.trevpor), 'per occupied room · ' + deltaTxt(past.trevpor, prev.trevpor, vs), 'st:past:trevpor') +
       kpi('Total revenue', fmtGBP(past.total), deltaTxt(past.total, prev.total, vs), 'st:past:total') +
       kpi('Rooms revenue', fmtGBP(past.acc), fmtGBP(past.acc / (past.nights || 1)) + ' a night', 'st:past:acc') +
       kpi('F&amp;B', fmtGBP(past.fb), past.rooms ? fmtGBP2(past.fb / past.rooms) + ' per occupied room' : '', 'st:past:fb') +
@@ -1094,8 +1131,9 @@
       kpi('Occupancy booked', fmtPct(ahead.occ), fmtInt(ahead.rooms) + ' rooms on the books', 'st:ahead:occ') +
       kpi('With pick up', fmtPct(ahead.fcOcc), fmtInt(ahead.fc) + ' rooms forecast', 'st:ahead:fc') +
       kpi('ADR on the books', fmtGBP2(ahead.adr), 'net of VAT', 'st:ahead:adr') +
-      kpi('RevPAR on the books', fmtGBP2(ahead.revpar), '', 'st:ahead:revpar') +
-      kpi('TRevPAR on the books', fmtGBP2(ahead.trevpar), '', 'st:ahead:trevpar') +
+      kpi('RevPAR on the books', fmtGBP2(ahead.revpar), 'per available room', 'st:ahead:revpar') +
+      kpi('TRevPAR on the books', fmtGBP2(ahead.trevpar), 'per available room', 'st:ahead:trevpar') +
+      kpi('TRevPOR on the books', fmtGBP2(ahead.trevpor), 'per occupied room', 'st:ahead:trevpor') +
       kpi('Revenue on the books', fmtGBP(ahead.total), 'forecast rooms ' + fmtGBP(ahead.fcRev), 'st:ahead:total') + '</div>';
     return h + '<div class="foot-note">Tap a figure for night by night. Past from Guestline closed days; ahead from the 06:00 A&amp;F where it covers the night, otherwise Guestline bookings. Net of VAT, ' + LET + ' lettable rooms.</div>';
   }
@@ -1110,6 +1148,7 @@
         adr: ['ADR on the books', function (n) { return n.so ? n.acc / n.so : null; }, fmtGBP2],
         revpar: ['RevPAR on the books', function (n) { return n.acc / LET; }, fmtGBP2],
         trevpar: ['TRevPAR on the books', function (n) { return (n.total || 0) / LET; }, fmtGBP2],
+        trevpor: ['TRevPOR on the books', function (n) { return n.so ? (n.total || 0) / n.so : null; }, fmtGBP2],
         total: ['Revenue on the books', function (n) { return n.total || 0; }, fmtGBP] }[m];
       if (!F) return ''; title = F[0]; fmt = F[2];
       for (var d = R.ff; d <= R.ft; d = shift(d, 1)) {
@@ -1526,7 +1565,9 @@
     fb:      { l: 'Food and beverage revenue', kind: 'day', fmt: 'gbp', sum: true },
     occ:     { l: 'Occupancy', kind: 'day', fmt: 'pct' },
     adr:     { l: 'ADR (average room rate)', kind: 'day', fmt: 'gbp2' },
-    revpar:  { l: 'RevPAR', kind: 'day', fmt: 'gbp2' },
+    revpar:  { l: 'RevPAR (per available room)', kind: 'day', fmt: 'gbp2' },
+    trevpar: { l: 'TRevPAR (per available room)', kind: 'day', fmt: 'gbp2' },
+    trevpor: { l: 'TRevPOR (per occupied room)', kind: 'day', fmt: 'gbp2' },
     rooms:   { l: 'Rooms sold', kind: 'day', fmt: 'int', sum: true },
     sleepers:{ l: 'Sleepers (guests in house)', kind: 'day', fmt: 'int', sum: true },
     m_rev:   { l: 'Revenue by month', kind: 'month', fmt: 'gbp' },
@@ -1548,12 +1589,12 @@
   function vzDay(d) {
     var x = S.byDay && S.byDay[d];
     /* closed days: the same Guestline tally as Facts and HosBUSINESS */
-    if (x && isClosed(x)) { var t = tally([x]); return { rev: t.total, acc: t.acc, fb: t.fb, rooms: t.rooms, occ: t.rooms / LET * 100, adr: t.rooms ? t.acc / t.rooms : null, revpar: t.acc / LET, sleepers: t.sleepers, fut: false }; }
+    if (x && isClosed(x)) { var t = tally([x]); return { rev: t.total, acc: t.acc, fb: t.fb, rooms: t.rooms, occ: t.rooms / LET * 100, adr: t.rooms ? t.acc / t.rooms : null, revpar: t.acc / LET, trevpar: t.total / LET, trevpor: t.rooms ? t.total / t.rooms : null, sleepers: t.sleepers, fut: false }; }
     var n = nightOf(d), r = afRow(d), fb = null, sl = null;
     if (r) { fb = +r.fbNet || ((+r.foodNet || 0) + (+r.bevNet || 0)); sl = (+r.sleepersAd || 0) + (+r.sleepersCh || 0) + (+r.sleepersIn || 0); }
     else if (x && !isClosed(x)) { var pp = dayParts(x); fb = pp.food + pp.bev; }
     if (!n) return null;
-    return { rev: n.total, acc: n.acc, fb: fb, rooms: n.so, occ: n.so / LET * 100, adr: n.so ? n.acc / n.so : null, revpar: n.acc / LET, sleepers: sl, fut: d > (S.latestClosed || shift(S.today, -1)) };
+    return { rev: n.total, acc: n.acc, fb: fb, rooms: n.so, occ: n.so / LET * 100, adr: n.so ? n.acc / n.so : null, revpar: n.acc / LET, trevpar: (n.total || 0) / LET, trevpor: n.so ? (n.total || 0) / n.so : null, sleepers: sl, fut: d > (S.latestClosed || shift(S.today, -1)) };
   }
   /* The data behind one chart: { title, sub, kind: 'series'|'mix', points:[{l,v,d,fut}], fmt, note } */
   function vzData(m, p) {
@@ -2906,7 +2947,7 @@
     if ((b = $('items-day'))) b.addEventListener('change', function () { S.itemsDay = this.value; paint(); });
     Array.prototype.forEach.call(document.querySelectorAll('#main [data-drill]'), function (x) {
       x.addEventListener('click', function (e) { e.stopPropagation(); openDrill(x.getAttribute('data-drill')); });
-      x.addEventListener('keydown', function (e) { if (e.key === 'Enter') openDrill(x.getAttribute('data-drill')); });
+      x.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target === x) openDrill(x.getAttribute('data-drill')); });
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-od]'), function (x) {
       x.addEventListener('click', function () { var d = x.getAttribute('data-od'); S.otbOpen[d] = !S.otbOpen[d]; paint(); });
