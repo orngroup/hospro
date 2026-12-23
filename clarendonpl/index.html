@@ -29,6 +29,7 @@ aside{width:248px;flex:none;background:var(--navy2);align-self:flex-start;color:
 .dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}.dgrid .card{margin:0}.big{font-size:26px;font-weight:800;color:var(--navy)}.tot .big{color:#fff}
 .period{padding:12px 14px}
 #gate{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(180deg,rgba(16,28,40,.35),rgba(16,28,40,.78)),url(login-bg.jpg) 50% 62%/cover no-repeat,url(../kitchen/img/hero.jpg) center/cover no-repeat,var(--navy2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chipbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}.chipbtn:hover{border-color:var(--gold)}
 #gate[hidden]{display:none}
 #gate .box{background:rgba(255,255,255,.96);border-radius:20px;padding:28px 26px;max-width:400px;width:100%;box-shadow:0 30px 60px rgba(0,0,0,.35)}
 #gate .mark{font:600 34px/1.05 Georgia,"Times New Roman",serif;color:var(--navy);letter-spacing:.01em}#gate .kick{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2);font-weight:800;margin-bottom:6px}
@@ -82,8 +83,8 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);text-tra
 <script src="../firebase-config.js"></script>
 <script src="../hosfire-defs.js"></script>
 <script src="cl-seed.js?v=20261223b"></script>
-<script src="cl-ops.js?v=20261223e"></script>
-<script src="cl-dash.js?v=20261223e"></script>
+<script src="cl-ops.js?v=20261223g"></script>
+<script src="cl-dash.js?v=20261223g"></script>
 <script>
 /* The Clarendon — brandon.hospro.co.uk/clarendonpl (22 Dec 2026, v3; was Menu Builder at /menubuilder)
    Ingredients (£ per kg / litre / each) → prep recipes (batch ÷ portions) → dishes (lines of ingredients, preps or £) → menus (prices) → GP.
@@ -202,7 +203,7 @@ function menuStats(m) {
 }
 
 /* ── shell ── */
-const NAV = [["", [["overview", "Overview", "◉"]]], ["Results", [["pl", "P&L", "£"], ["breakfast", "Breakfast", "☕"]]],
+const NAV = [["", [["overview", "Overview", "◉"]]], ["Results", [["pl", "P&L", "£"], ["breakfast", "Breakfast", "☕"], ["buy", "Food purchases", "🧾"]]],
   ["Menu costing", [["menus", "Menus", "☰"], ["dishes", "Dishes", "🍽"], ["preps", "Prep recipes", "⚗"], ["ingredients", "Ingredients & prices", "🥕"]]],
   ["Staff", [["staffmenu", "Staff menu", "★"], ["labour", "Staff cost", "⏱"]]], ["", [["settings", "Settings", "⚙"]]]];
 const PARENT = { menu: "menus", dish: "dishes", prep: "preps" };
@@ -214,7 +215,7 @@ function render() {
   const cur = PARENT[view] || view, label = NAV.flatMap((g) => g[1]).find((x) => x[0] === cur);
   $("#tabs").innerHTML = NAV.map(([g, items]) => [g, items.filter((x) => isMgr() || CHEF_VIEWS.includes(x[0]))]).filter((x) => x[1].length).map(([g, items]) => (g ? `<div class="ng">${g}</div>` : '<div style="height:6px"></div>') + items.map(([k, l, ic]) => `<button class="ni ${cur === k ? "on" : ""}" onclick="nav('${k}')"><i>${ic}</i>${l}</button>`).join("")).join("");
   $("#crumb").textContent = label ? label[1] : "";
-  ({ overview: vOverview, breakfast: vBreakfast, menus: vMenus, menu: vMenu, dishes: vDishes, dish: vDish, preps: vPreps, prep: vPrep, ingredients: vIngs, staffmenu: vStaffMenu, labour: vLabour, pl: vPL, settings: vSettings }[view] || vOverview)();
+  ({ overview: vOverview, breakfast: vBreakfast, buy: vBuy, menus: vMenus, menu: vMenu, dishes: vDishes, dish: vDish, preps: vPreps, prep: vPrep, ingredients: vIngs, staffmenu: vStaffMenu, labour: vLabour, pl: vPL, settings: vSettings }[view] || vOverview)();
 }
 function signOut() { if (!confirm("Sign out of The Clarendon on this device?")) return; localStorage.removeItem("mb_user"); localStorage.removeItem("cl_role"); location.reload(); }
 function banner(t) { const b = $("#banner"); b.hidden = false; b.textContent = t; }
@@ -278,10 +279,22 @@ function addToMenu() {
 }
 
 /* ── Dishes list ── */
+function toCostCard() {
+  const tc = toCost(), um = unmatchedSold(); if (!tc.length && !um.length) return "";
+  return `<div class="card" style="border-left:4px solid var(--gold)"><div class="row"><h2 style="margin:0">Still to cost</h2><span class="sp"></span><button class="btn ghost sm noprint" onclick="printToCost()">🖨 Print list</button></div>
+   ${tc.length ? `<h3 style="margin-top:10px">On the menus, not yet checked (${tc.length})</h3><p class="muted small">Open each dish, put in the real quantities and prices, then tick "Checked by David".</p><div class="chips">${tc.map((x) => `<button class="chipbtn" onclick="nav('dish','${x.d.id}')">${esc(x.d.name)}${x.cost > 0 ? "" : " · no cost"}</button>`).join("")}</div>` : ""}
+   ${um.length ? `<h3 style="margin-top:14px">Sold on the till, but not a dish here yet (${um.length})</h3><p class="muted small">Pick the dish it is. If it isn't here, add it with "+ New dish", cost it, then pick it.</p>
+   ${um.slice(0, 40).map((t) => `<div class="row" style="margin:6px 0;gap:10px"><div style="flex:1"><b>${esc(t.name)}</b> <span class="muted small">· ${Math.round(t.q)} sold since 1 Nov</span></div><select class="in" style="max-width:280px" onchange="plMap(${JSON.stringify(t.name).replace(/"/g, "&quot;")},this.value)"><option value="">It's this dish…</option><option value="__ignore">Not a dish (ignore)</option>${Object.values(S.dishes).sort((a, b) => a.name.localeCompare(b.name)).map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join("")}</select></div>`).join("")}` : ""}</div>`;
+}
+function printToCost() { const tc = toCost(), um = unmatchedSold(), w = window.open("", "_blank");
+  w.document.write(`<title>Still to cost</title><body style="font:12pt Aptos,Arial,sans-serif;padding:24px"><h2>The Clarendon — dishes still to cost (${new Date().toLocaleDateString("en-GB")})</h2>
+  <p>For each dish: ingredients, grams or portions, and cost.</p><h3>On the menus, not yet checked</h3><ol>${tc.map((x) => `<li style="margin:10px 0">${esc(x.d.name)} <span style="color:#777">(${esc(x.menus.join(", ") || "staff menu")})</span><div style="border-bottom:1px solid #ccc;height:28px"></div></li>`).join("")}</ol>
+  <h3>Sold on the till, not on the list yet</h3><ol>${um.map((t) => `<li style="margin:10px 0">${esc(t.name)} <span style="color:#777">(${Math.round(t.q)} sold)</span><div style="border-bottom:1px solid #ccc;height:28px"></div></li>`).join("")}</ol></body>`); w.document.close(); w.print(); }
 function vDishes() {
   const q = (arg || "").toLowerCase(), ds = Object.values(S.dishes).filter((d) => !q || d.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name));
   const onMenus = (id) => Object.values(S.menus).filter((m) => m.items.some((i) => i.dish === id));
   $("#app").innerHTML = `<div class="row"><h1>Dishes</h1><span class="sp"></span><button class="btn gold" onclick="newDish()">+ New dish</button></div><p class="sub">${ds.length} dishes. Each dish is costed once and used on every menu it appears on.</p>
+  ${toCostCard()}
   <input class="in" placeholder="Search dishes" value="${esc(arg || "")}" oninput="arg=this.value;clearTimeout(window._t);window._t=setTimeout(()=>{vDishes();$('input.in').focus();$('input.in').setSelectionRange(99,99)},250)" style="margin-bottom:12px">
   <div class="card"><div class="scroll"><table><tr><th>Dish</th><th>Costing</th><th class="n">Food cost</th><th>On menus (price)</th></tr>
   ${ds.map((d) => { const c = dishCost(d); return `<tr class="click" onclick="nav('dish','${d.id}')"><td><b>${d.staff ? "★ " : ""}${esc(d.name)}</b><div class="muted small">${d.staff ? "Staff meal · " : ""}${d.lines.length} lines</div></td><td>${chipBy(d)}</td><td class="n">${gbp(c)}</td><td class="small">${onMenus(d.id).map((m) => { const it = m.items.find((i) => i.dish === d.id), p = num(it.price), g = p ? gpPct(p, c) : null; return `${esc(m.name)}${p ? ` £${p.toFixed(2)} <span class="${gpClass(g)}">${pct(g)}</span>` : ""}`; }).join("<br>") || '<span class="muted">Not on a menu</span>'}</td></tr>`; }).join("")}</table></div></div>`;

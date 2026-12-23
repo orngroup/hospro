@@ -104,3 +104,64 @@ function vBreakfast() {
 async function bkSet(k, v) { S.settings.bk = Object.assign(bkCfg(), { [k]: v }); await Data.putSettings(); toast("Saved"); vBreakfast(); }
 async function bkEditDay(d, k, v) { const doc = S.docs["sales__" + d] || { date: d, items: [], bk: null }, e = Object.assign({}, doc.bkEdit || {}), n = num(v);
   if (n == null) delete e[k]; else e[k] = n; if (Object.keys(e).length) doc.bkEdit = e; else delete doc.bkEdit; await OPS.put("sales__" + d, doc); vBreakfast(); }
+
+/* ═════════ FOOD PURCHASES (Xero) ═════════
+   Upload Xero → Reports → Account Transactions for the Restaurant Costs account (xlsx or csv).
+   Each line is sorted into Food / Drinks / Non-food by supplier and wording; any line can be changed by hand and that choice is kept on re-upload.
+   Saved as buy__YYYY-MM. Only Food lines count as actual food cost. */
+const BUY_NONFOOD_SUP = /johnsons hotel linen|direct tableware|hitched|prime property|danielle cooke|alliance disposables|sysco|olleco|elite energy|amazon|american express/i;
+const BUY_DRINK_SUP = /heineken|belair coffee|matthew clark|bibendum|coca.?cola|britvic/i;
+const BUY_NONFOOD_KW = /clean|label|lable|container|glass|cup|stamp|tablet|hose|mandoline|shel(f|ves)|bowl|warmer|fuel|bucket|opener|servett|napkin|foil|box|bag|disposable|linen|uniform/i;
+const BUY_FOODWORD = /veg|fruit|meat|fish|cream|milk|chees|butter|sugar|flour|sauce|\btea\b|rice|chicken|beef|pork|lamb|egg|bread|potato|herb/i;
+function buyCat(sup, full) {
+  const desc = full.split(" - ").slice(1).join(" - ") || full;   // what was bought, without the supplier name
+  if (BUY_NONFOOD_SUP.test(sup)) return "Non-food"; if (BUY_DRINK_SUP.test(sup)) return "Drinks";
+  if (/cooking wine/i.test(desc)) return "Food";
+  if (BUY_NONFOOD_KW.test(desc) && !BUY_FOODWORD.test(desc)) return "Non-food";
+  if (/\bwine\b|\bbaileys?\b(?! wht)|\bbeer\b|spirit|mineral water|prosecco/i.test(desc) || /baileys|bailey wht/i.test(desc)) return "Drinks";
+  return "Food";
+}
+function csvArrays(text) { const rows = []; let row = [], cell = "", q = false; text = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < text.length; i++) { const ch = text[i]; if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true; else if (ch === ",") { row.push(cell); cell = ""; } else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; } else cell += ch; }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); } return rows; }
+function loadXLSX() { return window.XLSX ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload = ok; s.onerror = () => no(new Error("Couldn't load the spreadsheet reader")); document.head.appendChild(s); }); }
+const ymd = (v) => { if (v instanceof Date) return `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, "0")}-${String(v.getDate()).padStart(2, "0")}`; const s = String(v || "").trim(); let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s); if (m) return m[0]; m = /^(\d{1,2})[\/ ]([A-Za-z]{3}|\d{1,2})[\/ ](\d{2,4})/.exec(s); if (m) { const mon = isNaN(m[2]) ? "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(m[2].toLowerCase().slice(0, 3)) / 3 + 1 : +m[2]; const y = m[3].length === 2 ? "20" + m[3] : m[3]; return `${y}-${String(mon).padStart(2, "0")}-${m[1].padStart(2, "0")}`; } return null; };
+async function buyUpload() {
+  const f = $("#bf").files[0]; if (!f) return toast("Choose the Xero file first");
+  let rows;
+  try { if (/\.csv$/i.test(f.name)) rows = csvArrays(await f.text());
+    else { await loadXLSX(); const wb = XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true }); rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: "" }); } }
+  catch (e) { return toast(e.message); }
+  const hi = rows.findIndex((r) => r.some((c) => String(c).trim() === "Date") && r.some((c) => String(c).trim() === "Description")); if (hi < 0) return toast("That doesn't look like a Xero Account Transactions report");
+  const H = rows[hi].map((c) => String(c).trim()), col = (n) => H.indexOf(n), cD = col("Date"), cDesc = col("Description"), cRef = col("Reference"), cDr = col("Debit"), cCr = col("Credit"), cSrc = col("Source");
+  const old = {}; Object.keys(S.docs).filter((k) => k.startsWith("buy__")).forEach((k) => (S.docs[k].lines || []).forEach((l) => l.catSet && (old[l.id] = l.cat)));
+  const months = {};
+  rows.slice(hi + 1).forEach((r) => { const d = ymd(r[cD]); if (!d) return; const desc = String(r[cDesc] || "").replace(/\s+/g, " ").trim(), sup = desc.split(" - ")[0].trim(), net = (+r[cDr] || 0) - (+r[cCr] || 0); if (!net) return;
+    const ref = String(r[cRef] || "").trim(), id = (d + "|" + desc + "|" + ref + "|" + net.toFixed(2)).replace(/[^\w|.-]/g, "").slice(0, 120);
+    (months[d.slice(0, 7)] = months[d.slice(0, 7)] || []).push({ id, d, sup, desc: desc.split(" - ").slice(1).join(" - ") || desc, ref, src: cSrc >= 0 ? String(r[cSrc] || "") : "", net: Math.round(net * 100) / 100, cat: old[id] || buyCat(sup, desc), catSet: !!old[id] }); });
+  const ms = Object.keys(months).sort(); if (!ms.length) return toast("No lines found in that file");
+  if (!confirm(`Replace the purchases for ${ms.map((m) => new Date(m + "-15").toLocaleDateString("en-GB", { month: "long", year: "numeric" })).join(" and ")} with this file (${Object.values(months).flat().length} lines)? Lines you've re-categorised are kept.`)) return;
+  for (const m of ms) await OPS.put("buy__" + m, { month: m, lines: months[m].sort((a, b) => a.d.localeCompare(b.d)), at: Date.now(), by: S.user, file: f.name });
+  toast("Purchases saved"); vBuy();
+}
+async function buySet(m, id, cat) { const doc = S.docs["buy__" + m]; const l = doc && doc.lines.find((x) => x.id === id); if (!l) return; l.cat = cat; l.catSet = true; doc.at = Date.now(); await OPS.put("buy__" + m, doc); vBuy(); }
+let BUYF = "all";
+function vBuy() {
+  const docs = Object.keys(S.docs).filter((k) => k.startsWith("buy__")).sort().map((k) => S.docs[k]), lines = docs.flatMap((d) => d.lines.map((l) => ({ ...l, m: d.month })));
+  const tot = (arr) => arr.reduce((t, l) => t + (+l.net || 0), 0), cats = ["Food", "Drinks", "Non-food"];
+  const bySup = {}; lines.filter((l) => l.cat === "Food").forEach((l) => (bySup[l.sup] = (bySup[l.sup] || 0) + l.net));
+  const wk = {}; lines.filter((l) => l.cat === "Food").forEach((l) => { const w = OPS.monday(l.d); wk[w] = (wk[w] || 0) + l.net; });
+  const shown = lines.filter((l) => BUYF === "all" || l.cat === BUYF);
+  $("#app").innerHTML = `<h1>Food purchases</h1><p class="sub">From Xero (Restaurant Costs account). Only lines marked <b>Food</b> count as actual food cost in the P&L — drinks and non-food (linen, tableware, cleaning, equipment, entertainment) are left out. Change any line's category and it's remembered.</p>
+  <div class="card"><h2>Upload from Xero</h2><p class="muted small">Xero → Accounting → Reports → Account Transactions → account "Restaurant Costs" → choose the dates → Export → Excel. Uploading a month replaces that month.</p>
+   <div class="row"><input type="file" id="bf" accept=".xlsx,.xls,.csv"><button class="btn gold" onclick="buyUpload()">Upload</button></div>
+   ${docs.length ? `<p class="muted small" style="margin-top:8px">${docs.map((d) => `${new Date(d.month + "-15").toLocaleDateString("en-GB", { month: "long" })}: ${d.lines.length} lines, uploaded ${new Date(d.at).toLocaleDateString("en-GB")}`).join(" · ")}</p>` : ""}</div>
+  ${lines.length ? `<div class="kpis">${cats.map((c) => `<div class="kpi"><div class="l">${c}</div><div class="v">${gbp(tot(lines.filter((l) => l.cat === c)))}</div><div class="d">${lines.filter((l) => l.cat === c).length} lines</div></div>`).join("")}</div>
+  <div class="dgrid"><div class="card"><h2>Food by month</h2><table>${docs.map((d) => `<tr><td>${new Date(d.month + "-15").toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</td><td class="n"><b>${gbp(tot(d.lines.filter((l) => l.cat === "Food")))}</b></td></tr>`).join("")}</table></div>
+   <div class="card"><h2>Food by week</h2><table>${Object.entries(wk).sort().map(([w, v]) => `<tr><td>w/c ${OPS.label(w)}</td><td class="n">${gbp(v)}</td></tr>`).join("")}</table></div>
+   <div class="card"><h2>Food by supplier</h2><table>${Object.entries(bySup).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${gbp(v)}</td></tr>`).join("")}</table></div></div>
+  <div class="card"><div class="row"><h2 style="margin:0">Lines</h2><span class="sp"></span>${["all", ...cats].map((c) => `<button class="btn ${BUYF === c ? "" : "ghost"} sm" onclick="BUYF='${c}';vBuy()">${c === "all" ? "All" : c}</button>`).join("")}</div>
+   <div class="scroll" style="margin-top:10px"><table><tr><th>Date</th><th>Supplier</th><th>What</th><th class="n">Net £</th><th>Counts as</th></tr>
+   ${shown.map((l) => `<tr><td>${OPS.label(l.d)}</td><td>${esc(l.sup)}</td><td class="small">${esc(l.desc)}</td><td class="n">${gbp(l.net)}</td><td><select class="in" style="min-width:120px" onchange="buySet('${l.m}','${l.id}',this.value)">${cats.map((c) => `<option ${c === l.cat ? "selected" : ""}>${c}</option>`).join("")}</select></td></tr>`).join("")}</table></div></div>` : ""}`;
+}
