@@ -82,8 +82,8 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);text-tra
 <script src="../firebase-config.js"></script>
 <script src="../hosfire-defs.js"></script>
 <script src="cl-seed.js?v=20261223b"></script>
-<script src="cl-ops.js?v=20261223b"></script>
-<script src="cl-dash.js?v=20261223b"></script>
+<script src="cl-ops.js?v=20261223c"></script>
+<script src="cl-dash.js?v=20261223c"></script>
 <script>
 /* The Clarendon — brandon.hospro.co.uk/clarendonpl (22 Dec 2026, v3; was Menu Builder at /menubuilder)
    Ingredients (£ per kg / litre / each) → prep recipes (batch ÷ portions) → dishes (lines of ingredients, preps or £) → menus (prices) → GP.
@@ -91,7 +91,7 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);text-tra
    On first open it copies everything from Menu Builder's collection "menubuilder" (which it only ever reads).
    Rule needed:  match /clarendon/{doc} { allow read, create, update: if isFire(); allow delete: if isFireAdmin(); }  */
 const CODE = "1958";      // chef code (same as HosKitchen): menu costing pages only
-const MGR_CODE = "2580";  // management code: everything, incl. P&L, breakfast and staff cost
+const MGR_CODE = "BHAK";  // management code (not case-sensitive): everything, incl. P&L, breakfast and staff cost
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const gbp = (v) => (v == null || isNaN(v) ? "—" : (v < 0 ? "-£" : "£") + Math.abs(v).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -417,10 +417,10 @@ const _nav = nav; nav = function (v, a) { history.pushState({ v, a }, ""); _nav(
 function gate() {
   const g = $("#gate"); g.hidden = false;
   g.innerHTML = `<div class="box"><div class="kick">Brandon Hall Hotel & Spa</div><div class="mark">The Clarendon</div><p class="muted" style="margin:8px 0 6px">Restaurant P&L, menu costing, breakfast and staff costs.</p>
-  <label class="l">Your name</label><input class="in" id="gn" placeholder="e.g. David" autocomplete="name"><label class="l">Code</label><input class="in" id="gc" type="password" inputmode="numeric" placeholder="Code">
+  <label class="l">Your name</label><input class="in" id="gn" placeholder="e.g. David" autocomplete="name"><label class="l">Code</label><input class="in" id="gc" type="password" autocapitalize="characters" placeholder="Code">
   <button class="btn" style="width:100%;margin-top:16px;padding:12px" id="go">Open</button><p class="err" id="ge" style="color:var(--bad);font-weight:700;margin:8px 0 0"></p></div><div class="cap">THE CLARENDON · BRANDON HALL</div>`;
   $("#gc").onkeydown = (e) => { if (e.key === "Enter") $("#go").click(); };
-  $("#go").onclick = () => { const n = $("#gn").value.trim(); if (!n) return ($("#ge").textContent = "Enter your name."); const c = $("#gc").value.trim(), role = c === MGR_CODE ? "mgr" : c === CODE ? "chef" : null; if (!role) return ($("#ge").textContent = "That code is not right.");
+  $("#go").onclick = () => { const n = $("#gn").value.trim(); if (!n) return ($("#ge").textContent = "Enter your name."); const c = $("#gc").value.trim(), role = c.toUpperCase() === MGR_CODE ? "mgr" : c === CODE ? "chef" : null; if (!role) return ($("#ge").textContent = "That code is not right.");
     localStorage.setItem("mb_user", n); localStorage.setItem("cl_role", role); start(); };
 }
 async function start() { $("#gate").hidden = true; $("#shell").hidden = false; S.user = localStorage.getItem("mb_user") || "Chef"; $("#who").textContent = "Signed in as " + S.user; $("#who2").textContent = S.user; $("#app").innerHTML = '<p class="muted">Loading…</p>'; await Data.load(); const v0 = Q.get("v") || (isMgr() ? "overview" : "menus"); history.replaceState({ v: v0, a: null }, ""); _nav(v0); }

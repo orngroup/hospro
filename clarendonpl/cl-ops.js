@@ -157,9 +157,11 @@ function plSum(D) {
 /* ── period picker shared by Overview, Breakfast and P&L ── */
 let PL = { from: null, to: null };
 function periodBar(redraw) {
-  const y = OPS.yesterday(); PL.from = PL.from || OPS.day(y, -6); PL.to = PL.to || y;
+  const y = OPS.yesterday(); PL.from = PL.from || "2026-11-01"; PL.to = PL.to || y;
   const days = OPS.days(PL.from, PL.to), missing = days.filter((d) => d <= y && !(S.docs["sales__" + d] && (S.docs["sales__" + d].v || 1) >= 2));
   const imp = days.filter((d) => S.docs["sales__" + d]).length, lr = S.docs.cfg__importlog;
+  /* first visit this session with days missing: fetch them straight away, no button needed */
+  if (missing.length && !sessionStorage.getItem("cl_auto")) { sessionStorage.setItem("cl_auto", "1"); setTimeout(plRefresh, 300); }
   return `<div class="card noprint period"><div class="row">${[["Yesterday", y, y], ["Last 7 days", OPS.day(y, -6), y], ["Last 30 days", OPS.day(y, -29), y], ["This month", y.slice(0, 8) + "01", y], ["Since 1 Nov", "2026-11-01", y]].map(([l, a, b]) => `<button class="btn ${PL.from === a && PL.to === b ? "" : "ghost"} sm" onclick="PL.from='${a}';PL.to='${b}';${redraw}()">${l}</button>`).join("")}
    <span class="row" style="gap:6px"><input class="in" type="date" style="width:150px" value="${PL.from}" onchange="PL.from=this.value;${redraw}()"> to <input class="in" type="date" style="width:150px" value="${PL.to}" onchange="PL.to=this.value;${redraw}()"></span>
    <span class="sp"></span><button class="btn gold sm" onclick="plRefresh()">↻ Refresh sales</button></div>
