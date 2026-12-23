@@ -14043,6 +14043,7 @@ function spLoadXLSX(){
 // ── Fingerprint CSV compare ─────────────────────────────────
 function spParseCSV(text){
   text=text.replace(/^﻿/,'');
+  text=text.replace(/="([^"]*)"/g,'"$1"');   // unwrap Excel ="0123" text cells (codes, sort/account nos) so values import cleanly
   const first=text.split(/\r?\n/).find(l=>l.trim())||'';
   const delim=[',',';','\t'].map(d=>[d,first.split(d).length]).sort((a,b)=>b[1]-a[1])[0][0];
   const rows=[]; let row=[], cur='', q=false;
