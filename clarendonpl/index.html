@@ -82,8 +82,8 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);text-tra
 <script src="../firebase-config.js"></script>
 <script src="../hosfire-defs.js"></script>
 <script src="cl-seed.js?v=20261223b"></script>
-<script src="cl-ops.js?v=20261223d"></script>
-<script src="cl-dash.js?v=20261223c"></script>
+<script src="cl-ops.js?v=20261223e"></script>
+<script src="cl-dash.js?v=20261223e"></script>
 <script>
 /* The Clarendon — brandon.hospro.co.uk/clarendonpl (22 Dec 2026, v3; was Menu Builder at /menubuilder)
    Ingredients (£ per kg / litre / each) → prep recipes (batch ÷ portions) → dishes (lines of ingredients, preps or £) → menus (prices) → GP.
@@ -115,9 +115,10 @@ const Data = {
       fb = { auth: firebase.auth(), db: firebase.firestore() };
       if (!fb.auth.currentUser) await fb.auth.signInWithEmailAndPassword(HF_KIOSK.email, HF_KIOSK.pw);
       const snap = await fb.db.collection(COL).get();
-      if (snap.empty) { await this.copyFromMB(true); await this.upgrade(); return; }
+      if (snap.empty) { await this.copyFromMB(true); await this.upgrade(); }
       snap.docs.forEach((d) => { const x = d.data(), id = d.id; if (id === "settings") { S.settings = { ...S.settings, ...x }; return; } const t = TYPES.find((t) => id.startsWith(PFX[t])); if (t) S[t][x.id] = x; else S.docs[id] = x; });
       await this.upgrade();
+      try { const r = await fb.db.collection("hospro_public").doc("rota").get(); ROTA = r.exists ? r.data() : null; } catch (e) { console.warn("rota", e); }
     } catch (e) { console.warn(e); S.mode = "local"; banner(`Can't reach the HosPRO database (${e.code || e.message}). Working on this device only — changes are kept in this browser until the database rule is published.`); this.loadLocal(); }
   },
   loadLocal() { const j = JSON.parse(localStorage.getItem(LK) || "null"); const src = j || JSON.parse(JSON.stringify(MB_SEED)); S.settings = src.settings; TYPES.forEach((t) => (S[t] = src[t] || {})); S.docs = src.docs || {}; if (j) this.upgrade(); else this.saveLocal(); if (DEMO) banner("Practice mode — changes stay in this browser only."); },

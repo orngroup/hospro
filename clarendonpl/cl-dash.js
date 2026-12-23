@@ -42,27 +42,27 @@ function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(Math.max(r
 /* ═════════ OVERVIEW ═════════ */
 function vOverview() {
   const bar = periodBar("vOverview"), days = OPS.days(PL.from, PL.to), D = days.map(plDay), T = plSum(D), byDay = {}; D.forEach((x) => (byDay[x.date] = x));
-  const takings = T.net + T.drinks, P = (v) => (T.net ? pct(v / T.net) : "—");
+  const takings = T.net, P = (v) => (T.net ? pct(v / T.net) : "—");
   const ms = Object.values(S.menus).map((m) => ({ m, st: menuStats(m) })), lines = ms.flatMap((x) => x.st.lines.map((l) => ({ ...l, menu: x.m.name, id: x.m.id })));
   const avg = lines.length ? lines.reduce((t, l) => t + (l.gp || 0), 0) / lines.length : null, low = lines.filter((l) => l.gp != null && l.gp < S.settings.target).sort((a, b) => a.gp - b.gp);
   const ds = Object.values(S.dishes), checked = ds.filter((d) => d.checked).length;
   const top = {}; D.forEach((x) => x.lines.forEach((l) => { if (!l.id) return; const t = top[l.id] || (top[l.id] = { id: l.id, q: 0, n: 0, cost: 0 }); t.q += l.q; t.n += l.n; t.cost += l.cost || 0; }));
   const tops = Object.values(top).sort((a, b) => b.n - a.n).slice(0, 6);
   const imported = Object.keys(S.docs).filter((k) => k.startsWith("sales__")).sort(), last = imported.length ? imported[imported.length - 1].slice(7) : null;
-  const series = ["Breakfast", "Lunch", "Dinner", "Afternoon tea", "Room service", "Other food", "Drinks"].map((k) => ({ k, label: k, color: MEAL_COL[k] }));
-  const val = (d, k) => { const x = byDay[d]; if (!x) return 0; return k === "Drinks" ? x.drinks : x.meals[k] ? x.meals[k].net : 0; };
+  const series = ["Breakfast", "Lunch", "Dinner", "Afternoon tea", "Room service", "Other food"].map((k) => ({ k, label: k, color: MEAL_COL[k] }));
+  const val = (d, k) => { const x = byDay[d]; return x && x.meals[k] ? x.meals[k].net : 0; };
   $("#app").innerHTML = `<div class="row"><div><h1>Good ${new Date().getHours() < 12 ? "morning" : new Date().getHours() < 18 ? "afternoon" : "evening"}, ${esc(S.user)}</h1><p class="sub" style="margin:0">The Clarendon at a glance — takings, margins and the menu.</p></div></div>${bar}
   <div class="kpis">
-   <div class="kpi"><div class="l">F&B takings</div><div class="v">${gbp(takings)}</div><div class="d">food ${gbp(T.net)} · drinks ${gbp(T.drinks)} · net of VAT</div></div>
+   <div class="kpi"><div class="l">Food takings</div><div class="v">${gbp(takings)}</div><div class="d">net of VAT · ${gbp(takings * (1 + S.settings.vat))} gross</div></div>
    <div class="kpi"><div class="l">Breakfasts</div><div class="v">${Math.round(T.bk.incl + T.bk.walk).toLocaleString("en-GB")}</div><div class="d">${Math.round(T.bk.incl)} inclusive · ${Math.round(T.bk.walk)} walk-in · ${gbp(T.bk.net)}</div></div>
    <div class="kpi"><div class="l">Dinner</div><div class="v">${gbp(T.meals.Dinner.net)}</div><div class="d">${Math.round(T.meals.Dinner.q)} dishes · lunch ${gbp(T.meals.Lunch.net)}</div></div>
    <div class="kpi"><div class="l">Food GP</div><div class="v ${gpClass(T.net ? T.gp / T.net : null)}">${P(T.gp)}</div><div class="d">${gbp(T.gp)} · target ${pct(S.settings.target)}</div></div>
    <div class="kpi"><div class="l">Profit after staff</div><div class="v ${T.profit >= 0 ? "gp-ok" : "gp-bad"}">${gbp(T.profit)}</div><div class="d">${P(T.profit)} of food sales · staff ${gbp(T.lab)} · meals ${gbp(T.sf)}</div></div></div>
-  <div class="card"><div class="row"><h2 style="margin:0">Takings by day</h2><span class="sp"></span><span class="muted small">Hover or tap a day for the breakdown · tap a colour to hide it</span></div><div id="ch" style="margin-top:8px"></div></div>
+  <div class="card"><div class="row"><h2 style="margin:0">Food takings by day</h2><span class="sp"></span><span class="muted small">Hover or tap a day for the breakdown · tap a colour to hide it</span></div><div id="ch" style="margin-top:8px"></div></div>
   <div class="dgrid">
    <div class="card"><div class="row"><h2 style="margin:0">Takings by meal</h2><span class="sp"></span><a href="#" onclick="nav('pl');return false" class="small">Full P&L →</a></div><table>
-    ${series.map((s) => { const v = s.k === "Drinks" ? T.drinks : T.meals[s.k].net; return v ? `<tr><td><span class="dot" style="background:${s.color}"></span>${s.k}</td><td class="n">${gbp(v)}</td><td class="n muted">${takings ? pct(v / takings) : ""}</td><td class="n ${s.k === "Drinks" ? "" : gpClass(T.meals[s.k].net ? (T.meals[s.k].net - T.meals[s.k].cost) / T.meals[s.k].net : null)}">${s.k === "Drinks" ? "" : pct((T.meals[s.k].net - T.meals[s.k].cost) / T.meals[s.k].net)}</td></tr>` : ""; }).join("") || '<tr><td class="muted">No sales imported for these days.</td></tr>'}
-    </table><p class="muted small">Last column is food GP %. Drinks aren't costed yet.</p></div>
+    ${series.map((s) => { const v = T.meals[s.k].net; return v ? `<tr><td><span class="dot" style="background:${s.color}"></span>${s.k}</td><td class="n">${gbp(v)}</td><td class="n muted">${takings ? pct(v / takings) : ""}</td><td class="n ${gpClass(T.meals[s.k].net ? (T.meals[s.k].net - T.meals[s.k].cost) / T.meals[s.k].net : null)}">${pct((T.meals[s.k].net - T.meals[s.k].cost) / T.meals[s.k].net)}</td></tr>` : ""; }).join("") || '<tr><td class="muted">No sales imported for these days.</td></tr>'}
+    </table><p class="muted small">Last column is GP %.</p></div>
    <div class="card"><div class="row"><h2 style="margin:0">Top sellers</h2><span class="sp"></span><a href="#" onclick="nav('pl');return false" class="small">All →</a></div><table>
     ${tops.map((t) => `<tr class="click" onclick="nav('dish','${t.id}')"><td>${esc(S.dishes[t.id].name)}</td><td class="n">${Math.round(t.q)}</td><td class="n">${gbp(t.n)}</td><td class="n ${gpClass(t.n ? (t.n - t.cost) / t.n : null)}">${t.n ? pct((t.n - t.cost) / t.n) : "—"}</td></tr>`).join("") || '<tr><td class="muted">Match till items to dishes in the P&L to see this.</td></tr>'}</table></div>
    <div class="card"><div class="row"><h2 style="margin:0">Menu items</h2><span class="sp"></span><a href="#" onclick="nav('menus');return false" class="small">Menus →</a></div>
@@ -72,7 +72,7 @@ function vOverview() {
     <tr><td>David's costings copied</td><td class="n"><b>${S.docs.cfg__sync ? new Date(S.docs.cfg__sync.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"}</b> <a href="#" onclick="nav('settings');return false" class="small">update</a></td></tr>
     <tr><td>Till sales imported to</td><td class="n"><b>${last ? OPS.label(last) : "not yet"}</b></td></tr>
     <tr><td>Days with breakfast covers</td><td class="n"><b>${D.filter((x) => x.bk.have).length} / ${D.length}</b></td></tr>
-    <tr><td>Days with staff cost</td><td class="n"><b>${D.filter((x) => x.labourSet).length} / ${D.length}</b></td></tr>
+    <tr><td>Staff cost from payroll</td><td class="n"><b>${D.filter((x) => x.labourSrc === "payroll").length} / ${D.length} days</b>${D.some((x) => /estimate/.test(x.labourSrc || "")) ? " · " + D.filter((x) => /estimate/.test(x.labourSrc || "")).length + " est." : ""}</td></tr>
     <tr><td>Staff menu from</td><td class="n"><b>${S.docs.cfg__staffmenu && S.docs.cfg__staffmenu.start ? OPS.label(S.docs.cfg__staffmenu.start) : "not set"}</b></td></tr>
     <tr><td>Till items not matched</td><td class="n"><b>${gbp(T.um)}</b></td></tr>
     <tr><td>Last automatic import</td><td class="n"><b>${S.docs.cfg__importlog ? new Date(S.docs.cfg__importlog.lastRun).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "not yet"}</b></td></tr></table></div></div>`;
