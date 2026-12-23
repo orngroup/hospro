@@ -391,6 +391,7 @@ if(typeof window.renderShowRound==="function") RENDER_MAP.showround=window.rende
 /* HosMARKETING Social Requests (socialreq.js) */
 if(typeof window.renderSocialReq==="function") RENDER_MAP.socialReq=window.renderSocialReq;
 RENDER_MAP.demandCal=renderDemandCal;
+RENDER_MAP.cnbEnq=renderCnbEnq;
 
 /* Tabs whose render functions were designed for the dark navy canvas
    (light text, translucent buttons). Every other tab renders on a light
@@ -2158,6 +2159,8 @@ function renderVenueDiary(v){
   PIPE_DIARY_VIEW="venue";   // open on the room-by-room calendar
   function applyVD(){
     let data=(typeof pipelineData==="function"?pipelineData():[]);
+    // Live C&B functions from Guestline (holds + confirmed events) drop onto the calendar too
+    if(typeof cnbDiaryEvents==="function"){ try{ data=data.concat(cnbDiaryEvents()); }catch(e){} }
     if(VD_EVENT) data=data.filter(e=>e.event===VD_EVENT);
     if(VD_ROOM) data=data.filter(e=>{ const rid=eventRoomId(e); return rid && roomConflicts(rid).has(VD_ROOM); });
     window._diaryData=data;
@@ -2168,6 +2171,8 @@ function renderVenueDiary(v){
   $("#vd-event").onchange=e=>{ VD_EVENT=e.target.value; applyVD(); };
   $("#vd-clear").onclick=()=>{ VD_ROOM=""; VD_EVENT=""; $("#vd-room").value=""; $("#vd-event").value=""; applyVD(); };
   applyVD();
+  // C&B rows load async — once they're in, redraw so the functions appear on the calendar
+  if(typeof cnbEnsureForDiary==="function" && !(typeof CE!=="undefined" && CE.loaded)){ cnbEnsureForDiary(()=>applyVD()); }
 }
 function renderPipeRows(){
   const box=$("#pipe-table"); if(!box)return;
@@ -15040,6 +15045,211 @@ function dcCard(e){
       <input value="${esc(s.notes||'')}" onchange="dcField('${e.id}','notes',this.value)" placeholder="Notes — contact, package, coach…" style="font:13px Lato;border:1px solid #d6d9de;border-radius:9px;padding:7px 10px;flex:1;min-width:180px">
     </div>
   </div>`;
+}
+
+/* ============================================================
+   HosSALES — C&B ENQUIRIES & EVENTS
+   Live conference & banqueting enquiries + confirmed functions from
+   Guestline (Rezlynx C&B export, pasted in → Firestore hossales_cnb,
+   keyed by booking ref). Holds (RAG), owners, follow-ups, stats.
+   ============================================================ */
+const CE_OWNERS=['Nicola','Natalie','Vanessa'];
+const CE_MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+/* Rezlynx location-code → room (confirmed by Natalie, 23 Dec 2026). Names match the
+   portal function-rooms (ROOMS in data.js) so each booking places on the Venue Calendar.
+   1011/1012/1014 (Wolston 1/2/3) pre-date the divide being removed — kept so older
+   bookings still map; current Wolston bookings use 1015 (Wolston Suite). */
+const CE_ROOMS={"01":"Allkins","02":"Beech","03":"Brandon 1","04":"Brandon 2","05":"Brandon Suite","06":"Hunt","07":"Johnson","08":"Jones","09":"Parke","1010":"Warwick","1011":"Wolston 1","1012":"Wolston 2","1014":"Wolston 3","1015":"Wolston Suite","1016":"Woodlands","1017":"Woodlands 1","1018":"Woodlands 2"};
+const CE_REZ='https://rezlynx.eu.guestline.app/';
+/* Open the full booking in Rezlynx. Guestline (no Advanced C&B) only returns the
+   function summary over the API — the full breakdown lives in Rezlynx — so copy the
+   ref and open Rezlynx C&B search to paste it (the deep-link token expires). */
+function ceOpenRez(ref){ try{ navigator.clipboard&&navigator.clipboard.writeText(ref); }catch(e){} toast('Ref '+ref+' copied — paste into Rezlynx C&B search'); try{ window.open(CE_REZ,'_blank','noopener'); }catch(e){} }
+let CE={ loaded:false, rows:[], status:'active', type:'', owner:'', q:'', sort:'date', importing:false, lastImp:'', _focusQ:false };
+function ceLive(){ return typeof FB!=='undefined' && FB.ready && FB.user && FB.db; }
+function ceColl(){ return FB.db.collection('hossales_cnb'); }
+function ceToday(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function ceRoom(c){ return CE_ROOMS[String(c)]||('Room '+c); }
+async function ceLoad(){
+  CE.rows=[];
+  if(ceLive()){
+    try{ const s=await ceColl().get(); s.forEach(d=>CE.rows.push(Object.assign({_id:d.id},d.data())));
+      CE.lastImp=CE.rows.reduce((a,b)=>(b.updatedAt&&b.updatedAt>a)?b.updatedAt:a,''); }
+    catch(e){ console.warn('cnb load failed',e); CE.err=(e&&e.code)||''; }
+  }
+  CE.loaded=true;
+}
+function ceRedraw(){ if(typeof CURRENT_TAB==='undefined' || CURRENT_TAB==='cnbEnq'){ const el=document.getElementById('view'); if(el) ceDraw(el); } }
+function ceRefresh(){ CE.loaded=false; renderCnbEnq(document.getElementById('view')); }
+async function ceField(id,field,val){
+  const e=CE.rows.filter(x=>x._id===id)[0]; if(e) e[field]=val;
+  if(!ceLive()){ toast('Sign in to save'); return; }
+  try{ const p={updatedBy:(FB.user.email||'').split('@')[0]}; p[field]=val; await ceColl().doc(id).set(p,{merge:true}); toast('Saved'); ceRedraw(); }
+  catch(err){ toast('Save failed'); }
+}
+/* ---- parse the Rezlynx export ---- */
+function ceParseDate(s){ if(!s) return null; const m=String(s).match(/(\d{1,2})\/([A-Za-z]{3})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+  if(!m) return null; const mo=CE_MON[m[2].toLowerCase()]; if(!mo) return null;
+  return { iso:m[3]+'-'+String(mo).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0'), time:(m[4]?m[4].padStart(2,'0')+':'+m[5]:'') }; }
+function ceParse(text){
+  const out=[], lines=String(text||'').split(/\r?\n/);
+  for(let i=0;i<lines.length;i++){ const ln=lines[i]; if(!ln.trim()) continue;
+    const rm=ln.match(/BK\d+\/\d+/); if(!rm) continue;
+    let cols=ln.split('\t'); if(cols.length<8) cols=ln.split(/\s{2,}/); if(cols.length<8) continue;
+    const fromD=ceParseDate(cols[2]), toD=ceParseDate(cols[3]);
+    out.push({ ref:rm[0], room:(cols[1]||'').trim(), from:fromD?fromD.iso:'', fromTime:fromD?fromD.time:'', to:toD?toD.iso:'',
+      contact:(cols[4]||'').trim(), delegates:parseInt((cols[5]||'').replace(/[^0-9]/g,''),10)||0,
+      status:(cols[6]||'').trim(), type:(cols[7]||'').trim(), desc:(cols.slice(8).join(' ')||'').trim() }); }
+  return out;
+}
+function ceToggleImport(){ CE.importing=!CE.importing; ceRedraw(); }
+async function ceImport(){
+  if(!ceLive()){ toast('Sign in first'); return; }
+  const ta=document.getElementById('ce-imp'); const rows=ceParse(ta?ta.value:'');
+  const st=document.getElementById('ce-imp-status');
+  if(!rows.length){ if(st) st.textContent='No booking rows found — paste the exported table.'; return; }
+  if(st) st.textContent='Importing '+rows.length+'…';
+  try{
+    const seen={}; const ex=await ceColl().get(); ex.forEach(d=>{ const v=d.data()||{}; seen[d.id]=v.firstSeen||null; });
+    const today=ceToday(), by=(FB.user.email||'').split('@')[0];
+    let batch=FB.db.batch(), n=0, done=0;
+    for(let i=0;i<rows.length;i++){ const r=rows[i], id=r.ref.replace(/\//g,'_');
+      batch.set(ceColl().doc(id), { ref:r.ref, room:r.room, from:r.from, fromTime:r.fromTime, to:r.to, contact:r.contact,
+        delegates:r.delegates, status:r.status, type:r.type, desc:r.desc, firstSeen:seen[id]||today, updatedAt:today, lastImportBy:by }, {merge:true});
+      n++; if(n>=450){ await batch.commit(); batch=FB.db.batch(); done+=n; n=0; } }
+    if(n) await batch.commit(); done+=n;
+    toast('Imported '+done+' bookings'); CE.importing=false; ceRefresh();
+  }catch(e){ if(st) st.textContent='⚠ '+((e&&e.code)||(e&&e.message)||'failed'); }
+}
+/* ---- derived ---- */
+function ceStatus(e){ const s=(e.status||'').toLowerCase(); if(s.indexOf('conf')>=0) return 'confirmed'; if(s.indexOf('canc')>=0) return 'cancelled'; return 'provisional'; }
+function ceLead(e){ if(!e.from) return null; return Math.round((new Date(e.from+'T00:00:00')-new Date())/86400000); }
+function ceHoldLen(e){ const ld=ceLead(e); if(ld==null) return 14; if(ld<30) return 7; if(ld<245) return 14; return 21; }
+function ceHold(e){ if(!e.firstSeen) return null; const exp=new Date(e.firstSeen+'T00:00:00'); exp.setDate(exp.getDate()+ceHoldLen(e));
+  const days=Math.round((exp-new Date())/86400000); if(days<0) return {cls:'over',txt:'Hold lapsed'}; if(days<=3) return {cls:'exp',txt:'Chase · '+days+'d'}; return {cls:'held',txt:'Held · '+days+'d'}; }
+function ceFuDue(e){ return e.followUpDate && e.followUpDate<=ceToday() && !e.handled; }
+function ceMatch(e){ const sk=ceStatus(e);
+  if(CE.status==='active' && (sk==='cancelled'||e.handled)) return false;
+  if(CE.status==='provisional' && sk!=='provisional') return false;
+  if(CE.status==='confirmed' && sk!=='confirmed') return false;
+  if(CE.status==='followup' && !ceFuDue(e)) return false;
+  if(CE.type && e.type!==CE.type) return false;
+  if(CE.owner==='__none'){ if(e.owner) return false; } else if(CE.owner && e.owner!==CE.owner) return false;
+  if(CE.q){ const q=CE.q.toLowerCase(); if((((e.contact||'')+' '+(e.desc||'')+' '+(e.ref||'')+' '+(e.type||'')).toLowerCase()).indexOf(q)<0) return false; }
+  return true;
+}
+function ceCsv(){
+  const head=['Ref','Date','Time','Type','Status','Contact','Pax','Room','Owner','Follow-up','Note','Hold','Description'], out=[head];
+  CE.rows.filter(ceMatch).forEach(e=>{ const h=(ceStatus(e)==='provisional')?((ceHold(e)||{}).txt||''):''; out.push([e.ref,e.from,e.fromTime,e.type,e.status,e.contact,e.delegates,ceRoom(e.room),e.owner||'',e.followUpDate||'',e.followUpNote||'',h,e.desc]); });
+  const csv=out.map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv); a.download='Brandon-CnB-enquiries.csv'; a.click();
+}
+function ceStyle(){ if(document.getElementById('ce-style')) return; const s=document.createElement('style'); s.id='ce-style';
+  s.textContent=".ce-row{background:#fff;border:1px solid #e4e8ec;border-radius:12px;padding:11px 13px;margin-bottom:9px;display:grid;grid-template-columns:92px 1fr 200px;gap:12px;align-items:start}"+
+  ".ce-row.canc{opacity:.55}.ce-chip{font-size:10px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;border-radius:20px;padding:2px 8px;white-space:nowrap}"+
+  ".ce-act input,.ce-act select{font:inherit;font-size:12.5px;border:1px solid #e4e8ec;border-radius:8px;padding:6px 8px;width:100%;background:#fff;margin-bottom:5px}"+
+  ".ce-act .fu{display:flex;gap:5px;border-radius:9px}.ce-act .fu input[type=date]{width:118px}"+
+  ".ce-act .fu.fu-due{outline:2px solid #e2574c;outline-offset:2px}.ce-act .fu.fu-due input[type=date]{border-color:#e2574c;background:#fdecea;color:#b3382e;font-weight:700}"+
+  "@media(max-width:760px){.ce-row{grid-template-columns:1fr}}"; document.head.appendChild(s); }
+/* ---- Venue Calendar bridge: C&B functions → pipeline/diary event shape ---- */
+function cnbEventType(t){ t=(t||'').toLowerCase(); if(t.indexOf('wed')>=0)return 'wedding'; if(t.indexOf('conf')>=0||t.indexOf('meet')>=0||t.indexOf('select')>=0)return 'meeting'; if(t.indexOf('party')>=0||t.indexOf('birth')>=0)return 'birthday'; if(t.indexOf('christ')>=0||t.indexOf('nye')>=0)return 'christmas'; if(t.indexOf('din')>=0||t.indexOf('celeb')>=0||t.indexOf('recep')>=0)return 'celebration'; if(t.indexOf('fun')>=0)return 'funeral'; return ''; }
+function cnbDiaryEvents(){
+  const list=(CE&&CE.rows)||[]; const out=[];
+  for(const e of list){
+    if(!/^\d{4}-\d{2}-\d{2}/.test(e.from||'')) continue;
+    const sk=ceStatus(e); if(sk==='cancelled') continue;
+    const rName=CE_ROOMS[String(e.room)]||'';
+    let rid; if(typeof ROOMS!=='undefined' && rName){ const r=ROOMS.find(x=>x.name.toLowerCase()===rName.toLowerCase()); if(r) rid=r.id; }
+    out.push({ _kind:'cnb', _cnb:true, id:'CNB-'+(e._id||e.ref||Math.random()), ref:e.ref||'',
+      name:(e.contact||e.desc||'C&B booking')+(e.type?(' · '+e.type):''),
+      status: sk, date:e.from, departure:e.to||'', pax:e.delegates||0,
+      room:rid, roomName:rName||undefined, spaceHeld: sk==='provisional',
+      owner:e.owner||'', followUp:e.followUpDate||'', value:0, event:cnbEventType(e.type) });
+  }
+  return out;
+}
+/* Make sure C&B rows are loaded before the Venue Calendar draws, then re-run cb. */
+function cnbEnsureForDiary(cb){ if(CE&&CE.loaded){ cb&&cb(); return; } try{ ceLoad().then(()=>{ cb&&cb(); }); }catch(e){ cb&&cb(); } }
+function renderCnbEnq(v){
+  ceStyle();
+  if(!CE.loaded){ v.innerHTML='<div style="padding:46px;text-align:center;color:#6b7280;font:14px Lato">Loading enquiries…</div>'; ceLoad().then(ceRedraw); return; }
+  ceDraw(v);
+}
+function ceDraw(v){
+  const esc=spEsc, navy='#1a2b3a', gold='#B0894B';
+  const D=CE.rows;
+  const prov=D.filter(e=>ceStatus(e)==='provisional'&&!e.handled);
+  const conf=D.filter(e=>ceStatus(e)==='confirmed');
+  const fu=D.filter(ceFuDue), lapsed=prov.filter(e=>{const h=ceHold(e);return h&&h.cls==='over';});
+  const next90=D.filter(e=>{const l=ceLead(e);return l!=null&&l>=0&&l<=90&&ceStatus(e)!=='cancelled';});
+  const unassigned=D.filter(e=>!e.owner&&ceStatus(e)!=='cancelled'&&!e.handled);
+  const stat=(n,l,c)=>`<div style="background:#fff;border:1px solid #e4e8ec;border-radius:12px;padding:11px 13px"><div style="font-size:22px;font-weight:900;line-height:1;color:${c||navy}">${n}</div><div style="font-size:10.5px;letter-spacing:.4px;text-transform:uppercase;color:#6b7684;font-weight:700">${l}</div></div>`;
+  const seg=(k,l)=>`<button onclick="CE.status='${k}';ceRedraw()" style="font:700 12.5px Lato;border:0;background:${CE.status===k?navy:'#fff'};color:${CE.status===k?'#fff':'#6b7684'};padding:8px 11px;cursor:pointer">${l}</button>`;
+  const inp='padding:7px 10px;border:1px solid #e4e8ec;border-radius:9px;font:13px Lato;background:#fff;color:#24303d';
+  const types=[...new Set(D.map(e=>e.type).filter(Boolean))].sort();
+  const owners=[...new Set(CE_OWNERS.concat(D.map(e=>e.owner).filter(Boolean)))];
+  // rows
+  let rows=D.filter(ceMatch);
+  rows.sort((a,b)=> CE.sort==='pax'?(b.delegates||0)-(a.delegates||0): CE.sort==='created'?(b.firstSeen||'').localeCompare(a.firstSeen||''):(a.from||'9999').localeCompare(b.from||'9999'));
+  const list = !rows.length ? '<div style="text-align:center;color:#6b7684;padding:40px">'+(D.length?'Nothing matches these filters.':'No enquiries yet — click <b>Import Rezlynx export</b> to load the C&B list.')+'</div>'
+    : rows.map(ceRowHtml).join('');
+  const impPanel = CE.importing ? `<div style="background:#fff;border:1px solid #e4e8ec;border-radius:12px;padding:14px;margin-bottom:12px">
+      <div style="font-weight:800;color:${navy};margin-bottom:3px">Import the Rezlynx C&amp;B export</div>
+      <div style="font-size:12px;color:#6b7684;margin-bottom:8px">Rezlynx → Conference &amp; Banqueting → Functions → Search/Create/Edit → set Booking Status Confirmed + Provisional → Search → Export (or copy the table), then paste below. Matching is by booking ref, so owners &amp; follow-ups are kept.</div>
+      <textarea id="ce-imp" placeholder="Paste the exported rows here…" style="width:100%;height:160px;border:1px solid #e4e8ec;border-radius:9px;padding:9px;font:12px ui-monospace,Menlo,monospace;resize:vertical"></textarea>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:9px"><span id="ce-imp-status" style="flex:1;font-size:12.5px;color:#6b7684"></span>
+        <button onclick="ceToggleImport()" style="font:700 13px Lato;border:1px solid #e4e8ec;background:#fff;color:${navy};padding:8px 13px;border-radius:9px;cursor:pointer">Cancel</button>
+        <button onclick="ceImport()" style="font:700 13px Lato;border:1px solid ${gold};background:${gold};color:#fff;padding:8px 13px;border-radius:9px;cursor:pointer">Import</button></div></div>` : '';
+  v.innerHTML=`<div style="padding:18px 22px;max-width:1240px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px;margin-bottom:4px">
+      <div><h2 style="font-family:'Cormorant Garamond',serif;font-size:26px;margin:0;color:${navy}">C&amp;B Enquiries &amp; Events</h2>
+        <div style="font-size:12.5px;color:#6b7684">Live conference &amp; banqueting enquiries and confirmed functions from Guestline — holds, owners &amp; follow-ups.</div></div>
+      <div style="display:flex;gap:8px">
+        <button onclick="ceToggleImport()" style="font:700 13px Lato;border:1px solid ${gold};background:${gold};color:#fff;padding:8px 13px;border-radius:9px;cursor:pointer">⬆ Import Rezlynx export</button>
+        <button onclick="ceRefresh()" style="font:700 13px Lato;border:1px solid #e4e8ec;background:#fff;color:#4b5563;padding:8px 13px;border-radius:9px;cursor:pointer">↻ Refresh</button></div>
+    </div>
+    <div style="font-size:12px;color:#6b7684;margin:6px 0 12px">${D.length?(D.length+' bookings'+(CE.lastImp?' · last import '+esc(CE.lastImp):'')):'No data yet'}. Re-import the Rezlynx export any day to update.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:9px;margin-bottom:12px">
+      ${stat(prov.length,'Live enquiries')}${stat(conf.length,'Confirmed','#2f8a5b')}${stat(next90.length,'Next 90 days')}${stat(fu.length,'Follow-ups due','#c0792f')}${stat(lapsed.length,'Holds lapsed','#c53b3b')}${stat(unassigned.length,'Unassigned')}
+    </div>
+    ${impPanel}
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px">
+      <input id="ce-q" type="search" value="${esc(CE.q)}" oninput="CE.q=this.value;CE._focusQ=true;ceRedraw()" placeholder="Search contact, description, ref…" style="${inp};flex:1;min-width:150px">
+      <div style="display:inline-flex;border:1px solid #e4e8ec;border-radius:9px;overflow:hidden;background:#fff">${seg('active','Active')}${seg('provisional','Enquiries')}${seg('confirmed','Confirmed')}${seg('followup','Follow-ups due')}${seg('all','All')}</div>
+      <select onchange="CE.type=this.value;ceRedraw()" style="${inp}"><option value="">All types</option>${types.map(t=>`<option ${CE.type===t?'selected':''}>${esc(t)}</option>`).join('')}</select>
+      <select onchange="CE.owner=this.value;ceRedraw()" style="${inp}"><option value="">All owners</option>${owners.map(o=>`<option ${CE.owner===o?'selected':''}>${esc(o)}</option>`).join('')}<option value="__none" ${CE.owner==='__none'?'selected':''}>Unassigned</option></select>
+      <select onchange="CE.sort=this.value;ceRedraw()" style="${inp}"><option value="date" ${CE.sort==='date'?'selected':''}>Soonest first</option><option value="created" ${CE.sort==='created'?'selected':''}>Newest enquiry</option><option value="pax" ${CE.sort==='pax'?'selected':''}>Biggest (pax)</option></select>
+      <button onclick="ceCsv()" style="font:700 12.5px Lato;border:1px solid #e4e8ec;background:#fff;color:${navy};padding:8px 12px;border-radius:9px;cursor:pointer">Export CSV</button>
+    </div>
+    ${list}
+  </div>`;
+  if(CE._focusQ){ const qi=document.getElementById('ce-q'); if(qi){ qi.focus(); try{ qi.setSelectionRange(qi.value.length,qi.value.length); }catch(e){} } CE._focusQ=false; }
+}
+function ceRowHtml(e){
+  const esc=spEsc, sk=ceStatus(e), ld=ceLead(e);
+  const sc={provisional:['#e9f1f8','#2f6f9e','Provisional'],confirmed:['#e7f4ec','#2f8a5b','Confirmed'],cancelled:['#eef0f2','#9aa3ad','Cancelled']}[sk];
+  const hc={held:['#e7f4ec','#2f8a5b'],exp:['#fdf0e1','#c0792f'],over:['#fbe7e7','#c53b3b']};
+  const hold=(sk==='provisional'&&!e.handled)?ceHold(e):null;
+  const dd=e.from?new Date(e.from+'T00:00:00'):null;
+  const dstr=dd?dd.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'—', yr=dd?dd.getFullYear():'';
+  const lead=ld!=null?(ld<0?'past':(ld+' days away')):'';
+  const ownerOpts=['<option value="">— owner —</option>'].concat(CE_OWNERS.map(o=>`<option ${e.owner===o?'selected':''}>${esc(o)}</option>`)).join('');
+  const chip=(bg,fg,t)=>`<span class="ce-chip" style="background:${bg};color:${fg}">${esc(t)}</span>`;
+  return `<div class="ce-row ${sk==='cancelled'?'canc':''}">
+    <div><div style="font-weight:900;font-size:14px;color:#1a2b3a">${esc(dstr)}</div><div style="font-size:11px;color:#6b7684">${yr}${e.fromTime?' · '+esc(e.fromTime):''}</div><div style="font-size:10.5px;color:#6b7684;margin-top:3px">${esc(lead)}</div></div>
+    <div style="min-width:0">
+      <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
+        <span style="font-weight:800;font-size:15px">${esc(e.contact||'—')}</span>
+        ${chip('#eef2f6','#55606c',e.type||'')}${chip(sc[0],sc[1],sc[2])}${hold?chip(hc[hold.cls][0],hc[hold.cls][1],hold.txt):''}${e.handled?chip('#eef0f2','#9aa3ad','Done'):''}
+      </div>
+      ${e.desc?`<div style="font-size:12.5px;color:#6b7684;margin-top:4px;line-height:1.4">${esc(e.desc)}</div>`:''}
+      <div style="font-size:11.5px;color:#6b7684;margin-top:4px;display:flex;gap:4px 12px;flex-wrap:wrap;align-items:center"><span>👥 ${e.delegates||'?'} pax</span><span>📍 ${esc(ceRoom(e.room))}</span><span>🔖 ${esc(e.ref)}</span><button type="button" onclick="ceOpenRez('${esc(e.ref)}')" title="Copy ref & open the full booking in Rezlynx" style="font:700 10.5px Lato;border:1px solid #cdd6df;background:#fff;color:#3a6ea5;padding:2px 8px;border-radius:7px;cursor:pointer">Rezlynx ↗</button></div>
+    </div>
+    <div class="ce-act">
+      <select onchange="ceField('${e._id}','owner',this.value)">${ownerOpts}</select>
+      <div class="fu ${ceFuDue(e)?'fu-due':''}"><input type="date" value="${esc(e.followUpDate||'')}" onchange="ceField('${e._id}','followUpDate',this.value)"><input type="text" placeholder="follow-up note" value="${esc(e.followUpNote||'')}" onchange="ceField('${e._id}','followUpNote',this.value)"></div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:#6b7684"><input type="checkbox" ${e.handled?'checked':''} onchange="ceField('${e._id}','handled',this.checked)"> mark handled</label>
+    </div></div>`;
 }
 
 /* ============================================================
