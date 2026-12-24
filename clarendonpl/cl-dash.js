@@ -72,7 +72,7 @@ function vOverview() {
     <tr><td>David's costings copied</td><td class="n"><b>${S.docs.cfg__sync ? new Date(S.docs.cfg__sync.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"}</b> <a href="#" onclick="nav('settings');return false" class="small">update</a></td></tr>
     <tr><td>Till sales imported to</td><td class="n"><b>${last ? OPS.label(last) : "not yet"}</b></td></tr>
     <tr><td>Days with breakfast covers</td><td class="n"><b>${D.filter((x) => x.bk.have).length} / ${D.length}</b></td></tr>
-    <tr><td>Staff cost from payroll</td><td class="n"><b>${D.filter((x) => x.labourSrc === "payroll").length} / ${D.length} days</b>${D.some((x) => /estimate/.test(x.labourSrc || "")) ? " · " + D.filter((x) => /estimate/.test(x.labourSrc || "")).length + " est." : ""}</td></tr>
+    <tr><td>Staff cost from payroll</td><td class="n"><b>${D.filter((x) => /payroll/.test(x.labourSrc || "")).length} / ${D.length} days</b>${D.some((x) => /estimate/.test(x.labourSrc || "")) ? " · " + D.filter((x) => /estimate/.test(x.labourSrc || "")).length + " est." : ""}</td></tr>
     <tr><td>Staff menu from</td><td class="n"><b>${S.docs.cfg__staffmenu && S.docs.cfg__staffmenu.start ? OPS.label(S.docs.cfg__staffmenu.start) : "not set"}</b></td></tr>
     <tr><td>Till items not matched</td><td class="n"><b>${gbp(T.um)}</b></td></tr>
     <tr><td>Last automatic import</td><td class="n"><b>${S.docs.cfg__importlog ? new Date(S.docs.cfg__importlog.lastRun).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "not yet"}</b></td></tr></table></div></div>`;

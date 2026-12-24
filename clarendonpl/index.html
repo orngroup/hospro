@@ -83,8 +83,9 @@ label.l{display:block;font-size:12px;font-weight:700;color:var(--muted);text-tra
 <script src="../firebase-config.js"></script>
 <script src="../hosfire-defs.js"></script>
 <script src="cl-seed.js?v=20261223b"></script>
-<script src="cl-ops.js?v=20261224b"></script>
-<script src="cl-dash.js?v=20261224b"></script>
+<script src="cl-ops.js?v=20261224d"></script>
+<script src="cl-dash.js?v=20261224d"></script>
+<script src="cl-busy.js?v=20261224d"></script>
 <script>
 /* The Clarendon — brandon.hospro.co.uk/clarendonpl (22 Dec 2026, v3; was Menu Builder at /menubuilder)
    Ingredients (£ per kg / litre / each) → prep recipes (batch ÷ portions) → dishes (lines of ingredients, preps or £) → menus (prices) → GP.
@@ -205,7 +206,7 @@ function menuStats(m) {
 }
 
 /* ── shell ── */
-const NAV = [["", [["overview", "Overview", "◉"]]], ["Results", [["pl", "P&L", "£"], ["breakfast", "Breakfast", "☕"], ["buy", "Food purchases", "🧾"]]],
+const NAV = [["", [["overview", "Overview", "◉"]]], ["Results", [["pl", "P&L", "£"], ["busy", "Busy days", "📈"], ["breakfast", "Breakfast", "☕"], ["buy", "Food purchases", "🧾"]]],
   ["Menu costing", [["menus", "Menus", "☰"], ["dishes", "Dishes", "🍽"], ["preps", "Prep recipes", "⚗"], ["ingredients", "Ingredients & prices", "🥕"]]],
   ["Staff", [["staffmenu", "Staff menu", "★"], ["labour", "Staff cost", "⏱"]]], ["", [["settings", "Settings", "⚙"]]]];
 const PARENT = { menu: "menus", dish: "dishes", prep: "preps" };
@@ -217,7 +218,7 @@ function render() {
   const cur = PARENT[view] || view, label = NAV.flatMap((g) => g[1]).find((x) => x[0] === cur);
   $("#tabs").innerHTML = NAV.map(([g, items]) => [g, items.filter((x) => isMgr() || CHEF_VIEWS.includes(x[0]))]).filter((x) => x[1].length).map(([g, items]) => (g ? `<div class="ng">${g}</div>` : '<div style="height:6px"></div>') + items.map(([k, l, ic]) => `<button class="ni ${cur === k ? "on" : ""}" onclick="nav('${k}')"><i>${ic}</i>${l}</button>`).join("")).join("");
   $("#crumb").textContent = label ? label[1] : "";
-  ({ overview: vOverview, breakfast: vBreakfast, buy: vBuy, menus: vMenus, menu: vMenu, dishes: vDishes, dish: vDish, preps: vPreps, prep: vPrep, ingredients: vIngs, staffmenu: vStaffMenu, labour: vLabour, pl: vPL, settings: vSettings }[view] || vOverview)();
+  ({ overview: vOverview, breakfast: vBreakfast, buy: vBuy, menus: vMenus, menu: vMenu, dishes: vDishes, dish: vDish, preps: vPreps, prep: vPrep, ingredients: vIngs, staffmenu: vStaffMenu, labour: vLabour, pl: vPL, busy: vBusy, settings: vSettings }[view] || vOverview)();
 }
 function signOut() { if (!confirm("Sign out of The Clarendon on this device?")) return; localStorage.removeItem("mb_user"); localStorage.removeItem("cl_role"); location.reload(); }
 function banner(t) { const b = $("#banner"); b.hidden = false; b.textContent = t; }
