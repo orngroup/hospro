@@ -111,6 +111,18 @@ function hhKioskStyle(){
   document.head.appendChild(s);
 }
 
+/* Sales pipeline lock: open brandon.hospro.co.uk/?app=pipeline and, after a normal
+   sign-in, the portal stays locked to the HosSALES pipeline — no sidebar, no Home,
+   no other modules. For Raj to track live enquiries. A normal login is unaffected. */
+const SALES_KIOSK = (function(){ try{ return /[?&]app=pipeline(?:\b|&|$)/i.test(location.search); }catch(e){ return false; } })();
+function salesKioskStyle(){
+  if(!SALES_KIOSK || document.getElementById('sales-kiosk-style')) return;
+  const s=document.createElement('style'); s.id='sales-kiosk-style';
+  s.textContent='.sales-kiosk .sf-search,.sales-kiosk #tb-help,.sales-kiosk #sf-breadcrumb,.sales-kiosk #sf-subnav{display:none!important}'
+    +'.sales-kiosk #sf-logo-home{pointer-events:none}';
+  document.head.appendChild(s);
+}
+
 /* ACCESS — open to all authenticated staff */
 localStorage.setItem('bh_hospro_approved','1');
 
@@ -161,6 +173,7 @@ function enterApp(user){
   const av=$("#sf-avatar"); if(av) av.textContent=(user.name||"").split(" ").map(w=>w[0]).join("").slice(0,2);
   const badge=$("#tb-mode"); if(badge) badge.textContent = FB.ready? "Live" : "Demo";
   if(HH_KIOSK){ try{ document.body.classList.add('hh-kiosk'); hhKioskStyle(); }catch(e){} }
+  if(SALES_KIOSK){ try{ document.body.classList.add('sales-kiosk'); salesKioskStyle(); }catch(e){} }
   try{ hpAccessLoad(); }catch(e){}
   boot();
 }
@@ -247,6 +260,7 @@ async function boot(){
   }
   buildSidebar();
   if(HH_KIOSK) CURRENT_TAB='hhHub';   // land straight on HosHOUSE, locked
+  if(SALES_KIOSK) CURRENT_TAB='pipeline';   // land straight on the Sales pipeline, locked
   render();
   if(DB.live()){
     // one-off: remove the five earlier sample enquiries now the Rezlynx report is the master
