@@ -3523,6 +3523,35 @@ if("serviceWorker" in navigator){
 
 // ── "TEST MY ALERTS" — checks every link in the alert chain on THIS phone ────
 const HF_SW_VERSION = "20261204";
+/* ── In-app auto-update ───────────────────────────────────────────────
+   Bump HF_BUILD on every release. The app checks the live file on open,
+   when it regains focus, and every 10 min; if the build differs it shows
+   a "Update" bar — one tap reloads to the latest. No need to swipe-close. */
+const HF_BUILD = "20261227";
+(function hfAutoUpdate(){
+  let prompted=false;
+  async function hfCheckUpdate(){
+    if(prompted) return;
+    try{
+      const res=await fetch('hosmain.html?cb='+Date.now(),{cache:'no-store'});
+      if(!res.ok) return;
+      const txt=await res.text();
+      const m=txt.match(/HF_BUILD\s*=\s*"(\d+)"/);
+      if(m && m[1] && m[1]!==HF_BUILD && !document.getElementById('hf-update-bar')){
+        prompted=true;
+        const bar=document.createElement('div');
+        bar.id='hf-update-bar';
+        bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:10090;background:#182A3E;color:#fff;display:flex;align-items:center;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));font:700 14px Lato;box-shadow:0 -4px 16px rgba(0,0,0,.28)';
+        bar.innerHTML='<span style="flex:1">🆕 A new version of HosFIX is ready</span><button id="hf-update-btn" style="background:#4DA69C;color:#fff;border:none;border-radius:9px;padding:9px 18px;font:800 14px Lato">Update</button>';
+        document.body.appendChild(bar);
+        document.getElementById('hf-update-btn').onclick=function(){ try{this.textContent='Updating…';}catch(e){} location.reload(); };
+      }
+    }catch(e){}
+  }
+  setTimeout(hfCheckUpdate,4000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) hfCheckUpdate(); });
+  setInterval(hfCheckUpdate,600000);
+})();
 function hfWithTimeout(p, ms, label){
   return Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error(label||"timed out")), ms))]);
 }
