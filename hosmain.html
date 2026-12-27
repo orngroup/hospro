@@ -1145,6 +1145,7 @@ function renderDashboard(){
   if(recent.length){ recent.forEach(j=>{ html+=jobCard(j); }); }
   else { html+=`<div style="text-align:center;padding:24px 20px;color:#7a8494"><div style="font-size:40px;margin-bottom:8px">✅</div><div style="font-weight:700;color:var(--navy)">All clear — no open jobs</div></div>`; }
   html+=`</div>`;
+  html+=`<div style="text-align:center;padding:2px 0 26px;color:#aab2bd;font:600 11px Lato;letter-spacing:.3px">HosFIX · Build ${HF_BUILD}</div>`;
   return html;
 }
 
@@ -3527,7 +3528,7 @@ const HF_SW_VERSION = "20261204";
    Bump HF_BUILD on every release. The app checks the live file on open,
    when it regains focus, and every 10 min; if the build differs it shows
    a "Update" bar — one tap reloads to the latest. No need to swipe-close. */
-const HF_BUILD = "20261227";
+const HF_BUILD = "20261228";
 (function hfAutoUpdate(){
   let prompted=false;
   async function hfCheckUpdate(){
