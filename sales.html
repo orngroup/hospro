@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brandon Hall — Sales Enquiries</title>
+<style>
+  :root{ --navy:#182A3E; --jade:#2F8F83; --gold:#B0894B; --ink:#1a2b3a; --mut:#6b7684;
+         --line:#e6eaef; --bg:#f4f6f8; --card:#fff; --amber:#e0a92a; --red:#d64d44; --green:#2a9d6b; --blue:#3b7dd8; }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Lato,Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-left)) 60px}
+  /* gate */
+  #gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .gate-card{background:var(--card);border-radius:18px;box-shadow:0 10px 40px rgba(24,42,62,.14);padding:30px 26px;max-width:360px;width:100%;text-align:center}
+  .gate-card h1{font:800 20px/1.2 inherit;color:var(--navy);margin:14px 0 4px}
+  .gate-card p{font-size:13px;color:var(--mut);margin:0 0 18px}
+  .gate-card input{width:100%;padding:13px;border:1.5px solid #d1d5db;border-radius:11px;font-size:16px;text-align:center;letter-spacing:2px}
+  .gate-card button{width:100%;margin-top:12px;padding:13px;border:none;border-radius:11px;background:var(--jade);color:#fff;font:800 15px inherit;cursor:pointer}
+  .gate-err{color:var(--red);font-size:12.5px;margin-top:10px;min-height:16px}
+  .logo{width:52px;height:52px;border-radius:14px;background:var(--navy);color:#fff;display:inline-flex;align-items:center;justify-content:center;font:800 24px inherit}
+  /* header */
+  header{background:var(--navy);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 0 16px}
+  header .wrap{display:flex;align-items:center;gap:12px;padding-bottom:0}
+  header h1{font:800 18px inherit;margin:0}
+  header .sub{font-size:12px;color:#aeb9c6;margin-top:1px}
+  header .out{margin-left:auto;font-size:12px;color:#aeb9c6;background:rgba(255,255,255,.08);border:none;padding:7px 12px;border-radius:9px;cursor:pointer}
+  /* summary */
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:16px 0}
+  .tile{background:var(--card);border-radius:13px;padding:13px 14px;box-shadow:0 2px 6px rgba(24,42,62,.05)}
+  .tile .n{font:800 24px inherit;color:var(--navy);line-height:1}
+  .tile .l{font-size:11.5px;color:var(--mut);margin-top:5px;font-weight:600}
+  .tile.live .n{color:var(--amber)} .tile.conf .n{color:var(--green)} .tile.due .n{color:var(--red)}
+  /* controls */
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .controls input,.controls select{padding:9px 11px;border:1.5px solid var(--line);border-radius:10px;font-size:13px;background:#fff}
+  .controls input[type=search]{flex:1;min-width:150px}
+  /* list */
+  .row{background:var(--card);border-radius:13px;padding:13px 15px;margin-bottom:9px;box-shadow:0 2px 6px rgba(24,42,62,.05);display:grid;grid-template-columns:96px 1fr 230px;gap:14px;align-items:center}
+  @media(max-width:720px){ .row{grid-template-columns:1fr;gap:8px} }
+  .dt{font:800 14px inherit;color:var(--navy)} .dt small{display:block;font-weight:600;color:var(--mut);font-size:11px;margin-top:2px}
+  .who{font:700 14px inherit;color:var(--ink)}
+  .meta{font-size:12px;color:var(--mut);margin-top:3px;display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center}
+  .chip{font:700 10.5px inherit;padding:2px 8px;border-radius:7px}
+  .c-enq{background:#fff6e5;color:#8a6412} .c-conf{background:#e8f3ee;color:#1f7a52} .c-canc{background:#f0f0f2;color:#777}
+  .c-chase{background:#fde8e6;color:#b3382e} .c-held{background:#e9f2ea;color:#2a7a4a}
+  .act{display:flex;flex-direction:column;gap:6px}
+  .act select,.act input{padding:7px 9px;border:1.5px solid var(--line);border-radius:9px;font-size:12.5px;width:100%;background:#fff}
+  .act .fu{display:flex;gap:6px}.act .fu input[type=date]{width:128px}
+  .empty{text-align:center;color:var(--mut);padding:50px 20px}
+  .foot{text-align:center;color:#aab2bd;font-size:11px;padding:20px 0 6px}
+  .saved{color:var(--green);font-size:11px;font-weight:700}
+</style>
+</head>
+<body>
+
+<!-- ───────── PASSCODE GATE ───────── -->
+<div id="gate">
+  <div class="gate-card">
+    <div class="logo">BH</div>
+    <h1>Sales Enquiries</h1>
+    <p>Brandon Hall Hotel &amp; Spa · live from Guestline</p>
+    <input id="pc" type="password" inputmode="numeric" placeholder="Passcode" autocomplete="current-password">
+    <button onclick="doLogin()">Open tracker</button>
+    <div class="gate-err" id="gerr"></div>
+  </div>
+</div>
+
+<!-- ───────── APP ───────── -->
+<div id="app" style="display:none">
+  <header>
+    <div class="wrap">
+      <div>
+        <h1>Sales Enquiries</h1>
+        <div class="sub" id="hsub">Live from Guestline</div>
+      </div>
+      <button class="out" onclick="doLogout()">Lock</button>
+    </div>
+  </header>
+  <div class="wrap">
+    <div class="tiles" id="tiles"></div>
+    <div class="controls">
+      <input type="search" id="q" placeholder="Search name, ref, type…" oninput="draw()">
+      <select id="fstatus" onchange="draw()">
+        <option value="active">Active (enquiries + confirmed)</option>
+        <option value="enq">Enquiries only</option>
+        <option value="conf">Confirmed only</option>
+        <option value="due">Follow-ups due</option>
+        <option value="all">All</option>
+      </select>
+      <select id="fowner" onchange="draw()"><option value="">All owners</option></select>
+      <select id="fsort" onchange="draw()">
+        <option value="date">Soonest event first</option>
+        <option value="recent">Recently added</option>
+        <option value="owner">By owner</option>
+      </select>
+    </div>
+    <div id="list"></div>
+    <div class="foot" id="foot"></div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script>
+/* ============================================================
+   Brandon Hall — standalone Sales Enquiry tracker for Raj.
+   Reads enquiries live from Guestline (hossales_cnb + hosfunc_functions),
+   stores allocation/follow-up/notes in sales_tracker (scoped account only).
+   One passcode = the password of sales.tracker@brandonhall.portal, which
+   the Firestore rules limit to these collections and nothing else.
+   ============================================================ */
+const SALES_EMAIL = "sales.tracker@brandonhall.portal";
+const OWNERS = ["Natalie","Nicola","Lauren","Ajay","Alia","Ken","Louise"];
+
+let fb, db, ROWS=[], TRK={};
+try{ fb=firebase.initializeApp(firebaseConfig); db=firebase.firestore(); }catch(e){ console.warn(e); }
+
+try{ firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL); }catch(e){}
+firebase.auth().onAuthStateChanged(u=>{
+  if(u && u.email===SALES_EMAIL){ showApp(); } else { showGate(); }
+});
+function showGate(){ document.getElementById('gate').style.display='flex'; document.getElementById('app').style.display='none'; }
+function showApp(){ document.getElementById('gate').style.display='none'; document.getElementById('app').style.display='block'; fillOwnerFilter(); loadData(); }
+
+function doLogin(){
+  const pc=(document.getElementById('pc').value||'').trim();
+  const err=document.getElementById('gerr'); err.textContent='';
+  if(!pc){ err.textContent='Enter the passcode'; return; }
+  firebase.auth().signInWithEmailAndPassword(SALES_EMAIL, pc)
+    .catch(e=>{ err.textContent = (e && e.code==='auth/wrong-password') ? 'Wrong passcode' : (e&&e.message)||'Could not open'; });
+}
+function doLogout(){ try{ firebase.auth().signOut(); }catch(e){} }
+
+/* ---- helpers ---- */
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function isoDate(s){
+  s=String(s||'').trim(); if(!s) return '';
+  let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return m[1]+'-'+m[2]+'-'+m[3];
+  m=s.match(/(\d{1,2})\/([A-Za-z]{3})\/(\d{4})/); if(m && MON[m[2].toLowerCase()]) return m[3]+'-'+String(MON[m[2].toLowerCase()]).padStart(2,'0')+'-'+String(+m[1]).padStart(2,'0');
+  m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(m) return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+  return '';
+}
+function statusKind(s){ s=String(s||'').toLowerCase(); if(s.indexOf('conf')>=0)return 'conf'; if(s.indexOf('canc')>=0)return 'canc'; return 'enq'; }
+function isTest(e){
+  const blob=((e.ref||'')+' '+(e.contact||'')+' '+(e.type||'')+' '+(e.desc||'')).toLowerCase();
+  return e.test===true || /\btest\b|\bdummy\b|\bsample\b|\bxxx\b/.test(blob) || !e.ref;
+}
+function fmtD(iso){ if(!iso) return '—'; const d=new Date(iso+'T00:00:00'); return isNaN(d)?iso:d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
+function fmtShort(iso){ if(!iso) return ''; const d=new Date(iso+'T00:00:00'); return isNaN(d)?'':d.toLocaleDateString('en-GB',{weekday:'short'}); }
+function todayIso(){ return new Date().toISOString().slice(0,10); }
+function key(ref){ return String(ref||'').replace(/[^A-Za-z0-9]+/g,'_'); }
+
+/* map a raw doc (either collection) to a common enquiry shape */
+function mapEnquiry(d){
+  const ref = d.ref || d.bookRef || d.bookingRef || d.reference || '';
+  return {
+    ref: ref,
+    from: isoDate(d.from || d.start || d.arrival || d.date || d.eventDate || ''),
+    to:   isoDate(d.to || d.end || d.departure || ''),
+    contact: d.contact || d.name || d.leadName || d.description || d.desc || '',
+    type: d.type || d.functionType || d.segment || d.category || '',
+    status: d.status || d.bookingStatus || '',
+    room: d.room || d.location || d.roomName || '',
+    delegates: d.delegates || d.pax || d.covers || 0,
+    value: d.value || 0,
+    desc: d.desc || d.description || '',
+    firstSeen: isoDate(d.firstSeen || '') || '',
+    test: d.test===true
+  };
+}
+
+/* ---- load ---- */
+function loadData(){
+  if(!db) return;
+  document.getElementById('list').innerHTML='<div class="empty">Loading live enquiries…</div>';
+  const jobs=[
+    db.collection('hossales_cnb').get().catch(()=>({forEach(){}})),
+    db.collection('hosfunc_functions').get().catch(()=>({forEach(){}})),
+    db.collection('sales_tracker').get().catch(()=>({forEach(){}}))
+  ];
+  Promise.all(jobs).then(([cnb,func,trk])=>{
+    const byRef={};
+    // Guestline feed first, then imported enquiries (import can enrich)
+    func.forEach(doc=>{ const e=mapEnquiry(doc.data()||{}); if(e.ref) byRef[e.ref]=Object.assign(byRef[e.ref]||{}, e); });
+    cnb.forEach(doc=>{ const e=mapEnquiry(doc.data()||{}); if(e.ref) byRef[e.ref]=Object.assign(byRef[e.ref]||{}, e); });
+    TRK={}; trk.forEach(doc=>{ TRK[doc.id]=doc.data()||{}; });
+    ROWS=Object.values(byRef).filter(e=>!isTest(e));
+    draw();
+  }).catch(e=>{ document.getElementById('list').innerHTML='<div class="empty">Couldn\u2019t load ('+esc(e&&e.message||'error')+')</div>'; });
+}
+
+function trkFor(ref){ return TRK[key(ref)]||{}; }
+function dueSoon(t){ const fu=t.followUpDate; return fu && fu<=todayIso(); }
+
+/* ---- summary ---- */
+function renderTiles(){
+  const t=todayIso(); const in30=new Date(Date.now()+30*864e5).toISOString().slice(0,10);
+  let live=0,conf=0,next30=0,due=0,unassigned=0;
+  ROWS.forEach(e=>{
+    const k=statusKind(e.status); const tr=trkFor(e.ref);
+    if(k==='enq') live++; if(k==='conf') conf++;
+    if(e.from && e.from>=t && e.from<=in30 && k!=='canc') next30++;
+    if(dueSoon(tr)) due++;
+    if(k!=='canc' && !tr.owner) unassigned++;
+  });
+  document.getElementById('tiles').innerHTML=
+    tile('live',live,'Live enquiries')+tile('conf',conf,'Confirmed')+tile('',next30,'Next 30 days')+
+    tile('due',due,'Follow-ups due')+tile('',unassigned,'Unassigned');
+}
+function tile(c,n,l){ return '<div class="tile '+c+'"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>'; }
+
+/* ---- draw list ---- */
+function fillOwnerFilter(){
+  const sel=document.getElementById('fowner');
+  sel.innerHTML='<option value="">All owners</option>'+OWNERS.map(o=>'<option>'+o+'</option>').join('')+'<option value="__none">Unassigned</option>';
+}
+function draw(){
+  renderTiles();
+  const q=(document.getElementById('q').value||'').toLowerCase().trim();
+  const fs=document.getElementById('fstatus').value, fo=document.getElementById('fowner').value, sort=document.getElementById('fsort').value;
+  let list=ROWS.slice();
+  list=list.filter(e=>{
+    const k=statusKind(e.status), tr=trkFor(e.ref);
+    if(fs==='active' && k==='canc') return false;
+    if(fs==='enq' && k!=='enq') return false;
+    if(fs==='conf' && k!=='conf') return false;
+    if(fs==='due' && !dueSoon(tr)) return false;
+    if(fo==='__none' && tr.owner) return false;
+    if(fo && fo!=='__none' && tr.owner!==fo) return false;
+    if(q){ const blob=((e.ref||'')+' '+(e.contact||'')+' '+(e.type||'')+' '+(e.room||'')+' '+(tr.owner||'')).toLowerCase(); if(blob.indexOf(q)<0) return false; }
+    return true;
+  });
+  list.sort((a,b)=>{
+    if(sort==='owner'){ return (trkFor(a.ref).owner||'~').localeCompare(trkFor(b.ref).owner||'~'); }
+    if(sort==='recent'){ return (b.firstSeen||'').localeCompare(a.firstSeen||''); }
+    return (a.from||'9999').localeCompare(b.from||'9999');
+  });
+  const el=document.getElementById('list');
+  if(!list.length){ el.innerHTML='<div class="empty">No enquiries match.</div>'; document.getElementById('foot').textContent=''; return; }
+  el.innerHTML=list.map(rowHtml).join('');
+  document.getElementById('foot').textContent=list.length+' of '+ROWS.length+' enquiries · live from Guestline · updated '+new Date().toLocaleString('en-GB');
+}
+function rowHtml(e){
+  const k=statusKind(e.status), tr=trkFor(e.ref);
+  const sc = k==='conf'?'<span class="chip c-conf">Confirmed</span>':k==='canc'?'<span class="chip c-canc">Cancelled</span>':'<span class="chip c-enq">Enquiry</span>';
+  const due = dueSoon(tr)?'<span class="chip c-chase">Follow-up due</span>':'';
+  const ownOpts='<option value="">— allocate —</option>'+OWNERS.map(o=>'<option'+(tr.owner===o?' selected':'')+'>'+o+'</option>').join('');
+  const rk=key(e.ref);
+  return '<div class="row">'+
+    '<div class="dt">'+fmtShort(e.from)+'<br>'+(e.from?fmtD(e.from):'—')+'<small>'+esc(e.ref)+'</small></div>'+
+    '<div><div class="who">'+esc(e.contact||'(no name)')+'</div>'+
+      '<div class="meta">'+sc+(e.type?'<span>'+esc(e.type)+'</span>':'')+(e.room?'<span>📍 '+esc(e.room)+'</span>':'')+(e.delegates?'<span>👥 '+esc(e.delegates)+'</span>':'')+due+'</div></div>'+
+    '<div class="act">'+
+      '<select onchange="setTrk(\''+rk+'\',\'owner\',this.value)">'+ownOpts+'</select>'+
+      '<div class="fu"><input type="date" value="'+esc(tr.followUpDate||'')+'" onchange="setTrk(\''+rk+'\',\'followUpDate\',this.value)">'+
+      '<input type="text" placeholder="note" value="'+esc(tr.followUpNote||'')+'" onchange="setTrk(\''+rk+'\',\'followUpNote\',this.value)"></div>'+
+    '</div>'+
+  '</div>';
+}
+
+/* ---- save allocation/follow-up/notes to sales_tracker ---- */
+function setTrk(rk, field, val){
+  TRK[rk]=TRK[rk]||{}; TRK[rk][field]=val;
+  if(!db) return;
+  const u=firebase.auth().currentUser;
+  db.collection('sales_tracker').doc(rk).set(
+    Object.assign({}, TRK[rk], {updatedAt:new Date().toISOString(), updatedBy:(u&&u.email)||'tracker'}),
+    {merge:true}
+  ).then(()=>{ renderTiles(); }).catch(e=>{ alert('Could not save: '+(e&&e.message||'')); });
+}
+
+document.getElementById('pc').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+</script>
+</body>
+</html>
