@@ -159,3 +159,48 @@ function vDrinks() {
    <div class="card"><h2>Bought from (Xero)</h2><table>${Object.entries(sup).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n"><b>${gbp(v)}</b></td></tr>`).join("") || '<tr><td class="muted">No drinks purchases for these dates.</td></tr>'}</table>
     <p class="muted small">Bills coded to Bar Costs (Drinks) and drinks lines in Restaurant Costs. Bought and sold won't match week by week: deliveries come in batches and stock sits on the shelves — the stocktake evens that out.</p></div></div></div>`;
 }
+
+/* ═════════ COVERS ═════════ */
+/* Breakfast covers come straight from Guestline (inclusive and walk-in). Lunch and dinner covers are counted as main courses sold
+   (Mains, From the grill, Sunday roast) until bookings from ResDiary are connected — a cover is someone who had a main. */
+let COV_VIEW = "day";
+function vCovers() {
+  const bar = periodBar("vCovers"), yd = OPS.yesterday(), days = OPS.days(PL.from, PL.to > yd ? yd : PL.to), D = days.map(plDay), byDay = {}; D.forEach((x) => (byDay[x.date] = x));
+  const row = (x) => { const b = x.bk || {}, dn = x.meals.Dinner, ln = x.meals.Lunch, dd = (x.mealDrinks || {}).Dinner || 0, ld = (x.mealDrinks || {}).Lunch || 0;
+    return { d: x.date, have: x.have, bkIncl: b.have ? b.incl : 0, bkWalk: b.have ? b.walk : 0, bk: b.have ? b.covers : 0, bkVal: b.have ? b.net : 0,
+      dn: scaleUp(dn), dnDishes: dn.q, dnFood: dn.net, dnDrinks: dd, dnKnown: dn.net ? (dn.known || 0) / dn.net : 1, ln: scaleUp(ln), lnDishes: ln.q, lnFood: ln.net, lnDrinks: ld, lnKnown: ln.net ? (ln.known || 0) / ln.net : 1 }; };
+  /* mains are only known for till items matched to a dish; where some sales aren't matched, scale up by the share that is (if at least 30% is) */
+  function scaleUp(m) { const k = m.net ? (m.known || 0) / m.net : 1; return Math.round(k >= 0.3 && k < 1 ? m.mains / k : m.mains); }
+  const R = D.map(row), have = R.filter((r) => r.have), n = have.length || 1, sum = (k) => R.reduce((t, r) => t + (r[k] || 0), 0);
+  const T = { bk: sum("bk"), bkIncl: sum("bkIncl"), bkWalk: sum("bkWalk"), bkVal: sum("bkVal"), dn: sum("dn"), dnDishes: sum("dnDishes"), dnFood: sum("dnFood"), dnDrinks: sum("dnDrinks"), ln: sum("ln"), lnDishes: sum("lnDishes"), lnFood: sum("lnFood"), lnDrinks: sum("lnDrinks") };
+  const known = T.dnFood ? R.reduce((t, r) => t + r.dnKnown * r.dnFood, 0) / T.dnFood : 1, per = (v, c) => (c ? gbp(v / c) : "—"), num = (v) => Math.round(v).toLocaleString("en-GB");
+  const groups = {}; R.forEach((r) => { const k = COV_VIEW === "week" ? OPS.monday(r.d) : COV_VIEW === "weekday" ? String(wdOf(r.d)) : r.d, g = groups[k] || (groups[k] = { k, n: 0, rows: [] }); g.rows.push(r); if (r.have) g.n++; });
+  const G = Object.values(groups).sort((a, b) => (COV_VIEW === "weekday" ? +a.k - +b.k : a.k < b.k ? -1 : 1)).map((g) => { const s = (k) => g.rows.reduce((t, r) => t + (r[k] || 0), 0), dv = COV_VIEW === "weekday" ? Math.max(1, g.n) : 1;
+    return { label: COV_VIEW === "weekday" ? WDL[+g.k] + ` <span class="muted small">(avg of ${g.n})</span>` : COV_VIEW === "week" ? "Week of " + OPS.label(g.k) + (g.rows.length < 7 ? ` <span class="muted small">(${g.rows.length}d)</span>` : "") : OPS.label(g.k) + (g.rows[0].have ? "" : ' <span class="muted small">not in</span>'),
+      bkIncl: s("bkIncl") / dv, bkWalk: s("bkWalk") / dv, bk: s("bk") / dv, bkVal: s("bkVal") / dv, ln: s("ln") / dv, lnVal: (s("lnFood") + s("lnDrinks")) / dv, dn: s("dn") / dv, dnDishes: s("dnDishes") / dv, dnFood: s("dnFood") / dv, dnDrinks: s("dnDrinks") / dv }; });
+  const series = [{ k: "bk", label: "Breakfast", color: MEAL_COL.Breakfast }, { k: "ln", label: "Lunch", color: MEAL_COL.Lunch }, { k: "dn", label: "Dinner", color: MEAL_COL.Dinner }];
+  $("#app").innerHTML = `<h1>Covers</h1><p class="sub">How many people ate at breakfast, lunch and dinner, and what they spent. Breakfast covers come from Guestline (inclusive and walk-in). Lunch and dinner covers are counted as main courses sold, until bookings from ResDiary are connected. Values are net of VAT.</p>${freshStrip()}${bar}
+  <div class="kpis">
+   <div class="kpi"><div class="l">Breakfast covers</div><div class="v">${num(T.bk)}</div><div class="d">${num(T.bkIncl)} inclusive · ${num(T.bkWalk)} walk-in · ${num(T.bk / n)} a day</div></div>
+   <div class="kpi"><div class="l">Breakfast value</div><div class="v">${gbp(T.bkVal)}</div><div class="d">${per(T.bkVal, T.bk)} a cover</div></div>
+   <div class="kpi"><div class="l">Dinner covers</div><div class="v">${num(T.dn)}</div><div class="d">${num(T.dn / n)} a night · ${num(T.dnDishes)} dishes sold</div></div>
+   <div class="kpi"><div class="l">Dinner value</div><div class="v">${gbp(T.dnFood + T.dnDrinks)}</div><div class="d">food ${gbp(T.dnFood)} · drinks ${gbp(T.dnDrinks)}</div></div>
+   <div class="kpi"><div class="l">Dinner spend a head</div><div class="v">${per(T.dnFood + T.dnDrinks, T.dn)}</div><div class="d">food ${per(T.dnFood, T.dn)} · drinks ${per(T.dnDrinks, T.dn)}</div></div>
+   <div class="kpi"><div class="l">Lunch covers</div><div class="v">${num(T.ln)}</div><div class="d">${gbp(T.lnFood + T.lnDrinks)} · ${per(T.lnFood + T.lnDrinks, T.ln)} a head</div></div></div>
+  ${known < 0.97 ? `<div class="note" style="margin-bottom:14px">${known >= 0.3 ? `${pct(known)} of dinner food sales are matched to a dish. Covers are counted from the mains in those sales and scaled up for the rest, so they're an estimate.` : `Only ${pct(known)} of dinner food sales are matched to a dish, too little to count covers from mains.`} Match the remaining till items on the P&L page to make it exact.</div>` : ""}
+  <div class="card"><div class="row"><h2 style="margin:0">Covers by day</h2><span class="sp"></span><span class="muted small">Hover or tap a day · tap a colour to hide it</span></div><div id="covch" style="margin-top:8px"></div></div>
+  <div class="card"><div class="row"><h2 style="margin:0">Covers and value</h2><span class="sp"></span>${[["day", "By day"], ["week", "By week"], ["weekday", "By day of the week"]].map(([k, l]) => `<button class="btn ${COV_VIEW === k ? "" : "ghost"} sm" onclick="COV_VIEW='${k}';vCovers()">${l}</button>`).join("")}<button class="btn ghost sm noprint" onclick="covCsv()">Download CSV</button></div>
+   <div class="scroll" style="margin-top:10px"><table><tr><th></th><th class="n" colspan="3" style="text-align:center">Breakfast covers</th><th class="n">Breakfast value</th><th class="n">Lunch covers</th><th class="n">Lunch value</th><th class="n">Dinner covers</th><th class="n">Dinner dishes</th><th class="n">Dinner food</th><th class="n">Dinner drinks</th><th class="n">Dinner a head</th></tr>
+   <tr><th>${COV_VIEW === "weekday" ? "Day (average)" : COV_VIEW === "week" ? "Week" : "Day"}</th><th class="n">Incl.</th><th class="n">Walk-in</th><th class="n">Total</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr>
+   ${G.map((g) => `<tr><td>${g.label}</td><td class="n">${num(g.bkIncl)}</td><td class="n">${num(g.bkWalk)}</td><td class="n"><b>${num(g.bk)}</b></td><td class="n">${gbp(g.bkVal)}</td><td class="n">${num(g.ln)}</td><td class="n">${gbp(g.lnVal)}</td><td class="n"><b>${num(g.dn)}</b></td><td class="n muted">${num(g.dnDishes)}</td><td class="n">${gbp(g.dnFood)}</td><td class="n">${gbp(g.dnDrinks)}</td><td class="n">${per(g.dnFood + g.dnDrinks, g.dn)}</td></tr>`).join("")}
+   <tr class="foot"><td><b>${COV_VIEW === "weekday" ? "Average day" : "Total"}</b></td>${(() => { const dv = COV_VIEW === "weekday" ? n : 1; return `<td class="n">${num(T.bkIncl / dv)}</td><td class="n">${num(T.bkWalk / dv)}</td><td class="n"><b>${num(T.bk / dv)}</b></td><td class="n"><b>${gbp(T.bkVal / dv)}</b></td><td class="n">${num(T.ln / dv)}</td><td class="n">${gbp((T.lnFood + T.lnDrinks) / dv)}</td><td class="n"><b>${num(T.dn / dv)}</b></td><td class="n muted">${num(T.dnDishes / dv)}</td><td class="n"><b>${gbp(T.dnFood / dv)}</b></td><td class="n"><b>${gbp(T.dnDrinks / dv)}</b></td><td class="n"><b>${per(T.dnFood + T.dnDrinks, T.dn)}</b></td>`; })()}</tr></table></div>
+   <p class="muted small" style="margin-top:8px">Breakfast value is covers × price, net of VAT (inclusive at the room-rate allowance, walk-in at the menu price — set in Breakfast). Dinner drinks are drinks rung through the dinner tills; bar drinks outside dinner aren't included here.</p></div>`;
+  stackChart("#covch", days, series, (d, k) => { const r = R.find((x) => x.d === d); return r ? r[k] : 0; }, { aria: "Covers by day", fmt: (v) => Math.round(v).toLocaleString("en-GB"),
+    tip: (d) => { const r = R.find((x) => x.d === d); return r && r.have ? `<div class="muted small" style="margin-top:4px">Breakfast ${gbp(r.bkVal)} (${r.bkIncl} incl · ${r.bkWalk} walk-in)<br>Dinner ${gbp(r.dnFood + r.dnDrinks)} · ${per(r.dnFood + r.dnDrinks, r.dn)} a head</div>` : '<div class="muted small">Not in yet</div>'; } });
+  window._cov = { R };
+}
+function covCsv() {
+  const R = (window._cov || {}).R || [], h = ["Date", "Breakfast inclusive", "Breakfast walk-in", "Breakfast covers", "Breakfast value", "Lunch covers", "Lunch food", "Lunch drinks", "Dinner covers", "Dinner dishes", "Dinner food", "Dinner drinks"];
+  const csv = [h.join(",")].concat(R.map((r) => [r.d, r.bkIncl, r.bkWalk, r.bk, r.bkVal.toFixed(2), r.ln, r.lnFood.toFixed(2), r.lnDrinks.toFixed(2), r.dn, r.dnDishes, r.dnFood.toFixed(2), r.dnDrinks.toFixed(2)].join(","))).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "clarendon-covers.csv"; a.click();
+}
