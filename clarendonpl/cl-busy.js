@@ -70,7 +70,7 @@ function figureChecks(F) {
   add("Profit", T.profit, "P&L", T.net - T.food + T.drinks - T.dcost - T.sf - T.lab - T.util, "food & drink sales − their cost − staff meals − staff − utilities");
   add("Drinks sales", sum((x) => x.drinks), "added up day by day", Object.values(T.drinkLines).reduce((t, v) => t + v.n, 0), "added up by drink");
   if (MODE() === "actual") { const from = F[0] && F[0].d, to = F.length && F[F.length - 1].d; let xl = 0; Object.keys(S.docs).filter((k) => k.startsWith("buy__")).forEach((k) => (S.docs[k].lines || []).forEach((l) => { if (l.cat === "Food" && l.d >= from && l.d <= to) xl += l.net; }));
-    add("Food purchases", T.food, "P&L food cost (actual)", xl, "Xero food lines for these dates"); }
+    add("Food purchases", F.filter((x) => !x.costEst).reduce((t, x) => t + x.food, 0), "P&L food cost (actual), days with Xero bills", xl, "Xero food lines for these dates"); }
   const sbk = S.docs.cfg__staffbook; if (sbk && sbk.months) Object.entries(sbk.months).forEach(([m, M]) => { const ds = F.filter((x) => x.d.startsWith(m) && x.d >= sbk.from && x.d <= sbk.to); if (ds.length !== M.daysCovered) return;
     add("Staff cost " + new Date(m + "-15").toLocaleDateString("en-GB", { month: "long" }), ds.reduce((t, x) => t + x.labour, 0), "P&L, day by day", ["Kitchen", "Restaurant", "Bar"].reduce((t, k) => t + M.dept[k].xero + M.dept[k].moved + M.dept[k].est, 0), "Xero departments + F&B shifts paid elsewhere"); });
   const up = S.docs.cfg__payroll; if (!sbk && up && up.checks) { const days = OPS.days(up.from, up.to); let sal = 0; days.forEach((d) => { const L = S.docs["labour__" + d]; if (L && L.people) L.people.forEach((p) => { if (p.pay === "salaried") sal += p.c; }); });
