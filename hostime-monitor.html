@@ -7,7 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="HosTIME">
-<link rel="manifest" href="data:application/json,%7B%22name%22%3A%22HosTIME%20Monitor%22%2C%22short_name%22%3A%22HosTIME%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%231a2b3a%22%2C%22theme_color%22%3A%22%231a2b3a%22%2C%22start_url%22%3A%22.%22%7D">
+<link rel="apple-touch-icon" href="hostime-icon.png">
+<link rel="icon" type="image/png" href="hostime-icon.png">
+<link rel="manifest" href="data:application/json,%7B%22name%22%3A%22HosTIME%20Monitor%22%2C%22short_name%22%3A%22HosTIME%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%231a2b3a%22%2C%22theme_color%22%3A%22%231a2b3a%22%2C%22start_url%22%3A%22.%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22hostime-icon.png%22%2C%22sizes%22%3A%22180x180%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
 <title>HosTIME Monitor — Brandon Hall Hotel &amp; Spa</title>
 <style>
   :root{ --navy:#1a2b3a; --ink:#1a2230; --muted:#64707f; --line:#e3e7ee; --bg:#eef1f5;
@@ -91,7 +93,7 @@
   .login{max-width:360px;margin:50px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 10px 40px rgba(26,43,58,.12)}
   .login h1{font-size:19px;margin-bottom:4px}.login p{font-size:13px;color:var(--muted);margin-bottom:14px}
   .login label{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;display:block;margin:12px 0 5px}
-  .login input{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;font-size:16px}
+  .login input,.login select{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink)}
   .login button{width:100%;margin-top:16px;background:var(--navy);color:#fff;border:none;border-radius:11px;padding:13px;font:800 15px system-ui;cursor:pointer}
   .login .err{color:var(--red);font-size:13px;min-height:16px;margin-top:8px}
   #ov{display:none;position:fixed;inset:0;background:rgba(8,12,18,.88);z-index:60;align-items:center;justify-content:center;padding:20px}
@@ -111,9 +113,13 @@
 <!-- LOGIN -->
 <div id="loginView" class="login" style="display:none">
   <h1>HosTIME Monitor</h1>
-  <p>Sign in with your HosPEOPLE / HosPRO login to monitor attendance.</p>
-  <label>Email</label>
-  <input id="li-email" type="email" autocomplete="username" placeholder="you@brandonhall.portal">
+  <p>Select your name and enter your password once — this device stays signed in afterwards.</p>
+  <label>Who's this?</label>
+  <select id="li-who">
+    <option value="ajay.kawa@brandonhall.portal">Ajay</option>
+    <option value="raj.kumar@brandonhall.portal">Raj</option>
+    <option value="alia.taub@brandonhall.portal">Alia</option>
+  </select>
   <label>Password</label>
   <input id="li-pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
   <button onclick="doLogin()">Sign in</button>
@@ -205,9 +211,12 @@ if(auth){ auth.onAuthStateChanged(u=>{
   if(u && !u.isAnonymous){ $('loginView').style.display='none'; $('app').style.display='block'; $('tabbar').style.display='flex'; $('logout').style.display='inline-block'; $('liveind').style.display='flex'; boot(); }
   else { $('loginView').style.display='block'; $('app').style.display='none'; $('tabbar').style.display='none'; $('logout').style.display='none'; $('liveind').style.display='none'; }
 }); } else { $('loginView').style.display='block'; }
-function doLogin(){ const e=($('li-email').value||'').trim(), p=$('li-pass').value||''; const err=$('li-err'); err.textContent='';
-  if(!e||!p){ err.textContent='Enter your email and password.'; return; }
-  auth.signInWithEmailAndPassword(e,p).catch(()=>{ err.textContent='Could not sign in — check your details.'; }); }
+function doLogin(){ const e=$('li-who').value, p=$('li-pass').value||''; const err=$('li-err'); err.textContent='';
+  if(!p){ err.textContent='Enter your password.'; return; }
+  (auth.setPersistence?auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL):Promise.resolve())
+    .catch(()=>{})
+    .then(()=> auth.signInWithEmailAndPassword(e,p))
+    .catch(()=>{ err.textContent='Could not sign in — check your password.'; }); }
 function doLogout(){ if(auth) auth.signOut(); }
 
 /* ---- shift parsing ---- */
