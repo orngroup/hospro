@@ -38,6 +38,7 @@ function vStaffMenu() {
    <div><label class="l">Day 1 is (a Monday)</label><input class="in" type="date" style="width:170px" value="${c.start}" onchange="smSet('start',this.value)"></div>
    <div><label class="l">Staff fed a day</label><input class="in" style="width:110px" inputmode="numeric" value="${c.heads ?? ""}" onchange="smSet('heads',num(this.value))"></div>
    <span class="sp"></span><button class="btn gold" onclick="smNewDish()">+ New staff dish</button></div></div>
+  ${typeof smCheapestCard === "function" ? smCheapestCard() : ""}
   <div class="kpis"><div class="kpi"><div class="l">Cycle cost</div><div class="v">${gbp(tot)}</div><div class="d">${L} days</div></div><div class="kpi"><div class="l">A week</div><div class="v">${gbp(tot / weeks)}</div></div>
    <div class="kpi"><div class="l">A day (average)</div><div class="v">${gbp(tot / L)}</div></div><div class="kpi"><div class="l">A head a day</div><div class="v">${c.heads ? gbp(tot / L / c.heads) : "—"}</div><div class="d">${c.heads || "?"} staff</div></div></div>
   <div class="card"><div class="scroll"><table>${Array.from({ length: weeks }, (_, w) => `<tr>${Array.from({ length: 7 }, (_, k) => cell(w * 7 + k)).join("")}</tr>`).join("")}</table></div></div>`;
