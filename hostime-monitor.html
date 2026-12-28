@@ -105,25 +105,22 @@
 <div class="top">
   <span class="logo">HosTIME</span><span class="tag">Monitor</span>
   <span class="sp">
-    <span class="live" id="liveind" style="display:none"><span class="dot"></span>Live</span>
-    <button class="ic" id="logout" onclick="doLogout()" style="display:none">Sign out</button>
+    <span class="live" id="liveind"><span class="dot"></span>Live</span>
+    <button class="ic" id="logout" onclick="switchName()">Switch</button>
   </span>
 </div>
 
 <!-- LOGIN -->
-<div id="loginView" class="login" style="display:none">
+<div id="pickView" class="login" style="display:none">
   <h1>HosTIME Monitor</h1>
-  <p>Pick your name and enter your password once — this device stays signed in afterwards.</p>
-  <label>Who's this?</label>
-  <select id="li-who">
-    <option value="ajay.kawa@brandonhall.portal">Ajay</option>
-    <option value="raj.kumar@brandonhall.portal">Raj</option>
-    <option value="alia.taub@brandonhall.portal">Alia</option>
+  <p>Who's viewing? We'll remember you on this device.</p>
+  <label>Name</label>
+  <select id="pk-who">
+    <option>Ajay</option>
+    <option>Raj</option>
+    <option>Alia</option>
   </select>
-  <label>Password</label>
-  <input id="li-pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
-  <button onclick="doLogin()">Sign in</button>
-  <div class="err" id="li-err"></div>
+  <button onclick="pickName()">Continue</button>
 </div>
 
 <!-- APP -->
@@ -180,14 +177,13 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const CFG={ apiKey:"AIzaSyDnPWrPGInDRTCF1Go710XC_8_77l_72i0", authDomain:"brandonhall-7bdef.firebaseapp.com",
   projectId:"brandonhall-7bdef", storageBucket:"brandonhall-7bdef.firebasestorage.app",
   messagingSenderId:"391317900568", appId:"1:391317900568:web:643c9d6691f7f16d65226d" };
-let db=null, auth=null;
-try{ firebase.initializeApp(CFG); db=firebase.firestore(); auth=firebase.auth(); }catch(e){}
+let db=null;
+try{ firebase.initializeApp(CFG); db=firebase.firestore(); }catch(e){}
 
 const DEPTS=[
  {id:'admin',name:'Admin / Events',col:'#be185d'},{id:'reception',name:'Reception',col:'#4a86c7'},
@@ -206,18 +202,12 @@ function normName(n){return String(n||'').toLowerCase().replace(/[^a-z]/g,'');}
 function dk(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function initials(n){return String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();}
 
-/* ---- auth (sign in once per device; session persists) ---- */
-if(auth){ auth.onAuthStateChanged(u=>{
-  if(u && !u.isAnonymous){ $('loginView').style.display='none'; $('app').style.display='block'; $('tabbar').style.display='flex'; $('logout').style.display='inline-block'; $('liveind').style.display='flex'; boot(); }
-  else { $('loginView').style.display='block'; $('app').style.display='none'; $('tabbar').style.display='none'; $('logout').style.display='none'; $('liveind').style.display='none'; }
-}); } else { $('loginView').style.display='block'; }
-function doLogin(){ const e=$('li-who').value, p=$('li-pass').value||''; const err=$('li-err'); err.textContent='';
-  if(!p){ err.textContent='Enter your password.'; return; }
-  (auth.setPersistence?auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL):Promise.resolve())
-    .catch(()=>{})
-    .then(()=> auth.signInWithEmailAndPassword(e,p))
-    .catch(()=>{ err.textContent='Could not sign in — check your password.'; }); }
-function doLogout(){ if(auth) auth.signOut(); }
+/* ---- name gate (no login — the live feed is public and photo-free) ---- */
+const NAMEKEY='htmon_name';
+function startApp(){ $('pickView').style.display='none'; $('app').style.display='block'; $('tabbar').style.display='flex'; boot(); }
+function pickName(){ try{ localStorage.setItem(NAMEKEY,$('pk-who').value); }catch(e){} startApp(); }
+function switchName(){ try{ localStorage.removeItem(NAMEKEY); }catch(e){} location.reload(); }
+(function init(){ let n=null; try{ n=localStorage.getItem(NAMEKEY); }catch(e){} if(n) startApp(); else $('pickView').style.display='block'; })();
 
 /* ---- shift parsing ---- */
 function parseRange(r){ const m=String(r).match(/(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})/); if(!m)return null;
@@ -230,33 +220,31 @@ function hhmm(m){ if(m==null)return '—'; m=((m%1440)+1440)%1440; return String
 function hrs(m){ if(m==null)return '—'; return (m/60).toFixed(1)+'h'; }
 
 /* ---- data ---- */
-let ROTA={staff:[],rota:{},depts:[]}, PUNCHES=[], NEXTOUTS=[], UNSUB=null, DAYOFF=0, WKOFF=0, BOOTED=false, CURTAB='live', LAST_ROWS=[], TIMER=null;
+let ROTA={staff:[],rota:{},depts:[]}, LIVE=[], PUNCHES=[], NEXTOUTS=[], UNSUB=null, DAYOFF=0, WKOFF=0, BOOTED=false, CURTAB='live', LAST_ROWS=[], TIMER=null;
 const EARLY=360; // a clock-out before 06:00 belongs to the previous day's shift, not this one
 async function boot(){
   if(BOOTED) return; BOOTED=true;
+  if(!db){ $('liveBody').innerHTML='<div class="empty">Offline.</div>'; return; }
   try{ const rs=await db.collection('hospro_public').doc('rota').get();
     if(rs.exists){ const d=rs.data()||{}; ROTA={staff:d.staff||[], rota:d.rota||{}, depts:d.depts||[]}; } }catch(e){}
-  watchDay(); renderWeek();
+  renderWeek();
+  // Live attendance — a public, photo-free snapshot published by the publishLiveAttendance function.
+  UNSUB=db.collection('hospro_public').doc('live').onSnapshot(s=>{
+    LIVE=((s.data()||{}).punches)||[]; refreshDay();
+  }, ()=>{ $('liveBody').innerHTML='<div class="empty">Live feed not reachable yet \u2014 once the function is deployed and the rule is live, this fills in.</div>'; });
   if(!TIMER) TIMER=setInterval(()=>{ if(CURTAB==='live') renderLive(); }, 60000); // refresh time-based statuses each minute
 }
 function curDate(){ const d=new Date(); d.setDate(d.getDate()+DAYOFF); d.setHours(12,0,0,0); return d; }
-function watchDay(){
-  if(UNSUB){ try{UNSUB();}catch(e){} UNSUB=null; }
+function refreshDay(){
   const day=dk(curDate());
   $('dlabel').textContent=curDate().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});
-  if(!db) return;
-  UNSUB=db.collection('clock_punches').where('date','==',day).onSnapshot(qs=>{
-    PUNCHES=[]; qs.forEach(doc=>{ const v=doc.data()||{}; v._id=doc.id; PUNCHES.push(v); }); renderLive();
-  }, ()=>{ $('liveBody').innerHTML='<div class="empty">Could not load clock-ins — check your access.</div>'; });
-  // also load the NEXT morning's early clock-outs, to close shifts that ran past midnight
-  const nd=new Date(curDate()); nd.setDate(nd.getDate()+1);
-  NEXTOUTS=[];
-  db.collection('clock_punches').where('date','==',dk(nd)).get().then(qs=>{
-    NEXTOUTS=[]; qs.forEach(doc=>{ const v=doc.data()||{}; if(v.type==='out' && v.mins!=null && v.mins<EARLY) NEXTOUTS.push(v); }); renderLive();
-  }).catch(()=>{});
+  PUNCHES=LIVE.filter(p=>p.date===day);
+  const nd=new Date(curDate()); nd.setDate(nd.getDate()+1); const ndk=dk(nd);
+  NEXTOUTS=LIVE.filter(p=>p.date===ndk && p.type==='out' && p.mins!=null && p.mins<EARLY);
+  renderLive();
 }
-function navDay(n){ DAYOFF+=n; watchDay(); }
-function goToday(){ DAYOFF=0; watchDay(); }
+function navDay(n){ DAYOFF+=n; refreshDay(); }
+function goToday(){ DAYOFF=0; refreshDay(); }
 
 /* ---- build rows for the selected day ---- */
 function buildRows(){
