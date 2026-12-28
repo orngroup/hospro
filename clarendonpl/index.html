@@ -102,10 +102,10 @@ label.l{display:block;font-size:14px;font-weight:500;color:var(--ink);margin:12p
 <script src="../firebase-config.js"></script>
 <script src="../hosfire-defs.js"></script>
 <script src="cl-seed.js?v=20261223b"></script>
-<script src="cl-ops.js?v=20261228e"></script>
+<script src="cl-ops.js?v=20261228f"></script>
 <script src="cl-dash.js?v=20261228a"></script>
-<script src="cl-busy.js?v=20261228c"></script>
-<script src="cl-staff.js?v=20261228b"></script>
+<script src="cl-busy.js?v=20261228d"></script>
+<script src="cl-staff.js?v=20261228c"></script>
 <script>
 /* The Clarendon — brandon.hospro.co.uk/clarendonpl (22 Dec 2026, v3; was Menu Builder at /menubuilder)
    Ingredients (£ per kg / litre / each) → prep recipes (batch ÷ portions) → dishes (lines of ingredients, preps or £) → menus (prices) → GP.
@@ -429,7 +429,7 @@ function vIngs() {
 
 /* ── settings ── */
 function vSettings() {
-  $("#app").innerHTML = `<h1>Settings</h1><div class="card" style="max-width:560px"><label class="l">Target food GP %</label><input class="in" style="max-width:140px" inputmode="decimal" value="${(S.settings.target * 100).toFixed(0)}" onchange="S.settings.target=(num(this.value)||70)/100;Data.putSettings();toast('Saved')">
+  $("#app").innerHTML = `<h1>Settings</h1>${typeof dataSources === "function" ? dataSources() : ""}<div class="card" style="max-width:560px"><label class="l">Target food GP %</label><input class="in" style="max-width:140px" inputmode="decimal" value="${(S.settings.target * 100).toFixed(0)}" onchange="S.settings.target=(num(this.value)||70)/100;Data.putSettings();toast('Saved')">
   <label class="l">VAT in menu prices %</label><input class="in" style="max-width:140px" inputmode="decimal" value="${(S.settings.vat * 100).toFixed(0)}" onchange="S.settings.vat=(num(this.value)??20)/100;Data.putSettings();toast('Saved')">
   <h3>David's costings from Menu Builder</h3><p class="small muted">The Clarendon works on its own copy. Menu Builder (brandon.hospro.co.uk/menubuilder) is left as it is for David. ${S.docs.cfg__sync ? `Last copied ${new Date(S.docs.cfg__sync.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} by ${esc(S.docs.cfg__sync.by)} (${S.docs.cfg__sync.n} items).` : ""}</p>
   <button class="btn gold sm" onclick="syncMB()">Copy David's latest from Menu Builder</button>
