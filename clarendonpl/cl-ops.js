@@ -12,7 +12,7 @@
 /* ── shared ── */
 const OPS = {
   doc: (id) => S.docs[id],
-  async put(id, x) { x.updatedBy = S.user; x.updatedAt = Date.now(); S.docs[id] = x; return Data.putDoc(id, x); },
+  async put(id, x) { x.updatedBy = S.user; x.updatedAt = Date.now(); const clean = JSON.parse(JSON.stringify(x)); S.docs[id] = clean; return Data.putDoc(id, clean); },   // Firestore refuses fields that are undefined, so they are dropped before saving
   plCfg() { return Object.assign({ outlets: ["Restaurant food", "Bar food", "Room service", "Afternoon tea"], unmatchedPct: 0.30, onCostPct: 0 }, S.docs["cfg__pl"] || {}); },
   day: (d, n) => { const t = new Date(d + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); },
   days(a, b) { const o = []; for (let d = a; d <= b; d = OPS.day(d, 1)) o.push(d); return o; },
