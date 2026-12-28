@@ -17,12 +17,19 @@ function sbMatch(rotaName, emps) {
   return top.length === 1 ? top[0].e : null;
 }
 
-async function staffBookUpload() {
-  const f = $("#sbf") && $("#sbf").files[0]; if (!f) return toast("Choose the staffing workbook first");
-  await loadXLSX(); const wb = XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true });
-  const sheet = (re) => { const n = wb.SheetNames.find((x) => re.test(x)); return n ? XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: "" }) : null; };
-  const rotaA = sheet(/^rota/i), empA = sheet(/employee detail/i), monA = sheet(/xero monthly/i), dayA = sheet(/^daily$/i), depA = sheet(/daily by department/i), hrsA = sheet(/daily hours/i);
-  if (!rotaA || !empA || !monA) return toast("This doesn't look like the staffing workbook (needs the Rota, Employee detail and Staff cost (Xero monthly) sheets)");
+/* the workbook's sheets are kept (management only) so clock-ins brought in later can be merged without uploading it again */
+const SB_PACK = (A) => A && A.map((r) => r.map((v) => (v instanceof Date ? "D:" + ymd(v) : v)));
+const SB_UNPACK = (A) => A && A.map((r) => r.map((v) => (typeof v === "string" && /^D:\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(+v.slice(2, 6), +v.slice(7, 9) - 1, +v.slice(10, 12)) : v)));
+async function staffBookUpload(rebuild) {
+  let f = !rebuild && $("#sbf") && $("#sbf").files[0], rotaA, empA, monA, dayA, depA, hrsA;
+  if (rebuild) { const R = S.docs.cfg__sbraw; if (!R || !R.json) return toast("Upload the staffing workbook once first"); let J; try { J = JSON.parse(R.json); } catch (e) { return toast("The saved workbook couldn't be read — upload it again"); }
+    [rotaA, empA, monA, dayA, depA, hrsA] = ["rota", "emp", "mon", "day", "dep", "hrs"].map((k) => SB_UNPACK(J[k])); f = { name: R.file }; }
+  else { if (!f) return toast("Choose the staffing workbook first");
+    await loadXLSX(); const wb = XLSX.read(await f.arrayBuffer(), { type: "array", cellDates: true });
+    const sheet = (re) => { const n = wb.SheetNames.find((x) => re.test(x)); return n ? XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: "" }) : null; };
+    rotaA = sheet(/^rota/i); empA = sheet(/employee detail/i); monA = sheet(/xero monthly/i); dayA = sheet(/^daily$/i); depA = sheet(/daily by department/i); hrsA = sheet(/daily hours/i);
+    if (!rotaA || !empA || !monA) return toast("This doesn't look like the staffing workbook (needs the Rota, Employee detail and Staff cost (Xero monthly) sheets)");
+    await OPS.put("cfg__sbraw", { at: Date.now(), file: f.name, json: JSON.stringify({ rota: SB_PACK(rotaA), emp: SB_PACK(empA), mon: SB_PACK(monA), day: SB_PACK(dayA), dep: SB_PACK(depA), hrs: SB_PACK(hrsA) }) }); }
   const hdr = (A, first) => A.findIndex((r) => String(r[0]).trim() === first);
   /* rota rows: date, dept, name, shift, hours, planned cost, type */
   const ri = hdr(rotaA, "Date"), rota = rotaA.slice(ri + 1).filter((r) => r[0] instanceof Date).map((r) => ({ d: ymd(r[0]), dept: String(r[2]).trim(), n: String(r[3]).trim(), shift: String(r[4]).trim().replace(/-/g, "–"), h: +r[5] || 0, plan: +r[6] || 0, type: String(r[7]).trim() }));
@@ -49,7 +56,7 @@ async function staffBookUpload() {
   const hotelUp = {}; months.forEach((m) => { const deptSum = Object.entries(xdept[m] || {}).filter(([k]) => !/direct wages/i.test(k)).reduce((t, [, v]) => t + v, 0); hotelUp[m] = item[m] ? deptSum / item[m] : 1; });
   /* HosTIME clock-ins (optional): what people actually clocked. Kept as a compact copy so the workbook can be re-uploaded on its own */
   const HT_DEPT = { Kitchen: "Kitchen", "Restaurant F&B": "Restaurant", "Restaurant / F&B": "Restaurant", Restaurant: "Restaurant", Bar: "Bar" };
-  let htRows = null; const hf = $("#sbh") && $("#sbh").files[0];
+  let htRows = null; const hf = !rebuild && $("#sbh") && $("#sbh").files[0];
   if (hf) { const H = parseCSV(await hf.text()); if (!H.length || !("Actual hours" in H[0])) return toast("The second file doesn't look like the HosTIME export");
     htRows = H.filter((r) => HT_DEPT[String(r.Department).trim()] && /^\d{4}-\d{2}-\d{2}$/.test(r.Date)).map((r) => [String(r.Staff).trim(), HT_DEPT[String(r.Department).trim()], r.Date, r["Clock in"] || "", r["Clock out"] || "", +r["Actual hours"] || 0, String(r.Status || "").trim()]);
     await OPS.put("cfg__hostime", { at: Date.now(), file: hf.name, from: htRows.map((r) => r[2]).sort()[0], to: htRows.map((r) => r[2]).sort().pop(), rowsJson: JSON.stringify(htRows) }); }
@@ -57,7 +64,7 @@ async function staffBookUpload() {
   /* match each rota name once */
   const memo = {}, who = (n) => (n in memo ? memo[n] : (memo[n] = sbMatch(n, emps)));
   const fbRows = rota.filter((r) => SB_DEPT[r.dept]);
-  const clockBy = new Map(), clockLost = {}; (htRows || []).forEach(([n, dept, d, ci, co, h, st]) => { const e = who(n); if (!e) { if (h > 0) (clockLost[n] = clockLost[n] || []).push(d); return; }
+  const clockBy = new Map(), clockLost = {}; (htRows || []).forEach(([n, dept, d, ci, co, h, st]) => { const e = who(n); if (!e) { if (h > 0 && dept) (clockLost[n] = clockLost[n] || []).push(d); return; }
     if (!clockBy.has(e)) clockBy.set(e, {}); const C = clockBy.get(e), ok = ci && co && ci !== "—" && co !== "—", x = C[d] || (C[d] = { h: 0, clk: "", st: "", dept });
     x.h += h; if (ok) x.clk = x.clk ? x.clk + " + " + ci + "–" + co : ci + "–" + co; if (st && st !== "—" && !/not rostered|on time/i.test(st)) x.st = x.st || st; });
   /* the days a person actually worked in a month: clocked hours where they clocked in, otherwise the rota.
@@ -65,7 +72,7 @@ async function staffBookUpload() {
   const sbWork = (e, rows, m, defDept) => { const C = clockBy.get(e) || {}, byDay = {};
     rows.forEach((r) => { const x = byDay[r.d] || (byDay[r.d] = { d: r.d, dept: SB_DEPT[r.dept] || defDept, rh: 0, rs: "", plan: 0 }); x.rh += r.h; x.plan += r.plan || 0; x.rs = x.rs ? x.rs + " + " + r.shift : r.shift; });
     const inHT = (d) => htFrom && d >= htFrom && d <= htTo, rd = Object.keys(byDay).filter(inHT), regular = rd.length >= 3 && rd.filter((d) => C[d] && C[d].h > 0).length / rd.length >= 0.5;
-    Object.keys(C).filter((d) => d.startsWith(m) && C[d].h > 0 && !byDay[d]).forEach((d) => (byDay[d] = { d, dept: C[d].dept || defDept, rh: 0, rs: "", plan: 0 }));
+    Object.keys(C).filter((d) => d.startsWith(m) && C[d].h > 0 && !byDay[d] && (C[d].dept || SB_DEPT[e.dept])).forEach((d) => (byDay[d] = { d, dept: C[d].dept || defDept, rh: 0, rs: "", plan: 0 }));
     return Object.values(byDay).sort((a, b) => a.d.localeCompare(b.d)).map((x) => { const c = C[x.d];
       if (c && c.h > 0) return { ...x, h: c.h, ch: c.h, shift: c.clk || "clocked", st: /late|early/i.test(c.st) ? c.st : "", how: `clock-in ${c.clk || ""} (${Math.round(c.h * 10) / 10}h)${x.rs ? " · rota " + x.rs : " · not on the rota"}` };
       if (regular && inHT(x.d) && !(c && /no clock-out/i.test(c.st))) return { ...x, h: 0, ch: 0, shift: "", st: "No show", how: `on the rota ${x.rs}, no clock-in — clocks in on most shifts, so not counted as worked` };
@@ -261,10 +268,46 @@ function dataSources() {
    ${row("Staffing workbook — whole hotel day by day", "comes with the workbook above", "Upload", hd && hd.at, sb && sb.from, sb && sb.to, "Whole hotel revenue, occupancy and all-staff cost (Sales & staffing → Whole hotel)", hd ? true : false)}
    ${row("HosTIME + payroll export", "Staff cost → Update from HosTIME and payroll", "Upload", up && up.at, up && up.from, up && up.to, sb ? "Replaced by the staffing workbook for the workbook's dates; only used outside them" : "Staff cost by person and shift", sb ? null : up ? up.to >= OPS.day(yd, -7) : false)}
    ${row("Guestline rota totals", "every morning at 06:20, for days with no staff upload", "Automatic", lr && lr.lastRun, rota[0], rota[rota.length - 1], "Staff cost estimate for days after the last staff upload (rota hours × rate, no names)", null)}
+   ${(() => { const h = S.docs.cfg__hostime; return row("HosTIME — clock-ins", h && h.live ? "Staff cost → Clock-ins from HosTIME (live), with your HosPRO login" : "HosTIME export uploaded with the workbook", h && h.live ? "Live" : "Upload", h && h.at, h && h.from, h && h.to, "Who actually clocked in and when; no-shows; days worked", h ? h.to >= OPS.day(OPS.yesterday(), -2) : false); })()}
    ${(() => { const f = S.docs.cfg__forward; return row("Guestline — rooms on the books (next 90 nights)", "2027 Jan–Mar → Get latest from Guestline (HosBUSINESS sign-in)", "Live", f && f.at, f && f.from, f && f.to, "Forward rooms for the 2027 Jan–Mar plan", f ? Date.now() - f.at < 7 * 864e5 : false); })()}
    ${row("Xero — food and drinks purchases", "Food purchases → pull from Xero", "Live", bAt, bDates[0], bDates[bDates.length - 1], "Actual food cost and drinks cost (Actual purchases mode), Food purchases page", bDates.length ? bDates[bDates.length - 1] >= OPS.day(yd, -10) : false)}
    ${row("David's costings — Menu Builder", "Settings → Copy David's latest", "Upload", S.docs.cfg__sync && S.docs.cfg__sync.at, null, null, "Cost of each dish (Menu costing mode), staff meals", null)}
    ${row("Utilities", "set in P&L settings: £" + Math.round(OPS.plCfg().utilMonth == null ? 30000 : OPS.plCfg().utilMonth).toLocaleString("en-GB") + " a month × " + Math.round((OPS.plCfg().utilShare == null ? 0.3 : OPS.plCfg().utilShare) * 100) + "% F&B", "Fixed", null, null, null, "F&B share of utilities, per day", null)}
    ${row("Drinks cost", MODE() === "actual" ? "what was bought, from Xero (not a stocktake)" : Math.round((OPS.plCfg().drinkPct == null ? 0.3 : OPS.plCfg().drinkPct) * 100) + "% of drinks sales", "Fixed", null, null, null, "No stocktake loaded yet — opening + bought − closing stock replaces this once counts are in", null)}
    </table></div></div>`;
+}
+
+/* ═════════ HosTIME LIVE — bring in clock-ins straight from HosTIME ═════════
+   Clock-ins (clock_punches) can only be read by a HosPRO manager account, so this signs in a second, separate connection with your
+   HosPRO email and password (the same as the HosTIME report). Nothing is stored except the hours, times and status by person and day;
+   no photos. Only the days since the last HosTIME data are pulled again, then the staff days are rebuilt from the saved workbook. */
+function hostimeLive() {
+  const ht = S.docs.cfg__hostime, sb = S.docs.cfg__staffbook, yd = OPS.yesterday();
+  const from = ht && ht.to ? OPS.day(ht.to < yd ? ht.to : yd, -2) : (sb ? sb.from : OPS.day(yd, -30)), to = OPS.day(yd, 1);
+  modal(`<h2>Clock-ins from HosTIME</h2><p class="muted small">Sign in with your HosPRO manager login (the one for the HosTIME report). It's only used for this — The Clarendon stays signed in as it is.</p>
+   <label class="l">HosPRO email or username</label><input class="in" id="htE" value="${esc((S.user || "").includes(".") ? S.user : "")}" autocomplete="username">
+   <label class="l">Password</label><input class="in" id="htP" type="password" autocomplete="current-password">
+   <div class="f3"><div><label class="l">From</label><input class="in" type="date" id="htF" value="${from}"></div><div><label class="l">To</label><input class="in" type="date" id="htT" value="${to}"></div></div>
+   <p class="err" id="htX" style="color:var(--bad);font-weight:700"></p>
+   <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn gold" id="htGo">Bring in clock-ins</button></div>`);
+  $("#htGo").onclick = async () => { const x = $("#htX"); let em = $("#htE").value.trim(); const pw = $("#htP").value, f = $("#htF").value, t = $("#htT").value;
+    if (!em || !pw) return (x.textContent = "Enter your email and password."); if (!em.includes("@")) em += "@brandonhall.portal";
+    try { x.style.color = "var(--muted)"; x.textContent = "Signing in…";
+      const app2 = firebase.apps.find((a) => a.name === "hostime") || firebase.initializeApp(firebase.app().options, "hostime");
+      try { await app2.auth().setPersistence(firebase.auth.Auth.Persistence.NONE); } catch (e) {}
+      await app2.auth().signInWithEmailAndPassword(em, pw);
+      x.textContent = "Reading clock-ins…";
+      const snap = await app2.firestore().collection("clock_punches").where("date", ">=", f).where("date", "<=", t).get();
+      const g = {}; snap.forEach((doc) => { const p = doc.data() || {}; const k = (p.name || p.staffCode || "?") + "||" + p.date; (g[k] = g[k] || { n: p.name || p.staffCode || "?", d: p.date, ps: [] }).ps.push({ type: p.type, ts: p.ts || "", time: p.time || "", mins: p.mins != null ? +p.mins : null }); });
+      const tm = (p) => (p.mins != null ? p.mins : (() => { const m = /(\d{1,2}):(\d{2})/.exec(p.time || ""); return m ? +m[1] * 60 + +m[2] : null; })());
+      const rows = Object.values(g).map((r) => { const ps = r.ps.sort((a, b) => a.ts.localeCompare(b.ts)); let first = null, last = null, open = null, mins = 0;
+        ps.forEach((p) => { if (p.type === "in") { if (!first) first = p; open = p; } else if (p.type === "out") { last = p; if (open) { const d = tm(p) - tm(open); if (d > 0) mins += d; open = null; } } });
+        return [r.n, "", r.d, first ? first.time : "—", last ? last.time : "—", Math.round(mins / 6) / 10, open ? "No clock-out" : ""]; });
+      await app2.auth().signOut();
+      let old = []; try { old = JSON.parse((S.docs.cfg__hostime || {}).rowsJson || "[]"); } catch (e) {}
+      const merged = old.filter((r) => r[2] < f || r[2] > t).concat(rows), dates = merged.map((r) => r[2]).sort();
+      await OPS.put("cfg__hostime", { at: Date.now(), file: `HosTIME live (${OPS.label(f)} – ${OPS.label(t)})`, from: dates[0], to: dates[dates.length - 1], rowsJson: JSON.stringify(merged), live: { at: Date.now(), from: f, to: t, punches: snap.size } });
+      closeModal(); toast(`${snap.size} clock-ins brought in from HosTIME — updating the staff days…`);
+      if (S.docs.cfg__sbraw) await staffBookUpload(true); else vLabour();
+    } catch (e) { x.style.color = "var(--bad)"; x.textContent = /wrong-password|user-not-found|invalid-credential|invalid-login/i.test(e.code || e.message || "") ? "Email or password not recognised." : /permission/i.test(e.code || e.message || "") ? "This login can't read HosTIME — use a HosPRO manager login." : "Couldn't bring them in: " + (e.code || e.message); } };
 }
