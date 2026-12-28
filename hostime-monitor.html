@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1a2b3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HosTIME">
+<link rel="manifest" href="data:application/json,%7B%22name%22%3A%22HosTIME%20Monitor%22%2C%22short_name%22%3A%22HosTIME%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%231a2b3a%22%2C%22theme_color%22%3A%22%231a2b3a%22%2C%22start_url%22%3A%22.%22%7D">
+<title>HosTIME Monitor — Brandon Hall Hotel &amp; Spa</title>
+<style>
+  :root{ --navy:#1a2b3a; --ink:#1a2230; --muted:#64707f; --line:#e3e7ee; --bg:#eef1f5;
+         --green:#1d7a4d; --amber:#b06a00; --red:#b3261e; --blue:#1f4e85; --card:#fff;
+         --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px); }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--ink);padding-bottom:calc(68px + var(--safe-b))}
+  /* top bar */
+  .top{background:var(--navy);color:#fff;padding:calc(10px + var(--safe-t)) 16px 11px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:30}
+  .top .logo{font-weight:900;font-size:16px;letter-spacing:.3px}
+  .top .tag{font-size:10px;color:#8fb7b1;letter-spacing:1.4px;text-transform:uppercase;font-weight:800}
+  .top .sp{margin-left:auto;display:flex;align-items:center;gap:9px}
+  .live{display:flex;align-items:center;gap:5px;font-size:11px;color:#bcd;font-weight:700}
+  .live .dot{width:8px;height:8px;border-radius:50%;background:#37d184;box-shadow:0 0 0 0 rgba(55,209,132,.6);animation:pulse 2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(55,209,132,.5)}70%{box-shadow:0 0 0 7px rgba(55,209,132,0)}100%{box-shadow:0 0 0 0 rgba(55,209,132,0)}}
+  .ic{background:rgba(255,255,255,.14);border:none;color:#fff;border-radius:9px;padding:7px 10px;font:800 12px system-ui;cursor:pointer}
+  .wrap{max-width:720px;margin:0 auto;padding:14px}
+  /* day/week nav */
+  .nav{display:flex;align-items:center;gap:8px;margin-bottom:13px}
+  .nav button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font:800 15px system-ui;cursor:pointer;color:var(--navy);min-width:40px}
+  .nav .lbl{flex:1;text-align:center;font:800 15px system-ui}
+  .nav .today{font-size:12px;padding:8px 11px}
+  /* tiles */
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:15px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px 12px}
+  .tile.big{grid-column:1/-1;display:flex;align-items:center;gap:13px}
+  .tile .n{font:900 24px system-ui;line-height:1}
+  .tile.big .n{font-size:30px}
+  .tile .l{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-top:4px;font-weight:800}
+  .tile.big .l{margin-top:3px;font-size:12px}
+  /* section */
+  .sec{margin-bottom:16px}
+  .sec h2{font-size:13px;display:flex;align-items:center;gap:8px;margin-bottom:8px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+  .sec h2 .c{margin-left:auto;font-size:12px;color:var(--muted);font-weight:800;text-transform:none;letter-spacing:0}
+  .row{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:8px;display:flex;align-items:center;gap:11px}
+  .row.flag{border-color:#f3c3bf;background:#fff7f6}
+  .row.extra{border-color:#f0dca8;background:#fffdf5}
+  .av{width:40px;height:40px;border-radius:9px;object-fit:cover;border:1px solid var(--line);flex:none;background:#eef1f5}
+  .av.ph{display:flex;align-items:center;justify-content:center;font-weight:800;color:#90a;font-size:14px}
+  .ro{flex:1;min-width:0}
+  .ro .nm{font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ro .mt{font-size:12px;color:var(--muted);margin-top:2px}
+  .ro .mt b{color:var(--ink)}
+  .rt{text-align:right;flex:none}
+  .chip{display:inline-block;border-radius:999px;padding:3px 9px;font:800 11px system-ui;white-space:nowrap}
+  .c-on{background:#e8f6ee;color:var(--green)} .c-fin{background:#eef1f5;color:#334}
+  .c-abs{background:#fde8e8;color:var(--red)} .c-extra{background:#fff3cd;color:#8a6100}
+  .c-miss{background:#fdecd8;color:#8a3b00}
+  .late{color:var(--red);font-weight:800}.early{color:var(--amber);font-weight:800}.ok{color:var(--green);font-weight:800}
+  .big-hrs{font:900 16px system-ui}
+  .empty{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:20px;text-align:center;color:var(--muted);font-size:13px}
+  /* week grid */
+  .wkscroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+  table.wk{border-collapse:collapse;width:100%;font-size:12px;min-width:620px}
+  table.wk th,table.wk td{padding:7px 8px;border-bottom:1px solid #f1f4f7;text-align:center;white-space:nowrap}
+  table.wk thead th{position:sticky;top:0;background:#f6f8fa;font-size:10px;text-transform:uppercase;letter-spacing:.3px;color:var(--muted);z-index:2}
+  table.wk th.nmcol,table.wk td.nmcol{position:sticky;left:0;background:#fff;text-align:left;font-weight:700;z-index:1;box-shadow:1px 0 0 var(--line);max-width:150px;overflow:hidden;text-overflow:ellipsis}
+  table.wk thead th.nmcol{background:#f6f8fa;z-index:3}
+  table.wk td.today{background:#eef6ff}
+  table.wk thead th.today{background:#dcecff;color:var(--blue)}
+  .deptband td{background:var(--navy);color:#fff;text-align:left;font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:.5px;position:sticky;left:0}
+  .sh{font-weight:700;color:var(--ink)} .shoff{color:#aeb6c0} .shhol{color:#8a6100;font-weight:700}
+  .wkhrs{font-weight:800;color:var(--navy)}
+  /* alert tab */
+  .msgbox{background:#fff;border:1px solid var(--line);border-radius:13px;padding:14px;font-size:13.5px;line-height:1.5;white-space:pre-wrap;color:var(--ink);margin-bottom:12px;max-height:46vh;overflow:auto}
+  .btns{display:flex;gap:10px;flex-wrap:wrap}
+  .btn{flex:1;min-width:140px;border:none;border-radius:12px;padding:14px;font:800 15px system-ui;cursor:pointer;text-align:center;text-decoration:none;display:block}
+  .btn.wa{background:#25d366;color:#0a3d20}
+  .btn.cp{background:var(--navy);color:#fff}
+  .note{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--safe-b));background:#1a2230;color:#fff;padding:10px 16px;border-radius:999px;font:700 13px system-ui;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+  /* bottom tabbar */
+  .tabbar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:40;padding-bottom:var(--safe-b)}
+  .tabbar button{flex:1;background:none;border:none;padding:9px 4px 8px;cursor:pointer;color:var(--muted);font:800 10.5px system-ui;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .tabbar button .ti{font-size:19px;line-height:1}
+  .tabbar button.on{color:var(--navy)}
+  .tabbar button.on .ti{filter:none}
+  .badge{position:absolute;top:4px;margin-left:16px;background:var(--red);color:#fff;border-radius:999px;font:800 9px system-ui;padding:1px 5px;min-width:15px}
+  /* login */
+  .login{max-width:360px;margin:50px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 10px 40px rgba(26,43,58,.12)}
+  .login h1{font-size:19px;margin-bottom:4px}.login p{font-size:13px;color:var(--muted);margin-bottom:14px}
+  .login label{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;display:block;margin:12px 0 5px}
+  .login input{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;font-size:16px}
+  .login button{width:100%;margin-top:16px;background:var(--navy);color:#fff;border:none;border-radius:11px;padding:13px;font:800 15px system-ui;cursor:pointer}
+  .login .err{color:var(--red);font-size:13px;min-height:16px;margin-top:8px}
+  #ov{display:none;position:fixed;inset:0;background:rgba(8,12,18,.88);z-index:60;align-items:center;justify-content:center;padding:20px}
+  #ov img{max-width:94%;max-height:86vh;border-radius:12px}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <span class="logo">HosTIME</span><span class="tag">Monitor</span>
+  <span class="sp">
+    <span class="live" id="liveind" style="display:none"><span class="dot"></span>Live</span>
+    <button class="ic" id="logout" onclick="doLogout()" style="display:none">Sign out</button>
+  </span>
+</div>
+
+<!-- LOGIN -->
+<div id="loginView" class="login" style="display:none">
+  <h1>HosTIME Monitor</h1>
+  <p>Sign in with your HosPEOPLE / HosPRO login to monitor attendance.</p>
+  <label>Email</label>
+  <input id="li-email" type="email" autocomplete="username" placeholder="you@brandonhall.portal">
+  <label>Password</label>
+  <input id="li-pass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+  <button onclick="doLogin()">Sign in</button>
+  <div class="err" id="li-err"></div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+  <div class="wrap">
+    <!-- LIVE TAB -->
+    <div id="tab-live">
+      <div class="nav">
+        <button onclick="navDay(-1)">‹</button>
+        <div class="lbl" id="dlabel">—</div>
+        <button onclick="navDay(1)">›</button>
+        <button class="today" onclick="goToday()">Today</button>
+      </div>
+      <div class="tiles" id="tiles"></div>
+      <div id="liveBody"></div>
+    </div>
+
+    <!-- WEEK TAB -->
+    <div id="tab-week" style="display:none">
+      <div class="nav">
+        <button onclick="navWeek(-1)">‹</button>
+        <div class="lbl" id="wlabel">—</div>
+        <button onclick="navWeek(1)">›</button>
+        <button class="today" onclick="goThisWeek()">This week</button>
+      </div>
+      <div id="weekBody"></div>
+    </div>
+
+    <!-- ALERT TAB -->
+    <div id="tab-alert" style="display:none">
+      <div class="sec">
+        <h2>Reminder to HOD group <span class="c" id="alertCount"></span></h2>
+        <div class="msgbox" id="msgbox">—</div>
+        <div class="btns">
+          <a class="btn wa" id="waBtn" href="#" target="_blank" rel="noopener">Open WhatsApp</a>
+          <button class="btn cp" onclick="copyMsg()">Copy message</button>
+        </div>
+        <div class="note">
+          Pick the HOD group in WhatsApp and paste, or just paste the copied message. The list covers everyone rostered whose shift has started but who has not clocked in (plus missed clock-outs). Change the day on the Live tab to re-build it.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- tab bar -->
+<div class="tabbar" id="tabbar" style="display:none">
+  <button id="t-live" class="on" onclick="showTab('live')"><span class="ti">🟢</span>Live</button>
+  <button id="t-week" onclick="showTab('week')"><span class="ti">🗓️</span>Rota week</button>
+  <button id="t-alert" onclick="showTab('alert')"><span class="ti" style="position:relative">🔔<span class="badge" id="tabBadge" style="display:none">0</span></span>Reminder</button>
+</div>
+
+<div id="ov" onclick="this.style.display='none'"><img id="ovimg" src="" alt=""></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const CFG={ apiKey:"AIzaSyDnPWrPGInDRTCF1Go710XC_8_77l_72i0", authDomain:"brandonhall-7bdef.firebaseapp.com",
+  projectId:"brandonhall-7bdef", storageBucket:"brandonhall-7bdef.firebasestorage.app",
+  messagingSenderId:"391317900568", appId:"1:391317900568:web:643c9d6691f7f16d65226d" };
+let db=null, auth=null;
+try{ firebase.initializeApp(CFG); db=firebase.firestore(); auth=firebase.auth(); }catch(e){}
+
+const DEPTS=[
+ {id:'admin',name:'Admin / Events',col:'#be185d'},{id:'reception',name:'Reception',col:'#4a86c7'},
+ {id:'nights',name:'Nights',col:'#1a2b3a'},{id:'maintenance',name:'Maintenance',col:'#b8860b'},
+ {id:'kitchen',name:'Kitchen',col:'#c45c00'},{id:'bar',name:'Bar',col:'#8b5c8f'},
+ {id:'restaurant',name:'Restaurant F&B',col:'#2a6a4a'},{id:'housekeeping',name:'Housekeeping',col:'#4a9d7f'},
+ {id:'spa',name:'Spa',col:'#9d7fb8'},{id:'',name:'Other',col:'#64707f'}];
+const DEPT_NAME={},DEPT_COL={},DEPT_ORDER={};
+DEPTS.forEach((d,i)=>{DEPT_NAME[d.id]=d.name;DEPT_COL[d.id]=d.col;DEPT_ORDER[d.id]=i;});
+const OFFWORDS=['off','holiday','hol','sick','in lieu','lieu','leave','day off','rest','rdo'];
+const GRACE=30; // min past rota end before an un-clocked-out shift is treated as missed clock-out
+
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+function normName(n){return String(n||'').toLowerCase().replace(/[^a-z]/g,'');}
+function dk(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function initials(n){return String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();}
+
+/* ---- auth ---- */
+if(auth){ auth.onAuthStateChanged(u=>{
+  if(u && !u.isAnonymous){ $('loginView').style.display='none'; $('app').style.display='block'; $('tabbar').style.display='flex'; $('logout').style.display='inline-block'; $('liveind').style.display='flex'; boot(); }
+  else { $('loginView').style.display='block'; $('app').style.display='none'; $('tabbar').style.display='none'; $('logout').style.display='none'; $('liveind').style.display='none'; }
+}); } else { $('loginView').style.display='block'; }
+function doLogin(){ const e=($('li-email').value||'').trim(), p=$('li-pass').value||''; const err=$('li-err'); err.textContent='';
+  if(!e||!p){ err.textContent='Enter your email and password.'; return; }
+  auth.signInWithEmailAndPassword(e,p).catch(()=>{ err.textContent='Could not sign in — check your details.'; }); }
+function doLogout(){ if(auth) auth.signOut(); }
+
+/* ---- shift parsing ---- */
+function parseRange(r){ const m=String(r).match(/(\d{1,2})[:.](\d{2})\s*[-–]\s*(\d{1,2})[:.](\d{2})/); if(!m)return null;
+  let a=(+m[1])*60+(+m[2]), b=(+m[3])*60+(+m[4]); if(b<a) b+=1440; return {a:a,b:b}; }
+function isOff(sh){ return OFFWORDS.indexOf(String(sh||'').trim().toLowerCase())>=0; }
+function rosMins(sh){ let t=0; String(sh).split('&').forEach(p=>{const r=parseRange(p); if(r)t+=r.b-r.a;}); return t; }
+function rosStart(sh){ let f=null; String(sh).split('&').forEach(p=>{const r=parseRange(p); if(r&&(f===null||r.a<f))f=r.a;}); return f; }
+function rosEnd(sh){ let e=null; String(sh).split('&').forEach(p=>{const r=parseRange(p); if(r&&(e===null||(r.b%1440)>e))e=r.b%1440;}); return e; }
+function hhmm(m){ if(m==null)return '—'; m=((m%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); }
+function hrs(m){ if(m==null)return '—'; return (m/60).toFixed(1)+'h'; }
+
+/* ---- data ---- */
+let ROTA={staff:[],rota:{},depts:[]}, PUNCHES=[], NEXTOUTS=[], UNSUB=null, DAYOFF=0, WKOFF=0, BOOTED=false, CURTAB='live', LAST_ROWS=[];
+const EARLY=360; // a clock-out before 06:00 belongs to the previous day's shift, not this one
+async function boot(){
+  if(BOOTED) return; BOOTED=true;
+  try{ const rs=await db.collection('hospro_public').doc('rota').get();
+    if(rs.exists){ const d=rs.data()||{}; ROTA={staff:d.staff||[], rota:d.rota||{}, depts:d.depts||[]}; } }catch(e){}
+  watchDay(); renderWeek();
+}
+function curDate(){ const d=new Date(); d.setDate(d.getDate()+DAYOFF); d.setHours(12,0,0,0); return d; }
+function watchDay(){
+  if(UNSUB){ try{UNSUB();}catch(e){} UNSUB=null; }
+  const day=dk(curDate());
+  $('dlabel').textContent=curDate().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});
+  if(!db) return;
+  UNSUB=db.collection('clock_punches').where('date','==',day).onSnapshot(qs=>{
+    PUNCHES=[]; qs.forEach(doc=>{ const v=doc.data()||{}; v._id=doc.id; PUNCHES.push(v); }); renderLive();
+  }, ()=>{ $('liveBody').innerHTML='<div class="empty">Could not load clock-ins — check your access.</div>'; });
+  // also load the NEXT morning's early clock-outs, to close shifts that ran past midnight
+  const nd=new Date(curDate()); nd.setDate(nd.getDate()+1);
+  NEXTOUTS=[];
+  db.collection('clock_punches').where('date','==',dk(nd)).get().then(qs=>{
+    NEXTOUTS=[]; qs.forEach(doc=>{ const v=doc.data()||{}; if(v.type==='out' && v.mins!=null && v.mins<EARLY) NEXTOUTS.push(v); }); renderLive();
+  }).catch(()=>{});
+}
+function navDay(n){ DAYOFF+=n; watchDay(); }
+function goToday(){ DAYOFF=0; watchDay(); }
+
+/* ---- build rows for the selected day ---- */
+function buildRows(){
+  const day=dk(curDate());
+  const todayStr=dk(new Date());
+  const now=new Date();
+  const nowMin= day===todayStr ? now.getHours()*60+now.getMinutes() : 24*60;
+  const dayRota=(ROTA.rota||{})[day]||{};
+  const staffById={}; (ROTA.staff||[]).forEach(s=>{ staffById[s.id]=s; });
+
+  // punches grouped by person (match by staffCode, else normalised name)
+  const byCode={}, byName={};
+  PUNCHES.forEach(p=>{
+    const key = p.staffCode ? ('c:'+p.staffCode) : ('n:'+normName(p.name));
+    const bag = byCode[key] || (byCode[key]={name:p.name,code:p.staffCode||'',dept:p.dept||'',punches:[]});
+    bag.punches.push(p); if(p.dept&&!bag.dept) bag.dept=p.dept;
+    if(p.staffCode) byCode['c:'+p.staffCode]=bag; byName['n:'+normName(p.name)]=bag;
+  });
+  function punchesFor(s){
+    if(s.staffCode && byCode['c:'+s.staffCode]) return byCode['c:'+s.staffCode];
+    if(byName['n:'+normName(s.name)]) return byName['n:'+normName(s.name)];
+    return null;
+  }
+  // next-morning early outs, keyed the same way (to close shifts that crossed midnight)
+  const nextByCode={}, nextByName={};
+  NEXTOUTS.forEach(p=>{ if(p.staffCode){ (nextByCode['c:'+p.staffCode]=nextByCode['c:'+p.staffCode]||[]).push(p); }
+    (nextByName['n:'+normName(p.name)]=nextByName['n:'+normName(p.name)]||[]).push(p); });
+  function nextOutFor(code,name){
+    let arr=(code&&nextByCode['c:'+code])||nextByName['n:'+normName(name)]||[]; if(!arr.length) return null;
+    return arr.slice().sort((a,b)=>String(a.ts).localeCompare(String(b.ts)))[0];
+  }
+
+  const rows=[]; const used=new Set();
+  // rostered staff first
+  (ROTA.staff||[]).forEach(s=>{
+    const sh=dayRota[s.id]; if(sh===undefined) return;           // not in this day's rota at all
+    const rostered = sh && !isOff(sh);
+    const pp=punchesFor(s); if(pp) used.add(pp);
+    rows.push(mkRow(s.name, s.dept||'', rostered?sh:'', pp, nowMin, rostered?null:(isOff(sh)?String(sh):null), nextOutFor(s.staffCode,s.name)));
+  });
+  // punched-in people with no rota entry today (extra)
+  Object.values(byCode).forEach(bag=>{ if(used.has(bag)) return; used.add(bag);
+    rows.push(mkRow(bag.name, bag.dept||'', '', bag, nowMin, null, nextOutFor(bag.code,bag.name))); });
+  return rows;
+}
+function mkRow(name,dept,shift,pp,nowMin,offLabel,nextOut){
+  const punches=((pp&&pp.punches)||[]).slice().sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
+  const ins=punches.filter(x=>x.type==='in'), outs=punches.filter(x=>x.type==='out');
+  const inP=ins[0]||null;
+  // Pair the OUT correctly: only an out AFTER the in counts. An out before the first in
+  // is the tail of the PREVIOUS day's shift (mis-dated here) and is ignored. If the shift
+  // ran past midnight, close it with the next morning's early out.
+  let outP=null;
+  if(inP){
+    const laterOuts=outs.filter(o=>String(o.ts)>String(inP.ts));
+    if(laterOuts.length) outP=laterOuts[laterOuts.length-1];
+    else if(nextOut) outP=nextOut;
+  }
+  const inMin=inP?inP.mins:null, outMin=outP?outP.mins:null;
+  const worked=(inMin!=null&&outMin!=null)?(((outMin-inMin)+1440)%1440):null;
+  const rMin=shift?rosMins(shift):null, rStart=shift?rosStart(shift):null, rEnd=shift?rosEnd(shift):null;
+  const overnight=(rStart!=null&&rEnd!=null&&rEnd<rStart);
+  // late (start variance) — roll past midnight if clocked in after 00:00 on a late shift
+  let late=(shift&&rStart!=null&&inMin!=null)?(inMin-rStart):null;
+  if(late!=null && late< -720) late+=1440;
+  // end variance — THE OVERNIGHT FIX: a clock-out after midnight must roll forward
+  let endDiff=(shift&&rEnd!=null&&outMin!=null)?(outMin-rEnd):null;
+  if(endDiff!=null && endDiff< -720) endDiff+=1440;
+  // status
+  let status;
+  if(!shift){ status = (inP||outP)?'extra':'offrow'; }
+  else if(inP&&outP){ status='fin'; }
+  else if(inP&&!outP){
+    if(rEnd!=null && !overnight && nowMin>(rEnd+GRACE)) status='miss'; else status='on';
+  } else { status='abs'; }   // rostered, no clock-in
+  // "needs chasing": rostered, shift start passed, nobody clocked in
+  const chase = status==='abs' && rStart!=null && nowMin>=rStart;
+  const dayPhoto=(inP&&inP.photo)||(outP&&outP.photo)|| (punches.find(p=>p&&p.photo)||{}).photo || '';
+  return {name:name,dept:(dept in DEPT_NAME)?dept:'',shift:shift,offLabel:offLabel,
+    inP:inP,outP:outP,inMin:inMin,outMin:outMin,worked:worked,rMin:rMin,rStart:rStart,rEnd:rEnd,
+    late:late,endDiff:endDiff,status:status,chase:chase,dayPhoto:dayPhoto};
+}
+
+/* ---- render: LIVE ---- */
+function diffBits(r){
+  let s='';
+  if(r.inP){ const l=r.late;
+    s += l>5?('<span class="late">in +'+l+'m</span>'):(l< -1?('<span class="early">in '+l+'m</span>'):'<span class="ok">in ✓</span>'); }
+  if(r.outP){ const e=r.endDiff;
+    s += (s?' · ':'')+(e< -5?('<span class="early">out '+e+'m</span>'):(e>1?('<span class="late">out +'+e+'m</span>'):'<span class="ok">out ✓</span>')); }
+  return s;
+}
+function avatar(r){
+  if(r.dayPhoto) return '<img class="av" src="'+r.dayPhoto+'" onclick="lb(this.src)">';
+  return '<div class="av ph">'+esc(initials(r.name))+'</div>';
+}
+function personRow(r,cls){
+  const times = r.inP ? ('<b>'+esc(r.inP.time)+'</b>'+(r.outP?(' → <b>'+esc(r.outP.time)+'</b>'):' → …')) : (r.shift?('rota '+hhmm(r.rStart)+'–'+hhmm(r.rEnd)):'');
+  const diff = diffBits(r);
+  const right = r.worked!=null ? ('<div class="big-hrs">'+hrs(r.worked)+'</div>') :
+                (r.status==='on'? '<span class="chip c-on">● On</span>' :
+                 r.status==='abs'? '<span class="chip c-abs">Not in</span>' :
+                 r.status==='miss'? '<span class="chip c-miss">No out</span>' :
+                 r.status==='extra'? '<span class="chip c-extra">Extra</span>' : '');
+  return '<div class="row '+(cls||'')+'">'+avatar(r)+
+    '<div class="ro"><div class="nm">'+esc(r.name)+'</div><div class="mt">'+
+      (r.shift?('<b>'+hhmm(r.rStart)+'–'+hhmm(r.rEnd)+'</b> · '):'')+
+      (DEPT_NAME[r.dept]||'Other')+
+      (times&&r.inP?('<br>'+times+(diff?('  '+diff):'')):'')+
+      (!r.inP&&!r.shift?'':'')+
+    '</div></div><div class="rt">'+right+'</div></div>';
+}
+function renderLive(){
+  const rows=buildRows(); LAST_ROWS=rows;
+  const onNow=rows.filter(r=>r.status==='on').length;
+  const chase=rows.filter(r=>r.chase).length;
+  const fin=rows.filter(r=>r.status==='fin').length;
+  const miss=rows.filter(r=>r.status==='miss').length;
+  const extra=rows.filter(r=>r.status==='extra').length;
+  const onRota=rows.filter(r=>r.shift).length;
+  // tiles
+  $('tiles').innerHTML=
+    '<div class="tile big" style="border-color:'+(chase?'#f3c3bf':'var(--line)')+';background:'+(chase?'#fff7f6':'#fff')+'">'+
+      '<div class="n" style="color:'+(chase?'var(--red)':'var(--green)')+'">'+chase+'</div>'+
+      '<div><div class="l">Rostered, not clocked in</div><div style="font-size:11.5px;color:var(--muted);margin-top:2px">shift started · needs chasing</div></div></div>'+
+    tile(onNow,'On shift now','var(--green)')+tile(fin,'Finished','#334')+tile(onRota,'On rota today','var(--navy)')+
+    (miss?tile(miss,'Missed clock-out','var(--amber)'):tile(rows.filter(r=>r.inP).length,'Clocked in','var(--blue)'))+
+    tile(extra,'Not on rota','#8a6100');
+  // badge on reminder tab
+  const bN=chase+miss; const bd=$('tabBadge'); if(bN){ bd.style.display='inline-block'; bd.textContent=bN; } else bd.style.display='none';
+  // sections
+  const sections=[
+    ['abs-chase','Not clocked in','var(--red)', rows.filter(r=>r.chase), 'flag'],
+    ['miss','Missed clock-out','var(--amber)', rows.filter(r=>r.status==='miss'), ''],
+    ['on','On shift now','var(--green)', rows.filter(r=>r.status==='on'), ''],
+    ['fin','Finished','#334', rows.filter(r=>r.status==='fin'), ''],
+    ['extra','Clocked in — not on rota','#8a6100', rows.filter(r=>r.status==='extra'), 'extra'],
+    ['later','Rostered later today','var(--muted)', rows.filter(r=>r.status==='abs'&&!r.chase), '']
+  ];
+  let html='';
+  sections.forEach(([id,label,col,list,cls])=>{
+    if(!list.length) return;
+    list.sort((a,b)=>(DEPT_ORDER[a.dept]-DEPT_ORDER[b.dept])||(a.rStart||0)-(b.rStart||0)||a.name.localeCompare(b.name));
+    html+='<div class="sec"><h2><span style="width:9px;height:9px;border-radius:50%;background:'+col+';display:inline-block"></span>'+label+'<span class="c">'+list.length+'</span></h2>';
+    list.forEach(r=>{ html+=personRow(r,cls); });
+    html+='</div>';
+  });
+  $('liveBody').innerHTML = html || '<div class="empty">No rota or clock-ins for this day.</div>';
+  buildReminder(rows);
+}
+function tile(n,l,c){ return '<div class="tile"><div class="n" style="color:'+c+'">'+n+'</div><div class="l">'+l+'</div></div>'; }
+
+/* ---- render: WEEK ---- */
+function weekMonday(){ const d=new Date(); d.setDate(d.getDate()+WKOFF*7); const dow=(d.getDay()+6)%7; d.setDate(d.getDate()-dow); d.setHours(12,0,0,0); return d; }
+function renderWeek(){
+  const mon=weekMonday(); const days=[]; for(let i=0;i<7;i++){ const x=new Date(mon); x.setDate(mon.getDate()+i); days.push(x); }
+  const todayStr=dk(new Date());
+  $('wlabel').textContent='w/c '+mon.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  const staffByDept={}; (ROTA.staff||[]).forEach(s=>{ const d=(s.dept in DEPT_NAME)?s.dept:''; (staffByDept[d]=staffByDept[d]||[]).push(s); });
+  const any=(ROTA.staff||[]).length>0;
+  let h='<div class="wkscroll"><table class="wk"><thead><tr><th class="nmcol">Team member</th>';
+  days.forEach(d=>{ const t=dk(d)===todayStr; h+='<th class="'+(t?'today':'')+'">'+d.toLocaleDateString('en-GB',{weekday:'short'})+'<br>'+d.getDate()+'</th>'; });
+  h+='<th>Hrs</th></tr></thead><tbody>';
+  DEPTS.forEach(dp=>{
+    const list=staffByDept[dp.id]; if(!list||!list.length) return;
+    h+='<tr class="deptband"><td colspan="9">'+esc(dp.name)+'</td></tr>';
+    list.sort((a,b)=>a.name.localeCompare(b.name)).forEach(s=>{
+      let wk=0,cells='';
+      days.forEach(d=>{ const sh=((ROTA.rota||{})[dk(d)]||{})[s.id]; const t=dk(d)===todayStr;
+        let txt,c; if(sh===undefined||sh===''){ txt='·'; c='shoff'; }
+        else if(isOff(sh)){ txt=/hol/i.test(sh)?'Hol':'Off'; c=/hol/i.test(sh)?'shhol':'shoff'; }
+        else { txt=esc(sh.replace(/:00/g,'').replace(/\s/g,'')); c='sh'; wk+=rosMins(sh); }
+        cells+='<td class="'+(t?'today ':'')+'"><span class="'+c+'">'+txt+'</span></td>';
+      });
+      h+='<tr><td class="nmcol" title="'+esc(s.name)+'">'+esc(s.name)+'</td>'+cells+'<td class="wkhrs">'+(wk?(wk/60).toFixed(0):'')+'</td></tr>';
+    });
+  });
+  h+='</tbody></table></div>';
+  $('weekBody').innerHTML = any||ROTA.staff.length ? h : '<div class="empty">No rota data loaded.</div>';
+}
+function navWeek(n){ WKOFF+=n; renderWeek(); }
+function goThisWeek(){ WKOFF=0; renderWeek(); }
+
+/* ---- reminder message ---- */
+function buildReminder(rows){
+  const day=curDate();
+  const chase=rows.filter(r=>r.chase).sort((a,b)=>(DEPT_ORDER[a.dept]-DEPT_ORDER[b.dept])||(a.rStart||0)-(b.rStart||0));
+  const miss=rows.filter(r=>r.status==='miss');
+  const dl=day.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  let msg='🔔 *HosTIME — '+dl+'*\n';
+  if(!chase.length && !miss.length){
+    msg+='\n✅ Everyone rostered has clocked in. Nothing outstanding right now.';
+  } else {
+    if(chase.length){
+      msg+='\n*Rostered but NOT clocked in:*\n';
+      chase.forEach(r=>{ msg+='• '+r.name+' — '+(DEPT_NAME[r.dept]||'Other')+' '+hhmm(r.rStart)+'–'+hhmm(r.rEnd)+'\n'; });
+    }
+    if(miss.length){
+      msg+='\n*Clocked in, no clock-out:*\n';
+      miss.forEach(r=>{ msg+='• '+r.name+' — in '+(r.inP?r.inP.time:'?')+', rota ended '+hhmm(r.rEnd)+'\n'; });
+    }
+    msg+='\nPlease clock in/out on the HosTIME QR, or let the duty manager know. Thanks 🙏';
+  }
+  $('msgbox').textContent=msg;
+  $('alertCount').textContent=(chase.length+miss.length)?((chase.length+miss.length)+' outstanding'):'all clear';
+  $('waBtn').href='https://wa.me/?text='+encodeURIComponent(msg);
+  window.__MSG=msg;
+}
+function copyMsg(){ const t=window.__MSG||$('msgbox').textContent;
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(()=>toast('Message copied')).catch(()=>selFallback()); }
+  else selFallback();
+  function selFallback(){ const r=document.createRange(); r.selectNodeContents($('msgbox')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Selected — tap Copy'); }
+}
+
+/* ---- tabs / ui ---- */
+function showTab(t){ CURTAB=t; ['live','week','alert'].forEach(x=>{ $('tab-'+x).style.display = x===t?'block':'none'; $('t-'+x).classList.toggle('on',x===t); });
+  if(t==='week') renderWeek(); }
+function lb(src){ $('ovimg').src=src; $('ov').style.display='flex'; }
+let TT=null; function toast(m){ const el=$('toast'); el.textContent=m; el.classList.add('show'); clearTimeout(TT); TT=setTimeout(()=>el.classList.remove('show'),1800); }
+</script>
+</body>
+</html>
