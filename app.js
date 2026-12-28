@@ -14618,7 +14618,10 @@ function htRender(){
     const pp=byPerson[k], ros=rosteredKeys[k];
     const punches=((pp&&pp.punches)||[]).slice().sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
     const ins=punches.filter(x=>x.type==='in'), outs=punches.filter(x=>x.type==='out');
-    const inP=ins[0]||null, outP=outs[outs.length-1]||null;
+    const inP = ins.reduce((a,b)=> (!a||String(b.ts)<String(a.ts))?b:a, null);     // earliest clock-in
+    // Only an out AFTER the in counts; an earlier out is the previous shift's tail (mis-dated to this day)
+    let outP = null;
+    if(inP){ outP = outs.reduce((a,b)=> (String(b.ts)>String(inP.ts) && (!a||String(b.ts)>String(a.ts)))?b:a, null); }
     const name=(pp&&pp.name)||(ros&&ros.name)||k;
     const dept=(pp&&pp.dept)||(ros&&ros.dept)||'';
     const inMin=inP?inP.mins:null, outMin=outP?outP.mins:null;
@@ -14634,8 +14637,10 @@ function htRender(){
       else if(day===todayStr && rosEnd==null && !ros){ /* clocked in with no rota — leave as 'on' */ }
     }
     const status = missed ? 'missed' : (inP&&!outP ? 'on' : (inP&&outP ? 'fin' : (ros ? 'abs' : 'extra')));
-    const late = (ros&&rosStart!=null&&inMin!=null) ? (inMin-rosStart) : null;
-    const endDiff = (ros&&rosEnd!=null&&outMin!=null) ? (outMin-rosEnd) : null;
+    let late = (ros&&rosStart!=null&&inMin!=null) ? (inMin-rosStart) : null;
+    if(late!=null && late < -720) late += 1440;          // clocked in after midnight
+    let endDiff = (ros&&rosEnd!=null&&outMin!=null) ? (outMin-rosEnd) : null;
+    if(endDiff!=null && endDiff < -720) endDiff += 1440; // clocked out after midnight (evening shift)
     const code=(pp&&pp.code)||(ros&&ros.code)||'';
     // Live photo for THIS day — taken at the actual clock-in (in-punch first, then any punch today)
     let dayPhoto=(inP&&inP.photo)||(outP&&outP.photo)||'';
