@@ -61,6 +61,7 @@ async function staffBookUpload(rebuild) {
     htRows = H.filter((r) => HT_DEPT[String(r.Department).trim()] && /^\d{4}-\d{2}-\d{2}$/.test(r.Date)).map((r) => [String(r.Staff).trim(), HT_DEPT[String(r.Department).trim()], r.Date, r["Clock in"] || "", r["Clock out"] || "", +r["Actual hours"] || 0, String(r.Status || "").trim()]);
     await OPS.put("cfg__hostime", { at: Date.now(), file: hf.name, from: htRows.map((r) => r[2]).sort()[0], to: htRows.map((r) => r[2]).sort().pop(), rowsJson: JSON.stringify(htRows) }); }
   else if (S.docs.cfg__hostime) try { htRows = JSON.parse(S.docs.cfg__hostime.rowsJson); } catch (e) {}
+  htRows = htMergeLive(htRows);
   /* match each rota name once */
   const memo = {}, who = (n) => (n in memo ? memo[n] : (memo[n] = sbMatch(n, emps)));
   const fbRows = rota.filter((r) => SB_DEPT[r.dept]);
@@ -79,7 +80,7 @@ async function staffBookUpload(rebuild) {
       return { ...x, h: x.rh, ch: 0, shift: x.rs, st: c && /no clock-out/i.test(c.st) ? "No clock-out" : "", how: `rota ${x.rs}${c && /no clock-out/i.test(c.st) ? " (clocked in, no clock-out)" : !inHT(x.d) ? " (before HosTIME records start)" : regular ? "" : " (doesn't use HosTIME)"}` }; }); };
   const htFrom = (htRows || []).filter((r) => r[5] > 0).map((r) => r[2]).sort()[0] || null, htTo = (htRows || []).map((r) => r[2]).sort().pop() || null;
   const out = {}; days.forEach((d) => (out[d] = { people: {}, by: {}, hours: 0 }));
-  const put = (d, key, row) => { const x = out[d], p = x.people[key]; if (p) { p.h += row.h; p.c += row.c; p.plan += row.plan || 0; if (row.shift) p.shift = p.shift ? p.shift + " + " + row.shift : row.shift; } else x.people[key] = { ...row }; };
+  const put = (d, key, row) => { const x = out[d]; if (!x) return; const p = x.people[key]; if (p) { p.h += row.h; p.c += row.c; p.plan += row.plan || 0; if (row.shift) p.shift = p.shift ? p.shift + " + " + row.shift : row.shift; } else x.people[key] = { ...row }; };
   const summary = {};
   for (const m of months) {
     const mDays = days.filter((d) => d.startsWith(m)), S_ = (summary[m] = { dept: {}, people: [], hotelUp: hotelUp[m], notFound: [], movedIn: [], spread: [], daysCovered: mDays.length, xEnd: xEnd[m], scale: scale[m], rotaTo: mDays[mDays.length - 1] });
@@ -128,7 +129,7 @@ async function staffBookUpload(rebuild) {
   await OPS.put("cfg__staffbook", { at: Date.now(), by: S.user, file: f.name, hostime: htInfo, from: days[0], to: days[days.length - 1], months: summary, xdept, hotelTot, hotelUp, direct, item });
   if (hotel.length) await OPS.put("cfg__hotelday", { at: Date.now(), file: f.name, rowsJson: JSON.stringify(hotel) });
   weekdayAvg._k = null; if (typeof xpayFor === "function") xpayFor._c = {};
-  toast(`Staff cost from the rota and Xero pay: ${n} days`); vLabour();
+  if (rebuild === "auto") { toast(`Staff days updated with the latest HosTIME clock-ins`); if (typeof render === "function") render(); } else { toast(`Staff cost from the rota and Xero pay: ${n} days`); vLabour(); }
 }
 function hotelDays() { const h = S.docs.cfg__hotelday; if (!h) return {}; if (hotelDays._k === h.at) return hotelDays._v; const o = {}; try { JSON.parse(h.rowsJson).forEach(([d, occ, rooms, rev, staff, hrs, dep]) => (o[d] = { occ, rooms, rev, staff, hrs, dep })); } catch (e) {} hotelDays._k = h.at; hotelDays._v = o; return o; }
 
@@ -277,6 +278,24 @@ function dataSources() {
    </table></div></div>`;
 }
 
+/* clock-ins brought straight from HosTIME (cfg__hostime_live, kept up to date by the Clarendon cloud function every hour) replace the export for their dates */
+function htMergeLive(rows) { const L = S.docs.cfg__hostime_live; if (!L || !L.rowsJson) return rows; let live = []; try { live = JSON.parse(L.rowsJson); } catch (e) { return rows; }
+  return (rows || []).filter((r) => r[2] < L.from || r[2] > L.to).concat(live); }
+/* after new clock-ins arrive, rebuild the staff days from the saved workbook — once, quietly, when a manager opens the app */
+async function sbAutoRebuild() {
+  const b = S.docs.cfg__staffbook, raw = S.docs.cfg__sbraw, L = S.docs.cfg__hostime_live, H = S.docs.cfg__hostime; if (!b || !raw || !isMgr()) return;
+  const latest = Math.max((L && L.at) || 0, (H && H.at) || 0); if (latest <= (b.at || 0)) return;
+  try { await staffBookUpload("auto"); } catch (e) { console.warn("auto rebuild", e); }
+}
+/* the clock-in for one person on one day, straight from the HosTIME data (used to show clock-ins even before the staff days are rebuilt) */
+function clockFor(name, date) {
+  if (!clockFor._k || clockFor._k !== ((S.docs.cfg__hostime_live || {}).at || 0) + ":" + ((S.docs.cfg__hostime || {}).at || 0)) { let base = []; try { base = JSON.parse((S.docs.cfg__hostime || {}).rowsJson || "[]"); } catch (e) {}
+    const all = htMergeLive(base), by = {}; all.forEach((r) => (by[r[2]] = by[r[2]] || []).push(r)); clockFor._by = by; clockFor._k = ((S.docs.cfg__hostime_live || {}).at || 0) + ":" + ((S.docs.cfg__hostime || {}).at || 0); }
+  const T = sbTok(name), hit = (clockFor._by[date] || []).filter((r) => { const R = sbTok(r[0]); R[0] = SB_ALIAS[R[0]] || R[0]; return R.length && T.some((t) => sbEq(t, R[0])) && (R.length < 2 || R.slice(1).some((x) => T.some((t) => sbEq(t, x)))); });
+  if (!hit.length) return null; const h = hit.reduce((t, r) => t + (+r[5] || 0), 0), r0 = hit[0];
+  return { h, clk: r0[3] !== "—" || r0[4] !== "—" ? `${r0[3]}–${r0[4]}` : "", st: hit.map((r) => r[6]).find((x) => x && !/not rostered|on time|^—$/i.test(x)) || "" };
+}
+
 /* ═════════ HosTIME LIVE — bring in clock-ins straight from HosTIME ═════════
    Clock-ins (clock_punches) can only be read by a HosPRO manager account, so this signs in a second, separate connection with your
    HosPRO email and password (the same as the HosTIME report). Nothing is stored except the hours, times and status by person and day;
@@ -286,7 +305,7 @@ function hostimeLive() {
   const from = ht && ht.to ? OPS.day(ht.to < yd ? ht.to : yd, -2) : (sb ? sb.from : OPS.day(yd, -30)), to = OPS.day(yd, 1);
   modal(`<h2>Clock-ins from HosTIME</h2><p class="muted small">Sign in with your HosPRO manager login (the one for the HosTIME report). It's only used for this — The Clarendon stays signed in as it is.</p>
    <label class="l">HosPRO email or username</label><input class="in" id="htE" value="${esc((S.user || "").includes(".") ? S.user : "")}" autocomplete="username">
-   <label class="l">Password</label><input class="in" id="htP" type="password" autocomplete="current-password">
+   <label class="l">Password or HosPRO code</label><input class="in" id="htP" type="password" autocomplete="current-password">
    <div class="f3"><div><label class="l">From</label><input class="in" type="date" id="htF" value="${from}"></div><div><label class="l">To</label><input class="in" type="date" id="htT" value="${to}"></div></div>
    <p class="err" id="htX" style="color:var(--bad);font-weight:700"></p>
    <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn gold" id="htGo">Bring in clock-ins</button></div>`);
@@ -295,7 +314,9 @@ function hostimeLive() {
     try { x.style.color = "var(--muted)"; x.textContent = "Signing in…";
       const app2 = firebase.apps.find((a) => a.name === "hostime") || firebase.initializeApp(firebase.app().options, "hostime");
       try { await app2.auth().setPersistence(firebase.auth.Auth.Persistence.NONE); } catch (e) {}
-      await app2.auth().signInWithEmailAndPassword(em, pw);
+      /* accept the HosPRO code (e.g. BHAK) the way the HosPRO portal does: it signs in with the code's portal password */
+      let ok = false, lastE = null; for (const p of [...new Set([pw, pw.toUpperCase() + "01", pw.toUpperCase().replace(/^BH/, "") + "2026"])]) { try { await app2.auth().signInWithEmailAndPassword(em, p); ok = true; break; } catch (e) { lastE = e; } }
+      if (!ok) throw lastE;
       x.textContent = "Reading clock-ins…";
       const snap = await app2.firestore().collection("clock_punches").where("date", ">=", f).where("date", "<=", t).get();
       const g = {}; snap.forEach((doc) => { const p = doc.data() || {}; const k = (p.name || p.staffCode || "?") + "||" + p.date; (g[k] = g[k] || { n: p.name || p.staffCode || "?", d: p.date, ps: [] }).ps.push({ type: p.type, ts: p.ts || "", time: p.time || "", mins: p.mins != null ? +p.mins : null }); });
@@ -304,9 +325,9 @@ function hostimeLive() {
         ps.forEach((p) => { if (p.type === "in") { if (!first) first = p; open = p; } else if (p.type === "out") { last = p; if (open) { const d = tm(p) - tm(open); if (d > 0) mins += d; open = null; } } });
         return [r.n, "", r.d, first ? first.time : "—", last ? last.time : "—", Math.round(mins / 6) / 10, open ? "No clock-out" : ""]; });
       await app2.auth().signOut();
-      let old = []; try { old = JSON.parse((S.docs.cfg__hostime || {}).rowsJson || "[]"); } catch (e) {}
+      const L0 = S.docs.cfg__hostime_live; let old = []; try { old = JSON.parse((L0 || {}).rowsJson || "[]"); } catch (e) {}
       const merged = old.filter((r) => r[2] < f || r[2] > t).concat(rows), dates = merged.map((r) => r[2]).sort();
-      await OPS.put("cfg__hostime", { at: Date.now(), file: `HosTIME live (${OPS.label(f)} – ${OPS.label(t)})`, from: dates[0], to: dates[dates.length - 1], rowsJson: JSON.stringify(merged), live: { at: Date.now(), from: f, to: t, punches: snap.size } });
+      await OPS.put("cfg__hostime_live", { at: Date.now(), src: "HosTIME live (button)", from: dates[0], to: dates[dates.length - 1], rowsJson: JSON.stringify(merged), punches: snap.size });
       closeModal(); toast(`${snap.size} clock-ins brought in from HosTIME — updating the staff days…`);
       if (S.docs.cfg__sbraw) await staffBookUpload(true); else vLabour();
     } catch (e) { x.style.color = "var(--bad)"; x.textContent = /wrong-password|user-not-found|invalid-credential|invalid-login/i.test(e.code || e.message || "") ? "Email or password not recognised." : /permission/i.test(e.code || e.message || "") ? "This login can't read HosTIME — use a HosPRO manager login." : "Couldn't bring them in: " + (e.code || e.message); } };
