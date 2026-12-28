@@ -102,9 +102,10 @@ label.l{display:block;font-size:14px;font-weight:500;color:var(--ink);margin:12p
 <script src="../firebase-config.js"></script>
 <script src="../hosfire-defs.js"></script>
 <script src="cl-seed.js?v=20261223b"></script>
-<script src="cl-ops.js?v=20261228d"></script>
-<script src="cl-dash.js?v=20261224e"></script>
-<script src="cl-busy.js?v=20261228b"></script>
+<script src="cl-ops.js?v=20261228e"></script>
+<script src="cl-dash.js?v=20261228a"></script>
+<script src="cl-busy.js?v=20261228c"></script>
+<script src="cl-staff.js?v=20261228b"></script>
 <script>
 /* The Clarendon — brandon.hospro.co.uk/clarendonpl (22 Dec 2026, v3; was Menu Builder at /menubuilder)
    Ingredients (£ per kg / litre / each) → prep recipes (batch ÷ portions) → dishes (lines of ingredients, preps or £) → menus (prices) → GP.
@@ -225,11 +226,12 @@ function menuStats(m) {
 }
 
 /* ── shell ── */
-const NAV = [["", [["overview", "Overview", "◉"]]], ["Results", [["pl", "P&L", "£"], ["busy", "Busy days", "📈"], ["covers", "Covers", "🍽"], ["drinks", "Drinks & bar", "🍷"], ["breakfast", "Breakfast", "☕"], ["buy", "Food purchases", "🧾"]]],
-  ["Menu costing", [["menus", "Menus", "☰"], ["dishes", "Dishes", "🍽"], ["preps", "Prep recipes", "⚗"], ["ingredients", "Ingredients & prices", "🥕"]]],
-  ["Staff", [["staffmenu", "Staff menu", "★"], ["labour", "Staff cost", "⏱"]]], ["", [["settings", "Settings", "⚙"]]]];
-const PARENT = { menu: "menus", dish: "dishes", prep: "preps" };
-const NAV_TILE = { "": "sky", Results: "mint", "Menu costing": "peach", Staff: "lilac" };
+const NAV = [["", [["overview", "Overview", "◉"], ["pl", "P&L", "£"]]],
+  ["Sales", [["covers", "Covers & breakfast", "🍽"], ["drinks", "Drinks & bar", "🍷"]]],
+  ["Staff", [["labour", "Staff cost", "⏱"], ["busy", "Sales & staffing", "📈"], ["staffmenu", "Staff menu", "★"]]],
+  ["Food costs", [["buy", "Food purchases", "🧾"], ["menus", "Menus", "☰"], ["dishes", "Dishes", "🍽"], ["preps", "Prep recipes", "⚗"], ["ingredients", "Ingredients & prices", "🥕"]]], ["", [["settings", "Settings", "⚙"]]]];
+const PARENT = { menu: "menus", dish: "dishes", prep: "preps", breakfast: "covers" };
+const NAV_TILE = { "": "sky", Sales: "mint", "Food costs": "peach", Staff: "lilac" };
 const NAV_ICON = { overview: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", pl: "M4 20h16M7 16V10M12 16V5M17 16v-4", busy: "M3 17l5-5 4 3 7-8M14 7h5v5", covers: "M7 3v8a2 2 0 0 0 4 0V3M9 11v10M16 3c-1.7 0-3 2.2-3 5s1.3 4 3 4v9", drinks: "M8 3h8l-.8 5.5a3.2 3.2 0 0 1-6.4 0zM12 11.5V20M8.5 20h7",
   breakfast: "M4 9h12v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10.5h1.5a2.2 2.2 0 0 1 0 4.4H16M8 3.5v2.5M12 3.5v2.5", buy: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3", menus: "M5 6h14M5 12h14M5 18h9",
   dishes: "M12 4a8 8 0 1 0 .01 0zM12 8.5a3.5 3.5 0 1 0 .01 0z", preps: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9", ingredients: "M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l7-7",

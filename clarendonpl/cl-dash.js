@@ -87,7 +87,7 @@ function vBreakfast() {
   const n = (p) => bkNet(p), gpI = n(c.incl) ? (n(c.incl) - cc) / n(c.incl) : null, gpW = n(c.walk) ? (n(c.walk) - cc) / n(c.walk) : null;
   const t = B.reduce((a, x) => ({ incl: a.incl + x.incl, walk: a.walk + x.walk, net: a.net + x.net, cost: a.cost + x.cost }), { incl: 0, walk: 0, net: 0, cost: 0 });
   const by = {}; B.forEach((x) => (by[x.date] = x));
-  $("#app").innerHTML = `<div class="row"><h1>Breakfast</h1><span class="sp"></span><button class="btn ghost sm" onclick="nav('menu','m-breakfast')">Breakfast menu →</button></div>
+  $("#app").innerHTML = `<div class="row"><h1>Breakfast</h1><span class="sp"></span><button class="btn ghost sm" onclick="nav('covers')">‹ Covers</button><button class="btn ghost sm" onclick="nav('menu','m-breakfast')">Breakfast menu →</button></div>
   <p class="sub">Inclusive breakfasts (in the room rate) and walk-in breakfasts, from Guestline's breakfast counts. Takings are covers × price; cost is covers × the cost of an average cover, which David builds from the buffet.</p>
   <div class="two"><div><div class="card"><h2>Prices and cost per cover</h2><div class="scroll"><table><tr><th></th><th class="n">Price</th><th class="n">Net of VAT</th><th class="n">Cost a cover</th><th class="n">GP</th><th class="n">GP %</th></tr>
     <tr><td><b>Inclusive</b><div class="muted small">in the room rate</div></td><td class="n">£<input class="num price" value="${c.incl}" onchange="bkSet('incl',num(this.value))"></td><td class="n">${gbp(n(c.incl))}</td><td class="n">${gbp(cc)}</td><td class="n">${gbp(n(c.incl) - cc)}</td><td class="n ${gpClass(gpI)}">${pct(gpI)}</td></tr>
