@@ -113,7 +113,7 @@
 <!-- LOGIN -->
 <div id="loginView" class="login" style="display:none">
   <h1>HosTIME Monitor</h1>
-  <p>Select your name and enter your password once — this device stays signed in afterwards.</p>
+  <p>Pick your name and enter your password once — this device stays signed in afterwards.</p>
   <label>Who's this?</label>
   <select id="li-who">
     <option value="ajay.kawa@brandonhall.portal">Ajay</option>
@@ -206,7 +206,7 @@ function normName(n){return String(n||'').toLowerCase().replace(/[^a-z]/g,'');}
 function dk(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function initials(n){return String(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();}
 
-/* ---- auth ---- */
+/* ---- auth (sign in once per device; session persists) ---- */
 if(auth){ auth.onAuthStateChanged(u=>{
   if(u && !u.isAnonymous){ $('loginView').style.display='none'; $('app').style.display='block'; $('tabbar').style.display='flex'; $('logout').style.display='inline-block'; $('liveind').style.display='flex'; boot(); }
   else { $('loginView').style.display='block'; $('app').style.display='none'; $('tabbar').style.display='none'; $('logout').style.display='none'; $('liveind').style.display='none'; }
@@ -230,13 +230,14 @@ function hhmm(m){ if(m==null)return '—'; m=((m%1440)+1440)%1440; return String
 function hrs(m){ if(m==null)return '—'; return (m/60).toFixed(1)+'h'; }
 
 /* ---- data ---- */
-let ROTA={staff:[],rota:{},depts:[]}, PUNCHES=[], NEXTOUTS=[], UNSUB=null, DAYOFF=0, WKOFF=0, BOOTED=false, CURTAB='live', LAST_ROWS=[];
+let ROTA={staff:[],rota:{},depts:[]}, PUNCHES=[], NEXTOUTS=[], UNSUB=null, DAYOFF=0, WKOFF=0, BOOTED=false, CURTAB='live', LAST_ROWS=[], TIMER=null;
 const EARLY=360; // a clock-out before 06:00 belongs to the previous day's shift, not this one
 async function boot(){
   if(BOOTED) return; BOOTED=true;
   try{ const rs=await db.collection('hospro_public').doc('rota').get();
     if(rs.exists){ const d=rs.data()||{}; ROTA={staff:d.staff||[], rota:d.rota||{}, depts:d.depts||[]}; } }catch(e){}
   watchDay(); renderWeek();
+  if(!TIMER) TIMER=setInterval(()=>{ if(CURTAB==='live') renderLive(); }, 60000); // refresh time-based statuses each minute
 }
 function curDate(){ const d=new Date(); d.setDate(d.getDate()+DAYOFF); d.setHours(12,0,0,0); return d; }
 function watchDay(){
