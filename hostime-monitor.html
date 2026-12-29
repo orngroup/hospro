@@ -47,6 +47,21 @@
   .row{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:8px;display:flex;align-items:center;gap:11px}
   .row.flag{border-color:#f3c3bf;background:#fff7f6}
   .row.extra{border-color:#f0dca8;background:#fffdf5}
+  .rowwrap{border:1px solid #f0dca8;background:#fffdf5;border-radius:12px;margin-bottom:8px;overflow:hidden}
+  .rowwrap .row.rowflat{border:none;background:none;border-radius:0;margin:0}
+  .appr{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:9px 13px;border-top:1px dashed #e7d9ad}
+  .appr .aptxt{font-size:12px;color:var(--muted);font-weight:700}
+  .appr.ok{border-top-color:#cfe9d8;background:#f3fbf6;color:var(--green);font-size:12.5px}
+  .appr.ok b{color:var(--green)}
+  .apbtn{margin-left:auto;border:1.5px solid var(--navy);background:#fff;color:var(--navy);border-radius:9px;padding:7px 13px;font:800 12.5px system-ui;cursor:pointer}
+  .apov{display:none;position:fixed;inset:0;background:rgba(8,12,18,.55);z-index:70;align-items:flex-end;justify-content:center;padding:0}
+  .apcard{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:20px 18px calc(20px + var(--safe-b));box-shadow:0 -8px 40px rgba(0,0,0,.25)}
+  .apcard h3{font-size:17px;margin-bottom:3px}
+  .apcard .apsub{font-size:13px;color:var(--muted);margin-bottom:12px}
+  .apcard textarea{width:100%;min-height:84px;border:1.5px solid var(--line);border-radius:11px;padding:11px;font:400 15px system-ui;resize:vertical}
+  .apbtns{display:flex;gap:10px;margin-top:14px}
+  .apbtns button{flex:1;border:none;border-radius:12px;padding:13px;font:800 15px system-ui;cursor:pointer}
+  .apcancel{background:#eef1f5;color:var(--ink)} .apok{background:var(--green);color:#fff}
   .av{width:40px;height:40px;border-radius:9px;object-fit:cover;border:1px solid var(--line);flex:none;background:#eef1f5}
   .av.ph{display:flex;align-items:center;justify-content:center;font-weight:800;color:#90a;font-size:14px}
   .ro{flex:1;min-width:0}
@@ -174,6 +189,19 @@
 </div>
 
 <div id="ov" onclick="this.style.display='none'"><img id="ovimg" src="" alt=""></div>
+
+<!-- approve-with-note modal -->
+<div id="apov" class="apov" onclick="if(event.target===this)closeApprove()">
+  <div class="apcard">
+    <h3 id="aptitle">Approve clock-in</h3>
+    <p class="apsub" id="apsub">Not on today's rota but clocked in.</p>
+    <textarea id="apnote" placeholder="Add a note — e.g. covered breakfast for Manjinder"></textarea>
+    <div class="apbtns">
+      <button class="apcancel" onclick="closeApprove()">Cancel</button>
+      <button class="apok" onclick="confirmApprove()">Approve</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -220,18 +248,26 @@ function hhmm(m){ if(m==null)return '—'; m=((m%1440)+1440)%1440; return String
 function hrs(m){ if(m==null)return '—'; return (m/60).toFixed(1)+'h'; }
 
 /* ---- data ---- */
-let ROTA={staff:[],rota:{},depts:[]}, LIVE=[], PUNCHES=[], NEXTOUTS=[], UNSUB=null, DAYOFF=0, WKOFF=0, BOOTED=false, CURTAB='live', LAST_ROWS=[], TIMER=null;
+let ROTA={staff:[],rota:{},depts:[]}, LIVE=[], PUNCHES=[], NEXTOUTS=[], APPROVALS={}, UNSUB=null, UNSUB2=null, DAYOFF=0, WKOFF=0, BOOTED=false, CURTAB='live', LAST_ROWS=[], TIMER=null, AP_PENDING=null;
 const EARLY=360; // a clock-out before 06:00 belongs to the previous day's shift, not this one
 async function boot(){
   if(BOOTED) return; BOOTED=true;
   if(!db){ $('liveBody').innerHTML='<div class="empty">Offline.</div>'; return; }
-  try{ const rs=await db.collection('hospro_public').doc('rota').get();
-    if(rs.exists){ const d=rs.data()||{}; ROTA={staff:d.staff||[], rota:d.rota||{}, depts:d.depts||[]}; } }catch(e){}
-  renderWeek();
-  // Live attendance — a public, photo-free snapshot published by the publishLiveAttendance function.
+  // 1) Instant paint from cache (rota changes rarely; last feed shown while fresh data loads)
+  try{ const cr=localStorage.getItem('htmon_rota'); if(cr){ const d=JSON.parse(cr); ROTA={staff:d.staff||[],rota:d.rota||{},depts:d.depts||[]}; } }catch(e){}
+  try{ const cl=localStorage.getItem('htmon_live'); if(cl){ LIVE=JSON.parse(cl)||[]; } }catch(e){}
+  renderWeek(); refreshDay();
+  // 2) Live attendance feed (parallel, no await) — public, photo-free snapshot
   UNSUB=db.collection('hospro_public').doc('live').onSnapshot(s=>{
-    LIVE=((s.data()||{}).punches)||[]; refreshDay();
-  }, ()=>{ $('liveBody').innerHTML='<div class="empty">Live feed not reachable yet \u2014 once the function is deployed and the rule is live, this fills in.</div>'; });
+    LIVE=((s.data()||{}).punches)||[]; try{localStorage.setItem('htmon_live',JSON.stringify(LIVE));}catch(e){} refreshDay();
+  }, ()=>{ if(!LIVE.length) $('liveBody').innerHTML='<div class="empty">Live feed not reachable yet.</div>'; });
+  // 3) Approvals (manager sign-offs for extra clock-ins)
+  UNSUB2=db.collection('hospro_public').doc('approvals').onSnapshot(s=>{ APPROVALS=s.data()||{}; renderLive(); }, ()=>{});
+  // 4) Rota — refresh in the background and re-cache
+  db.collection('hospro_public').doc('rota').get().then(rs=>{
+    if(rs.exists){ const d=rs.data()||{}; ROTA={staff:d.staff||[],rota:d.rota||{},depts:d.depts||[]};
+      try{localStorage.setItem('htmon_rota',JSON.stringify(ROTA));}catch(e){} renderWeek(); refreshDay(); }
+  }).catch(()=>{});
   if(!TIMER) TIMER=setInterval(()=>{ if(CURTAB==='live') renderLive(); }, 60000); // refresh time-based statuses each minute
 }
 function curDate(){ const d=new Date(); d.setDate(d.getDate()+DAYOFF); d.setHours(12,0,0,0); return d; }
@@ -349,13 +385,21 @@ function personRow(r,cls){
                  r.status==='abs'? '<span class="chip c-abs">Not in</span>' :
                  r.status==='miss'? '<span class="chip c-miss">No out</span>' :
                  r.status==='extra'? '<span class="chip c-extra">Extra</span>' : '');
-  return '<div class="row '+(cls||'')+'">'+avatar(r)+
+  const body=avatar(r)+
     '<div class="ro"><div class="nm">'+esc(r.name)+'</div><div class="mt">'+
       (r.shift?('<b>'+hhmm(r.rStart)+'–'+hhmm(r.rEnd)+'</b> · '):'')+
       (DEPT_NAME[r.dept]||'Other')+
       (times&&r.inP?('<br>'+times+(diff?('  '+diff):'')):'')+
-      (!r.inP&&!r.shift?'':'')+
-    '</div></div><div class="rt">'+right+'</div></div>';
+    '</div></div><div class="rt">'+right+'</div>';
+  if(r.status!=='extra') return '<div class="row '+(cls||'')+'">'+body+'</div>';
+  // Not on rota -> card with an Approve + note footer (sign-off by whoever is viewing)
+  const day=dk(curDate()); const key=r.code||('n_'+normName(r.name));
+  const ap=((APPROVALS[day]||{})[key])||null;
+  const foot = ap
+    ? '<div class="appr ok">\u2713 Approved by <b>'+esc(ap.by||'\u2014')+'</b>'+(ap.note?(' \u00b7 '+esc(ap.note)):'')+'</div>'
+    : '<div class="appr"><span class="aptxt">Not on today\u2019s rota</span>'+
+      '<button class="apbtn" onclick=\'openApprove('+JSON.stringify(key)+','+JSON.stringify(r.name)+','+JSON.stringify(r.dept||'')+')\'>Approve + note</button></div>';
+  return '<div class="rowwrap extra"><div class="row rowflat">'+body+'</div>'+foot+'</div>';
 }
 function renderLive(){
   const rows=buildRows(); LAST_ROWS=rows;
@@ -463,6 +507,22 @@ function copyMsg(){ const t=window.__MSG||$('msgbox').textContent;
 function showTab(t){ CURTAB=t; ['live','week','alert'].forEach(x=>{ $('tab-'+x).style.display = x===t?'block':'none'; $('t-'+x).classList.toggle('on',x===t); });
   if(t==='week') renderWeek(); }
 function lb(src){ $('ovimg').src=src; $('ov').style.display='flex'; }
+/* ---- approvals ---- */
+function whoAmI(){ try{ return localStorage.getItem(NAMEKEY)||'Manager'; }catch(e){ return 'Manager'; } }
+function openApprove(key,name,dept){ AP_PENDING={key:key,name:name,dept:dept};
+  $('aptitle').textContent='Approve \u2014 '+name;
+  $('apsub').textContent=(DEPT_NAME[dept]||'Other')+' \u00b7 not on today\u2019s rota but clocked in.';
+  $('apnote').value=''; $('apov').style.display='flex'; setTimeout(()=>{ try{$('apnote').focus();}catch(e){} },60); }
+function closeApprove(){ $('apov').style.display='none'; AP_PENDING=null; }
+function confirmApprove(){
+  if(!AP_PENDING||!db){ closeApprove(); return; }
+  const day=dk(curDate());
+  const rec={ by:whoAmI(), name:AP_PENDING.name, dept:AP_PENDING.dept||'', note:($('apnote').value||'').trim().slice(0,200), ts:new Date().toISOString() };
+  const upd={}; upd[day]={}; upd[day][AP_PENDING.key]=rec;
+  const pend=AP_PENDING; closeApprove();
+  db.doc('hospro_public/approvals').set(upd,{merge:true})
+    .then(()=>toast('Approved \u2014 '+pend.name))
+    .catch(()=>toast('Could not save \u2014 check connection')); }
 let TT=null; function toast(m){ const el=$('toast'); el.textContent=m; el.classList.add('show'); clearTimeout(TT); TT=setTimeout(()=>el.classList.remove('show'),1800); }
 </script>
 </body>
