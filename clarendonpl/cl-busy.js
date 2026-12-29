@@ -60,7 +60,7 @@ function plChart(host, F, opts) {
 function figureChecks(F) {
   const T = plSum(F), sum = (f) => F.reduce((t, x) => t + (f(x) || 0), 0), ok = (a, b) => Math.abs(a - b) < 1, out = [];
   const add = (what, a, la, b, lb) => out.push({ what, a, la, b, lb, ok: ok(a, b) });
-  add("Food sales", sum((x) => x.net), "added up day by day", MEALS.reduce((t, m) => t + T.meals[m].net, 0), "added up by meal");
+  add("Food sales", sum((x) => x.net), "added up day by day", MEALS.reduce((t, m) => t + T.meals[m].net, 0) + (T.disc || 0), "added up by meal, less discounts");
   add("Food sales by till", sum((x) => Object.values(x.tills).reduce((t, v) => t + v, 0) + (x.disc || 0) + (x.bk && x.bk.have && OPS.plCfg().breakfast !== false ? x.bk.net : 0)), "tills − discounts + breakfast covers", T.net, "P&L total");
   add("Staff cost", sum((x) => x.labour), "P&L, day by day", sum((x) => x.kit + x.fob), "Kitchen + Restaurant + Bar");
   const pd = F.filter((x) => x.L && x.L.people && /payroll/.test(x.L.src));
@@ -72,7 +72,7 @@ function figureChecks(F) {
   if (MODE() === "actual") { const from = F[0] && F[0].d, to = F.length && F[F.length - 1].d; let xl = 0; Object.keys(S.docs).filter((k) => k.startsWith("buy__")).forEach((k) => (S.docs[k].lines || []).forEach((l) => { if (l.cat === "Food" && l.d >= from && l.d <= to) xl += l.net; }));
     add("Food purchases", F.filter((x) => !x.costEst).reduce((t, x) => t + x.food, 0), "P&L food cost (actual), days with Xero bills", xl, "Xero food lines for these dates"); }
   const sbk = S.docs.cfg__staffbook; if (sbk && sbk.months) Object.entries(sbk.months).forEach(([m, M]) => { const ds = F.filter((x) => x.d.startsWith(m) && x.d >= sbk.from && x.d <= sbk.to); if (ds.length !== M.daysCovered) return;
-    add("Staff cost " + new Date(m + "-15").toLocaleDateString("en-GB", { month: "long" }), ds.reduce((t, x) => t + x.labour, 0), "P&L, day by day", ["Kitchen", "Restaurant", "Bar"].reduce((t, k) => t + M.dept[k].xero + M.dept[k].moved + M.dept[k].est, 0), "Xero departments + F&B shifts paid elsewhere"); });
+    add("Staff cost " + new Date(m + "-15").toLocaleDateString("en-GB", { month: "long" }), ds.reduce((t, x) => t + x.labour, 0), "P&L, day by day", ["Kitchen", "Restaurant", "Bar"].reduce((t, k) => t + M.dept[k].xero + M.dept[k].moved + M.dept[k].est - (M.dept[k].timing || 0), 0), "Xero departments + F&B shifts paid elsewhere − pay-run timing"); });
   const up = S.docs.cfg__payroll; if (!sbk && up && up.checks) { const days = OPS.days(up.from, up.to); let sal = 0; days.forEach((d) => { const L = S.docs["labour__" + d]; if (L && L.people) L.people.forEach((p) => { if (p.pay === "salaried") sal += p.c; }); });
     add("Salaried pay (staff files)", sal, "each person, each day", up.checks.salaried, "salary ÷ 364 × days employed"); }
   return out;

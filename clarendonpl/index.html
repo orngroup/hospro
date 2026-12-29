@@ -56,6 +56,10 @@ h1{font-size:28px;line-height:1.15;font-weight:600;margin:0 0 6px;color:var(--in
 .kpi{border-radius:10px;padding:14px 16px;background:var(--mint)}.kpis .kpi:nth-child(6n+2){background:var(--sky)}.kpis .kpi:nth-child(6n+3){background:var(--lilac)}.kpis .kpi:nth-child(6n+4){background:var(--peach)}.kpis .kpi:nth-child(6n+5){background:var(--butter)}.kpis .kpi:nth-child(6n){background:var(--rose)}
 .kpi .l{font-size:15px;color:var(--ink);font-weight:400}.kpi .v{white-space:nowrap;font-size:28px;font-weight:600;color:var(--ink);line-height:1.25;letter-spacing:-.01em}.kpi .d{font-size:13.5px;color:#3d4d5e;line-height:1.35}
 .kpi.go{cursor:pointer;position:relative;transition:transform .12s,box-shadow .12s}.kpi.go:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(20,40,60,.12)}.kpi.go::after{content:"›";position:absolute;right:12px;top:10px;font-size:20px;color:var(--ink);opacity:.45}
+.card.fold>:first-child{cursor:pointer;position:relative;padding-right:30px}.card.fold>:first-child .chev,.card.fold>.chev{position:absolute;right:0;top:50%;transform:translateY(-50%);font-size:20px;color:var(--ink);opacity:.55;transition:transform .15s}
+.card.fold.shut>:first-child .chev{transform:translateY(-50%) rotate(-90deg)}.card.fold.shut>:not(:first-child){display:none}.card.fold.shut{padding-bottom:14px}
+.card.bd .bdh{cursor:pointer;gap:12px;flex-wrap:wrap}.bdk{display:flex;gap:26px;flex-wrap:wrap}.bdk b{font-size:18px}.card.bd.open{border:2px solid #2E6B5E}
+.bdsub{margin:4px 0 10px;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:#2E6B5E}.bdbody{margin-top:14px;border-top:1px solid #e5e9ef;padding-top:10px}.bdbody h1,.bdbody .period,.bdbody>.note{display:none}.bdbody .card{box-shadow:none;border:1px solid #e5e9ef}
 .card.flash{box-shadow:0 0 0 3px #2E6B5E;transition:box-shadow .3s}
 .kpi .v.gp-ok{color:#1b5e46}.kpi .v.gp-bad{color:var(--bad)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
@@ -104,11 +108,12 @@ label.l{display:block;font-size:14px;font-weight:500;color:var(--ink);margin:12p
 <script src="../firebase-config.js"></script>
 <script src="../hosfire-defs.js"></script>
 <script src="cl-seed.js?v=20261223b"></script>
-<script src="cl-ops.js?v=20261229a"></script>
-<script src="cl-dash.js?v=20261229a"></script>
-<script src="cl-busy.js?v=20261229a"></script>
-<script src="cl-staff.js?v=20261228j"></script>
-<script src="cl-plan.js?v=20261229a"></script>
+<script src="cl-ops.js?v=20261229b"></script>
+<script src="cl-dash.js?v=20261229b"></script>
+<script src="cl-busy.js?v=20261229b"></script>
+<script src="cl-staff.js?v=20261229a"></script>
+<script src="cl-plan.js?v=20261229b"></script>
+<script src="cl-trade.js?v=20261229a"></script>
 <script>
 /* The Clarendon — brandon.hospro.co.uk/clarendonpl (22 Dec 2026, v3; was Menu Builder at /menubuilder)
    Ingredients (£ per kg / litre / each) → prep recipes (batch ÷ portions) → dishes (lines of ingredients, preps or £) → menus (prices) → GP.
@@ -229,20 +234,21 @@ function menuStats(m) {
 }
 
 /* ── shell ── */
-const NAV = [["", [["overview", "Overview", "◉"], ["pl", "P&L", "£"]]],
-  ["Sales", [["covers", "Covers, breakfast & lunch", "🍽"], ["drinks", "Drinks & bar", "🍷"]]],
-  ["Staff", [["labour", "Staff cost", "⏱"], ["busy", "Sales & staffing", "📈"], ["staffmenu", "Staff menu", "★"]]],
+const NAV = [["", [["pl", "Trading", "£"], ["breakdown", "Trading breakdown", "◉"]]],
   ["Planning 2027", [["plan01", "January", "📅"], ["plan02", "February", "📅"], ["plan03", "March", "📅"]]],
-  ["Food costs", [["buy", "Food purchases", "🧾"], ["menus", "Menus", "☰"], ["dishes", "Dishes", "🍽"], ["preps", "Prep recipes", "⚗"], ["ingredients", "Ingredients & prices", "🥕"]]], ["", [["settings", "Settings", "⚙"]]]];
-const PARENT = { menu: "menus", dish: "dishes", prep: "preps", breakfast: "covers" };
+  ["Food costs", [["buy", "Food purchases", "🧾"], ["menus", "Menus", "☰"], ["dishes", "Dishes", "🍽"], ["preps", "Prep recipes", "⚗"], ["ingredients", "Ingredients & prices", "🥕"], ["staffmenu", "Staff menu", "★"]]], ["", [["settings", "Settings", "⚙"]]]];
+const PARENT = { menu: "menus", dish: "dishes", prep: "preps", overview: "pl", breakfast: "breakdown", labour: "breakdown", busy: "breakdown", covers: "breakdown", drinks: "breakdown" };
 const NAV_TILE = { "": "sky", Sales: "mint", "Food costs": "peach", Staff: "lilac", "Planning 2027": "sky" };
 const NAV_ICON = { plan01: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5M8 14h2M12 14h2M8 17h2", plan02: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5M8 14h2M12 14h2M8 17h2", plan03: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5M8 14h2M12 14h2M8 17h2", plan: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5M8 14h2M12 14h2M8 17h2", overview: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", pl: "M4 20h16M7 16V10M12 16V5M17 16v-4", busy: "M3 17l5-5 4 3 7-8M14 7h5v5", covers: "M7 3v8a2 2 0 0 0 4 0V3M9 11v10M16 3c-1.7 0-3 2.2-3 5s1.3 4 3 4v9", drinks: "M8 3h8l-.8 5.5a3.2 3.2 0 0 1-6.4 0zM12 11.5V20M8.5 20h7",
   breakfast: "M4 9h12v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10.5h1.5a2.2 2.2 0 0 1 0 4.4H16M8 3.5v2.5M12 3.5v2.5", buy: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3", menus: "M5 6h14M5 12h14M5 18h9",
   dishes: "M12 4a8 8 0 1 0 .01 0zM12 8.5a3.5 3.5 0 1 0 .01 0z", preps: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9", ingredients: "M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l7-7",
   staffmenu: "M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z", labour: "M12 3a9 9 0 1 0 .01 0zM12 7v5l3.5 2", settings: "M12 9a3 3 0 1 0 .01 0zM12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" };
 /* tap a box → the detail behind it: another page, or a section further down this page (highlighted briefly) */
-function goKpi(v, sec) { const go = () => { const el = sec && document.getElementById(sec); if (!el) return; el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1800); };
-  if (v && v !== view) { nav(v); setTimeout(go, 300); } else go(); }
+const BD_OF = { labour: "staff", busy: "staff", covers: "covers", drinks: "drinks" };
+function goKpi(v, sec) { if (BD_OF[v] && typeof BD_OPEN !== "undefined") { BD_OPEN[BD_OF[v]] = true; try { sessionStorage.setItem("cl_bd", JSON.stringify(BD_OPEN)); } catch (e) {} sec = "bd-" + BD_OF[v]; v = "breakdown"; }
+  if (sec && sec.startsWith("bd-") && typeof BD_OPEN !== "undefined") { BD_OPEN[sec.slice(3)] = true; try { sessionStorage.setItem("cl_bd", JSON.stringify(BD_OPEN)); } catch (e) {} }
+  const go = () => { const el = sec && document.getElementById(sec); if (!el) return; if (typeof foldOpen === "function") foldOpen(el); el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1800); };
+  if (v && v !== view && !(v === "pl" && view === "overview")) { nav(v); setTimeout(go, 300); } else if (v === "breakdown") { render(); setTimeout(go, 120); } else go(); }
 function nav(v, a) { view = v; arg = a == null ? null : a; document.body.classList.remove("nav-open"); render(); scrollTo(0, 0); }
 const CHEF_VIEWS = ["menus", "menu", "dishes", "dish", "preps", "prep", "ingredients", "staffmenu", "settings"];
 const isMgr = () => DEMO || localStorage.getItem("cl_role") === "mgr";
@@ -251,7 +257,7 @@ function render() {
   const cur = PARENT[view] || view, label = NAV.flatMap((g) => g[1]).find((x) => x[0] === cur);
   $("#tabs").innerHTML = NAV.map(([g, items]) => [g, items.filter((x) => isMgr() || CHEF_VIEWS.includes(x[0]))]).filter((x) => x[1].length).map(([g, items]) => (g ? `<div class="ng">${g}</div>` : '<div style="height:6px"></div>') + items.map(([k, l]) => `<button class="ni ${cur === k ? "on" : ""}" onclick="nav('${k}')"><span class="t ${NAV_TILE[g] || "sky"}"><svg class="i" viewBox="0 0 24 24"><path d="${NAV_ICON[k] || NAV_ICON.overview}"/></svg></span>${l}</button>`).join("")).join("");
   $("#crumb").textContent = label ? label[1] : "";
-  ({ overview: vOverview, breakfast: vBreakfast, buy: vBuy, menus: vMenus, menu: vMenu, dishes: vDishes, dish: vDish, preps: vPreps, prep: vPrep, ingredients: vIngs, staffmenu: vStaffMenu, labour: vLabour, pl: vPL, busy: vBusy, covers: vCovers, drinks: vDrinks, settings: vSettings, plan: vPlan, plan01: vPlan, plan02: vPlan, plan03: vPlan }[view] || vOverview)();
+  ({ overview: vPL, breakdown: vBreakdown, breakfast: vBreakfast, buy: vBuy, menus: vMenus, menu: vMenu, dishes: vDishes, dish: vDish, preps: vPreps, prep: vPrep, ingredients: vIngs, staffmenu: vStaffMenu, labour: vLabour, pl: vPL, busy: vBusy, covers: vCovers, drinks: vDrinks, settings: vSettings, plan: vPlan, plan01: vPlan, plan02: vPlan, plan03: vPlan }[view] || vPL)();
 }
 function signOut() { if (!confirm("Sign out of The Clarendon on this device?")) return; localStorage.removeItem("mb_user"); localStorage.removeItem("cl_role"); location.reload(); }
 function banner(t) { const b = $("#banner"); b.hidden = false; b.textContent = t; }
