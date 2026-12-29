@@ -62,6 +62,31 @@
   .apbtns{display:flex;gap:10px;margin-top:14px}
   .apbtns button{flex:1;border:none;border-radius:12px;padding:13px;font:800 15px system-ui;cursor:pointer}
   .apcancel{background:#eef1f5;color:var(--ink)} .apok{background:var(--green);color:#fff}
+  /* dashboard cost banner */
+  .costbanner{grid-column:1/-1;justify-content:space-between;align-items:flex-start;background:linear-gradient(180deg,#fff, #f7f9fc);border-color:#dfe5ee}
+  .costbanner .n{font-size:30px} .projbox{text-align:right}
+  .projbox .pn{font:900 20px system-ui;color:var(--muted)} .projbox .pl{font-size:11px;color:var(--muted);font-weight:700}
+  /* per-line cost + rate */
+  .cost{font:800 13px system-ui;color:var(--navy);margin-top:3px;text-align:right}
+  .cost.onc{font-size:12px;color:var(--muted);font-weight:700}
+  .cost.proj{font-size:11px;color:var(--muted);font-weight:700}
+  .ratetag{font-size:11px;color:#6a7788;font-weight:700;background:#eef2f7;border-radius:6px;padding:1px 6px;white-space:nowrap}
+  .amd{font-size:11.5px;color:var(--blue);font-weight:700}
+  .amdt{font-weight:800;color:var(--blue);border-bottom:1.5px dotted var(--blue)}
+  .addshift{background:#e8f6ee!important;color:var(--green)!important;border-color:#bfe6cf!important}
+  /* amend sheet */
+  .edshift{display:flex;align-items:center;gap:8px;margin-top:5px}
+  .edshift input[type=time]{flex:1;min-width:0;padding:11px;border:1.5px solid var(--line);border-radius:10px;font-size:16px}
+  .edshift .edto{color:var(--muted);font-weight:800}
+  .edtog{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:11px 13px;font:800 13px system-ui;cursor:pointer;color:var(--muted)}
+  .edtog.on{background:#fdecd8;border-color:#f2d9ab;color:#8a3b00}
+  .edclock{display:flex;gap:10px;margin-top:12px}
+  .edclock>div{flex:1}
+  .edclock input[type=time]{width:100%;padding:11px;border:1.5px solid var(--line);border-radius:10px;font-size:16px}
+  .edreq{color:var(--red);font-weight:700;font-size:10px}
+  .edchk{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13.5px;font-weight:700;color:var(--ink);text-transform:none;letter-spacing:0}
+  .edchk input{width:18px;height:18px}
+  #ed-staff{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;background:#fff;margin-bottom:4px}
   .av{width:40px;height:40px;border-radius:9px;object-fit:cover;border:1px solid var(--line);flex:none;background:#eef1f5}
   .av.ph{display:flex;align-items:center;justify-content:center;font-weight:800;color:#90a;font-size:14px}
   .ro{flex:1;min-width:0}
@@ -148,6 +173,7 @@
         <div class="lbl" id="dlabel">—</div>
         <button onclick="navDay(1)">›</button>
         <button class="today" onclick="goToday()">Today</button>
+        <button class="today addshift" onclick="openAddShift()">＋ Shift</button>
       </div>
       <div class="tiles" id="tiles"></div>
       <div id="liveBody"></div>
@@ -202,6 +228,34 @@
     </div>
   </div>
 </div>
+
+<!-- amend / add-shift sheet -->
+<div id="edov" class="apov" onclick="if(event.target===this)closeEdit()">
+  <div class="apcard">
+    <h3 id="edtitle">Amend</h3>
+    <p class="apsub" id="edsub"></p>
+    <div id="edstaffwrap" style="display:none">
+      <label>Staff member</label>
+      <select id="ed-staff"></select>
+    </div>
+    <label>Rostered shift</label>
+    <div class="edshift">
+      <input id="ed-ss" type="time"> <span class="edto">–</span> <input id="ed-se" type="time">
+      <button id="ed-off" class="edtog" onclick="toggleOff()">Off</button>
+    </div>
+    <div class="edclock">
+      <div><label>Clock in</label><input id="ed-in" type="time"></div>
+      <div><label>Clock out</label><input id="ed-out" type="time"></div>
+    </div>
+    <label>Reason <span class="edreq">(required)</span></label>
+    <textarea id="ed-reason" placeholder="e.g. forgot to clock out · covering breakfast · shift swapped"></textarea>
+    <label class="edchk"><input type="checkbox" id="ed-notify"> Notify HOD group on WhatsApp</label>
+    <div class="apbtns">
+      <button class="apcancel" onclick="closeEdit()">Cancel</button>
+      <button class="apok" onclick="saveEdit()">Save change</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -248,7 +302,10 @@ function hhmm(m){ if(m==null)return '—'; m=((m%1440)+1440)%1440; return String
 function hrs(m){ if(m==null)return '—'; return (m/60).toFixed(1)+'h'; }
 
 /* ---- data ---- */
-let ROTA={staff:[],rota:{},depts:[]}, LIVE=[], PUNCHES=[], NEXTOUTS=[], APPROVALS={}, UNSUB=null, UNSUB2=null, DAYOFF=0, WKOFF=0, BOOTED=false, CURTAB='live', LAST_ROWS=[], TIMER=null, AP_PENDING=null;
+let ROTA={staff:[],rota:{},depts:[]}, LIVE=[], PUNCHES=[], NEXTOUTS=[], APPROVALS={}, ADJ={}, RATES={}, UNSUB=null, UNSUB2=null, UNSUB3=null, UNSUB4=null, DAYOFF=0, WKOFF=0, BOOTED=false, CURTAB='live', LAST_ROWS=[], TIMER=null, AP_PENDING=null, ED=null;
+function toMins(t){ const m=String(t||'').match(/(\d{1,2}):(\d{2})/); return m?((+m[1])*60+(+m[2])):null; }
+function gbp(n){ if(n==null) return '—'; return '£'+(Math.round(n*100)/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function gbp0(n){ if(n==null) return '—'; return '£'+Math.round(n).toLocaleString('en-GB'); }
 const EARLY=360; // a clock-out before 06:00 belongs to the previous day's shift, not this one
 async function boot(){
   if(BOOTED) return; BOOTED=true;
@@ -263,6 +320,11 @@ async function boot(){
   }, ()=>{ if(!LIVE.length) $('liveBody').innerHTML='<div class="empty">Live feed not reachable yet.</div>'; });
   // 3) Approvals (manager sign-offs for extra clock-ins)
   UNSUB2=db.collection('hospro_public').doc('approvals').onSnapshot(s=>{ APPROVALS=s.data()||{}; renderLive(); }, ()=>{});
+  // 3b) Manager amendments (clock in/out overrides + shift-change log)
+  UNSUB3=db.collection('hospro_public').doc('adjustments').onSnapshot(s=>{ ADJ=s.data()||{}; renderLive(); }, ()=>{});
+  // 3c) Hourly rates (for cost) — seeded into Firestore by seed-rates.js
+  UNSUB4=db.collection('hospro_public').doc('rates').onSnapshot(s=>{ RATES=((s.data()||{}).byCode)||{}; try{localStorage.setItem('htmon_rates',JSON.stringify(RATES));}catch(e){} renderLive(); }, ()=>{});
+  try{ const crr=localStorage.getItem('htmon_rates'); if(crr && !Object.keys(RATES).length) RATES=JSON.parse(crr)||{}; }catch(e){}
   // 4) Rota — refresh in the background and re-cache
   db.collection('hospro_public').doc('rota').get().then(rs=>{
     if(rs.exists){ const d=rs.data()||{}; ROTA={staff:d.staff||[],rota:d.rota||{},depts:d.depts||[]};
@@ -314,22 +376,24 @@ function buildRows(){
   }
 
   const rows=[]; const used=new Set();
+  const adjFor=(code,name)=>{ const k=code||('n_'+normName(name)); return (ADJ[day]||{})[k]||null; };
   // rostered staff first
   (ROTA.staff||[]).forEach(s=>{
     const sh=dayRota[s.id]; if(sh===undefined) return;           // not in this day's rota at all
     const rostered = sh && !isOff(sh);
     const pp=punchesFor(s); if(pp) used.add(pp);
-    rows.push(mkRow(s.name, s.dept||'', rostered?sh:'', pp, nowMin, rostered?null:(isOff(sh)?String(sh):null), nextOutFor(s.staffCode,s.name)));
+    rows.push(mkRow(s.name, s.dept||'', rostered?sh:'', pp, nowMin, rostered?null:(isOff(sh)?String(sh):null), nextOutFor(s.staffCode,s.name), {id:s.id,code:s.staffCode||''}, adjFor(s.staffCode,s.name)));
   });
   // punched-in people with no rota entry today (extra)
   Object.values(byCode).forEach(bag=>{ if(used.has(bag)) return; used.add(bag);
-    rows.push(mkRow(bag.name, bag.dept||'', '', bag, nowMin, null, nextOutFor(bag.code,bag.name))); });
+    rows.push(mkRow(bag.name, bag.dept||'', '', bag, nowMin, null, nextOutFor(bag.code,bag.name), {id:'',code:bag.code||''}, adjFor(bag.code,bag.name))); });
+  rows.forEach((r,i)=>r._i=i);
   return rows;
 }
-function mkRow(name,dept,shift,pp,nowMin,offLabel,nextOut){
+function mkRow(name,dept,shift,pp,nowMin,offLabel,nextOut,idinfo,adj){
   const punches=((pp&&pp.punches)||[]).slice().sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
   const ins=punches.filter(x=>x.type==='in'), outs=punches.filter(x=>x.type==='out');
-  const inP=ins[0]||null;
+  let inP=ins[0]||null;
   // Pair the OUT correctly: only an out AFTER the in counts. An out before the first in
   // is the tail of the PREVIOUS day's shift (mis-dated here) and is ignored. If the shift
   // ran past midnight, close it with the next morning's early out.
@@ -338,6 +402,11 @@ function mkRow(name,dept,shift,pp,nowMin,offLabel,nextOut){
     const laterOuts=outs.filter(o=>String(o.ts)>String(inP.ts));
     if(laterOuts.length) outP=laterOuts[laterOuts.length-1];
     else if(nextOut) outP=nextOut;
+  }
+  // Manager amendment overlay — override the clocked in/out times (raw punches stay as audit)
+  if(adj){
+    if(adj.in){ inP={time:adj.in, mins:toMins(adj.in), amended:true, photo:(inP&&inP.photo)||'', ts:(inP&&inP.ts)||''}; }
+    if(adj.out){ outP={time:adj.out, mins:toMins(adj.out), amended:true, photo:(outP&&outP.photo)||'', ts:(outP&&outP.ts)||''}; }
   }
   const inMin=inP?inP.mins:null, outMin=outP?outP.mins:null;
   const worked=(inMin!=null&&outMin!=null)?(((outMin-inMin)+1440)%1440):null;
@@ -359,9 +428,21 @@ function mkRow(name,dept,shift,pp,nowMin,offLabel,nextOut){
   // "needs chasing": rostered, shift start passed, nobody clocked in
   const chase = status==='abs' && rStart!=null && nowMin>=rStart;
   const dayPhoto=(inP&&inP.photo)||(outP&&outP.photo)|| (punches.find(p=>p&&p.photo)||{}).photo || '';
+  // identity + cost
+  const code=(idinfo&&idinfo.code)||'';
+  const key=code||('n_'+normName(name));
+  const rinfo=RATES[code]||null;
+  const rate=rinfo?rinfo.rate:null, method=rinfo?rinfo.method:'';
+  // worked-so-far minutes for cost: finished=worked, on-shift=elapsed since clock-in
+  let costMins = (inMin!=null&&outMin!=null) ? worked
+               : (inMin!=null ? (((nowMin-inMin)+1440)%1440) : 0);
+  if(costMins>16*60) costMins=0;                       // guard against stray values
+  const cost = rate!=null ? (costMins/60)*rate : null;
+  const projCost = (rate!=null && rMin) ? (rMin/60)*rate : null;
   return {name:name,dept:(dept in DEPT_NAME)?dept:'',shift:shift,offLabel:offLabel,
     inP:inP,outP:outP,inMin:inMin,outMin:outMin,worked:worked,rMin:rMin,rStart:rStart,rEnd:rEnd,
-    late:late,endDiff:endDiff,status:status,chase:chase,dayPhoto:dayPhoto};
+    late:late,endDiff:endDiff,status:status,chase:chase,dayPhoto:dayPhoto,
+    id:(idinfo&&idinfo.id)||'',code:code,key:key,adj:adj||null,rate:rate,method:method,cost:cost,projCost:projCost,costMins:costMins};
 }
 
 /* ---- render: LIVE ---- */
@@ -378,28 +459,34 @@ function avatar(r){
   return '<div class="av ph">'+esc(initials(r.name))+'</div>';
 }
 function personRow(r,cls){
-  const times = r.inP ? ('<b>'+esc(r.inP.time)+'</b>'+(r.outP?(' → <b>'+esc(r.outP.time)+'</b>'):' → …')) : (r.shift?('rota '+hhmm(r.rStart)+'–'+hhmm(r.rEnd)):'');
+  const times = r.inP ? ((r.inP.amended?'<span class="amdt">':'<b>')+esc(r.inP.time)+(r.inP.amended?'</span>':'</b>')+(r.outP?(' → '+(r.outP.amended?'<span class="amdt">':'<b>')+esc(r.outP.time)+(r.outP.amended?'</span>':'</b>')):' → …')) : (r.shift?('rota '+hhmm(r.rStart)+'–'+hhmm(r.rEnd)):'');
   const diff = diffBits(r);
-  const right = r.worked!=null ? ('<div class="big-hrs">'+hrs(r.worked)+'</div>') :
-                (r.status==='on'? '<span class="chip c-on">● On</span>' :
-                 r.status==='abs'? '<span class="chip c-abs">Not in</span>' :
-                 r.status==='miss'? '<span class="chip c-miss">No out</span>' :
-                 r.status==='extra'? '<span class="chip c-extra">Extra</span>' : '');
+  const cTxt = r.cost!=null ? ('<div class="cost">'+gbp(r.cost)+'</div>') : '';
+  let right;
+  if(r.worked!=null){ right='<div class="big-hrs">'+hrs(r.worked)+'</div>'+cTxt; }
+  else if(r.status==='on'){ right='<span class="chip c-on">● On</span><div class="cost onc">'+hrs(r.costMins)+(r.cost!=null?(' · '+gbp(r.cost)):'')+'</div>'; }
+  else if(r.status==='miss'){ right='<span class="chip c-miss">No out</span>'+cTxt; }
+  else if(r.status==='extra'){ right='<span class="chip c-extra">Extra</span>'+cTxt; }
+  else if(r.status==='abs'){ right='<span class="chip c-abs">Not in</span>'+(r.projCost!=null?'<div class="cost proj">'+gbp0(r.projCost)+' due</div>':''); }
+  else right='';
+  const rateTag = r.rate!=null ? (' <span class="ratetag">'+gbp(r.rate)+'/h'+(r.method?(' '+esc(r.method)):'')+'</span>') : '';
+  const amendNote = r.adj ? ('<br><span class="amd">\u270E '+esc(r.adj.by||'\u2014')+(r.adj.reason?(': '+esc(r.adj.reason)):'')+'</span>') : '';
   const body=avatar(r)+
     '<div class="ro"><div class="nm">'+esc(r.name)+'</div><div class="mt">'+
       (r.shift?('<b>'+hhmm(r.rStart)+'–'+hhmm(r.rEnd)+'</b> · '):'')+
-      (DEPT_NAME[r.dept]||'Other')+
+      (DEPT_NAME[r.dept]||'Other')+rateTag+
       (times&&r.inP?('<br>'+times+(diff?('  '+diff):'')):'')+
+      amendNote+
     '</div></div><div class="rt">'+right+'</div>';
-  if(r.status!=='extra') return '<div class="row '+(cls||'')+'">'+body+'</div>';
+  if(r.status!=='extra') return '<div class="row '+(cls||'')+'" style="cursor:pointer" onclick="openEdit('+r._i+')">'+body+'</div>';
   // Not on rota -> card with an Approve + note footer (sign-off by whoever is viewing)
-  const day=dk(curDate()); const key=r.code||('n_'+normName(r.name));
+  const day=dk(curDate()); const key=r.key;
   const ap=((APPROVALS[day]||{})[key])||null;
   const foot = ap
     ? '<div class="appr ok">\u2713 Approved by <b>'+esc(ap.by||'\u2014')+'</b>'+(ap.note?(' \u00b7 '+esc(ap.note)):'')+'</div>'
     : '<div class="appr"><span class="aptxt">Not on today\u2019s rota</span>'+
-      '<button class="apbtn" onclick=\'openApprove('+JSON.stringify(key)+','+JSON.stringify(r.name)+','+JSON.stringify(r.dept||'')+')\'>Approve + note</button></div>';
-  return '<div class="rowwrap extra"><div class="row rowflat">'+body+'</div>'+foot+'</div>';
+      '<button class="apbtn" onclick=\'event.stopPropagation();openApprove('+JSON.stringify(key)+','+JSON.stringify(r.name)+','+JSON.stringify(r.dept||'')+')\'>Approve + note</button></div>';
+  return '<div class="rowwrap extra"><div class="row rowflat" style="cursor:pointer" onclick="openEdit('+r._i+')">'+body+'</div>'+foot+'</div>';
 }
 function renderLive(){
   const rows=buildRows(); LAST_ROWS=rows;
@@ -409,14 +496,22 @@ function renderLive(){
   const miss=rows.filter(r=>r.status==='miss').length;
   const extra=rows.filter(r=>r.status==='extra').length;
   const onRota=rows.filter(r=>r.shift).length;
-  // tiles
+  const clockedN=rows.filter(r=>r.inP).length;
+  const costSoFar=rows.reduce((a,r)=>a+(r.cost||0),0);
+  const projCost=rows.reduce((a,r)=>a+(r.projCost||0),0);
+  const extraCost=rows.filter(r=>r.status==='extra').reduce((a,r)=>a+(r.cost||0),0);
+  // dashboard
   $('tiles').innerHTML=
+    '<div class="tile big costbanner">'+
+      '<div><div class="n" style="color:var(--navy)">'+gbp0(costSoFar)+'</div><div class="l">Staff cost so far</div></div>'+
+      '<div class="projbox"><div class="pn">'+gbp0(projCost)+'</div><div class="pl">rostered / planned</div>'+
+        (extraCost>0?('<div class="pl" style="color:var(--amber);font-weight:700">+'+gbp0(extraCost)+' extra</div>'):'')+'</div>'+
+    '</div>'+
     '<div class="tile big" style="border-color:'+(chase?'#f3c3bf':'var(--line)')+';background:'+(chase?'#fff7f6':'#fff')+'">'+
       '<div class="n" style="color:'+(chase?'var(--red)':'var(--green)')+'">'+chase+'</div>'+
       '<div><div class="l">Rostered, not clocked in</div><div style="font-size:11.5px;color:var(--muted);margin-top:2px">shift started · needs chasing</div></div></div>'+
-    tile(onNow,'On shift now','var(--green)')+tile(fin,'Finished','#334')+tile(onRota,'On rota today','var(--navy)')+
-    (miss?tile(miss,'Missed clock-out','var(--amber)'):tile(rows.filter(r=>r.inP).length,'Clocked in','var(--blue)'))+
-    tile(extra,'Not on rota','#8a6100');
+    tile(clockedN,'Clocked in','var(--blue)')+tile(onNow,'On shift now','var(--green)')+tile(fin,'Finished','#334')+
+    tile(extra,'Additional shifts','#8a6100')+(miss?tile(miss,'Missed clock-out','var(--amber)'):tile(onRota,'On rota today','var(--navy)'));
   // badge on reminder tab
   const bN=chase+miss; const bd=$('tabBadge'); if(bN){ bd.style.display='inline-block'; bd.textContent=bN; } else bd.style.display='none';
   // sections
@@ -523,6 +618,85 @@ function confirmApprove(){
   db.doc('hospro_public/approvals').set(upd,{merge:true})
     .then(()=>toast('Approved \u2014 '+pend.name))
     .catch(()=>toast('Could not save \u2014 check connection')); }
+
+/* ---- amend clock / add-or-change shift ---- */
+function openEdit(i){
+  const r=LAST_ROWS[i]; if(!r) return;
+  ED={mode:'edit', row:r};
+  $('edstaffwrap').style.display='none';
+  $('edtitle').textContent='Amend \u2014 '+r.name;
+  $('edsub').textContent=(DEPT_NAME[r.dept]||'Other')+(r.rate!=null?(' \u00b7 '+gbp(r.rate)+'/h '+(r.method||'')):'');
+  const off=!r.shift;
+  $('ed-off').classList.toggle('on', off);
+  $('ed-ss').value=(r.shift&&r.rStart!=null)?hhmm(r.rStart):'';
+  $('ed-se').value=(r.shift&&r.rEnd!=null)?hhmm(r.rEnd):'';
+  $('ed-in').value=r.inP?r.inP.time:'';
+  $('ed-out').value=r.outP?r.outP.time:'';
+  $('ed-reason').value=''; $('ed-notify').checked=false;
+  $('edov').style.display='flex';
+}
+function openAddShift(){
+  ED={mode:'add'};
+  const sel=$('ed-staff'); sel.innerHTML='';
+  (ROTA.staff||[]).slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(s=>{
+    const o=document.createElement('option'); o.value=s.id; o.textContent=s.name+' \u2014 '+(DEPT_NAME[s.dept]||'Other'); sel.appendChild(o);
+  });
+  $('edstaffwrap').style.display='block';
+  $('edtitle').textContent='Add shift';
+  $('edsub').textContent='Pick a staff member, set the time, add a reason.';
+  $('ed-off').classList.remove('on');
+  $('ed-ss').value=''; $('ed-se').value=''; $('ed-in').value=''; $('ed-out').value='';
+  $('ed-reason').value=''; $('ed-notify').checked=false;
+  $('edov').style.display='flex';
+}
+function toggleOff(){ const b=$('ed-off'); b.classList.toggle('on'); if(b.classList.contains('on')){ $('ed-ss').value=''; $('ed-se').value=''; } }
+function closeEdit(){ $('edov').style.display='none'; ED=null; }
+function saveEdit(){
+  if(!db||!ED){ closeEdit(); return; }
+  const day=dk(curDate());
+  let id,name,key,dept='',curShift='',curIn='',curOut='';
+  if(ED.mode==='add'){
+    id=$('ed-staff').value; const s=(ROTA.staff||[]).find(x=>x.id===id);
+    if(!s){ toast('Pick a staff member'); return; }
+    name=s.name; dept=s.dept||''; key=s.staffCode||('n_'+normName(s.name));
+    curShift=((ROTA.rota||{})[day]||{})[id]||'';
+  } else {
+    const r=ED.row; id=r.id; name=r.name; dept=r.dept; key=r.key;
+    curShift=r.shift|| (r.offLabel?String(r.offLabel):'');
+    curIn=r.inP?r.inP.time:''; curOut=r.outP?r.outP.time:'';
+  }
+  const reason=($('ed-reason').value||'').trim();
+  if(!reason){ toast('Add a reason'); return; }
+  const by=whoAmI(), ts=new Date().toISOString();
+  const off=$('ed-off').classList.contains('on');
+  const ss=$('ed-ss').value, se=$('ed-se').value;
+  const newShift= off?'off':((ss&&se)?(ss+'-'+se):'');
+  const nin=$('ed-in').value, nout=$('ed-out').value;
+  const changes=[], writes=[]; let shiftLog=null;
+  if(id && newShift && newShift!==curShift){
+    writes.push(db.doc('hospro_public/rota').update({['rota.'+day+'.'+id]: newShift}));
+    try{ (ROTA.rota[day]=ROTA.rota[day]||{})[id]=newShift; }catch(e){}
+    shiftLog={was:(curShift||'off'), now:newShift};
+    changes.push('shift \u2192 '+(newShift==='off'?'Off':newShift)+((curShift&&curShift!=='off')?(' (was '+curShift+')'):''));
+  }
+  const adj={by:by, reason:reason, ts:ts, name:name};
+  if(nin && nin!==curIn){ adj.in=nin; changes.push('clock-in \u2192 '+nin+(curIn?(' (was '+curIn+')'):'')); }
+  if(nout && nout!==curOut){ adj.out=nout; changes.push('clock-out \u2192 '+nout+(curOut?(' (was '+curOut+')'):'')); }
+  if(shiftLog) adj.shift=shiftLog;
+  if(!changes.length){ toast('Nothing changed'); return; }
+  writes.push(db.doc('hospro_public/adjustments').set({[day]:{[key]:adj}},{merge:true}));
+  const notify=$('ed-notify').checked;
+  Promise.all(writes).then(()=>{ closeEdit(); toast('Saved \u2014 '+name); if(notify) notifyChange(name,changes,by,reason); })
+    .catch(()=>toast('Could not save \u2014 check connection'));
+}
+function notifyChange(name,changes,by,reason){
+  const dl=curDate().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
+  let msg='\u270F\uFE0F *HosTIME change \u2014 '+dl+'*\n*'+name+'*\n';
+  changes.forEach(c=>msg+='\u2022 '+c+'\n');
+  msg+='by '+by+' \u00b7 '+reason;
+  const w=window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+  if(!w){ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(msg).then(()=>toast('Change copied \u2014 paste in HOD group')).catch(()=>toast('Open WhatsApp to send')); } else toast('Open WhatsApp to send'); }
+}
 let TT=null; function toast(m){ const el=$('toast'); el.textContent=m; el.classList.add('show'); clearTimeout(TT); TT=setTimeout(()=>el.classList.remove('show'),1800); }
 </script>
 </body>
