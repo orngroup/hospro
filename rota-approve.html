@@ -1,143 +1,201 @@
 <!doctype html>
-<html lang="en-GB"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rota Approvals — HosPRO</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Approve Rota · HosDesk</title>
 <style>
-:root{--navy:#1a2b3a;--teal:#2B726A;--line:#e3e8ee;--muted:#5b6b7b;--amber:#b06a00;--green:#1d7a4d;--red:#b3261e}
-*{box-sizing:border-box}
-body{margin:0;font-family:-apple-system,Segoe UI,Lato,Arial,sans-serif;background:#eef1f5;color:var(--navy)}
-.top{background:var(--navy);color:#fff;padding:16px 18px;display:flex;align-items:center;gap:12px}
-.top .logo{font-weight:900;letter-spacing:.5px}
-.wrap{max-width:1040px;margin:0 auto;padding:18px}
-.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 2px 10px rgba(26,43,58,.08);margin-bottom:14px}
-h1{font-size:21px;margin:0 0 4px} .sub{color:var(--muted);font-size:13px;margin:0 0 16px}
-label.fl{display:block;font:800 11px Lato;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);margin:12px 0 5px}
-input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;outline:none}
-.pin{letter-spacing:8px;text-align:center;font-size:22px}
-button{border:none;border-radius:11px;padding:12px;font:800 14px Lato;cursor:pointer}
-.go{background:var(--teal);color:#fff;width:100%}
-.err{color:var(--red);font-size:13px;min-height:16px;margin-top:8px}
-.hide{display:none}
-.draft-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.pill{border-radius:999px;padding:4px 11px;font:800 12px Lato}
-.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-top:12px}
-table{border-collapse:collapse;width:100%;min-width:720px}
-th,td{border-bottom:1px solid var(--line);padding:6px;font-size:12px;text-align:center}
-th{background:#f5f7f9;font-weight:800;position:sticky;top:0}
-td.name,th.name{text-align:left;position:sticky;left:0;background:#fff;min-width:150px;font-weight:700}
-th.name{background:#f5f7f9}
-.chg{background:#fff3cd;color:#8a6100;font-weight:800;border-radius:6px;padding:2px 4px;display:inline-block}
-.same{color:#64748b}
-.foot{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
-.foot button{flex:1;min-width:150px}
-.approve{background:var(--green);color:#fff} .reject{background:#fff;border:1px solid var(--red);color:var(--red)}
-.msg{font-size:13px;min-height:16px;margin-top:8px}
-.empty{color:var(--muted);text-align:center;padding:30px 10px}
-</style></head><body>
-<div class="top"><span class="logo">HosPRO</span><span>· Rota Approvals</span></div>
+  :root{--navy:#1a2b3a;--line:#e4e8ee;--bg:#f5f7fa;--go:#1f7a4d;--amber:#b7791f;--muted:#6b7684;--off:#fff7e6;--hol:#eef4ff;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1c2530}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-left)) 60px}
+  header{background:var(--navy);color:#fff;padding:16px;border-radius:0 0 14px 14px}
+  header h1{margin:0;font-size:18px}
+  header p{margin:4px 0 0;font-size:13px;opacity:.85}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0}
+  .meta{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
+  .meta b{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+  label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:0 0 4px;text-transform:uppercase;letter-spacing:.04em}
+  select,input,textarea{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:inherit;width:100%}
+  .gridwrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;min-width:760px}
+  th,td{border:1px solid var(--line);padding:6px;text-align:center}
+  th{background:#f0f3f7;font-size:12px}
+  td.name,th.name{text-align:left;position:sticky;left:0;background:#fafbfc;font-weight:600;min-width:150px}
+  select.shift{padding:6px;font-size:13px;min-width:112px}
+  select.shift.off{background:var(--off)}select.shift.hol{background:var(--hol)}
+  tfoot td{background:#f0f3f7;font-weight:700}
+  .btn{border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer;color:#fff}
+  .btn-go{background:var(--go)}.btn-back{background:var(--amber)}
+  .btn[disabled]{opacity:.5;cursor:default}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px}
+  .cost{font-size:16px}.cost b{font-size:20px;color:var(--navy)}
+  .muted{color:var(--muted);font-size:13px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  .row>div{flex:1;min-width:160px}
+  #status{font-size:14px;margin-top:10px;min-height:18px}
+  .ok{color:var(--go);font-weight:700}.err{color:#b33;font-weight:700}
+  .banner{padding:10px 14px;border-radius:8px;font-weight:600;margin:14px 0}
+  .banner.approved{background:#e7f6ee;color:#15603c}
+</style>
+</head>
+<body>
 <div class="wrap">
-
-  <div class="card" id="login">
-    <h1>Rota approvals</h1>
-    <p class="sub">For Veronica, Alia &amp; Ajay. Enter the approver code.</p>
-    <label class="fl">Approver code</label>
-    <input id="code" class="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" onkeydown="if(event.key==='Enter')doLogin()">
-    <div class="err" id="login-err"></div>
-    <button class="go" onclick="doLogin()">Log in</button>
-  </div>
-
-  <div class="hide" id="board">
+  <header>
+    <h1>✅ Approve Staff Rota</h1>
+    <p id="sub">Loading submission…</p>
+  </header>
+  <div id="content" style="display:none">
     <div class="card">
-      <div class="draft-h"><h1 style="margin:0">Submitted department rotas</h1>
-        <button onclick="loadDrafts()" style="margin-left:auto;background:#f3f5f8;border:1px solid var(--line);color:var(--navy);padding:8px 14px">↻ Refresh</button></div>
-      <p class="sub" style="margin-top:6px">Review each department, then approve to push it live. Approving updates the live rota and every staff link instantly.</p>
+      <div class="meta">
+        <div><b>Department</b><span id="m-dept">—</span></div>
+        <div><b>Week commencing</b><span id="m-week">—</span></div>
+        <div><b>Submitted by</b><span id="m-hod">—</span></div>
+        <div><b>Submitted</b><span id="m-when">—</span></div>
+      </div>
     </div>
-    <div id="list"></div>
+    <div id="approvedBanner"></div>
+    <div class="card">
+      <div class="gridwrap"><table id="grid"></table></div>
+      <div class="muted" style="margin-top:6px">You can change any shift before approving. Totals update live.</div>
+      <div class="cost" style="margin-top:10px">Week staff cost: <b id="weektot">£0</b></div>
+    </div>
+    <div class="card" id="actioncard">
+      <div class="row">
+        <div><label for="approver">Approved by</label>
+          <select id="approver"><option>Raj Kumar</option><option>Alia Taub</option></select></div>
+        <div style="flex:2"><label for="note">Note to HOD (optional)</label>
+          <input id="note" placeholder="e.g. Approved — watch Saturday cover"></div>
+      </div>
+      <div class="bar">
+        <button class="btn btn-back" id="sendback">Send back with note</button>
+        <button class="btn btn-go" id="approve">Approve &amp; sync rota →</button>
+      </div>
+      <div id="status"></div>
+    </div>
   </div>
-
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js"></script>
 <script>
-const APPROVER_CODE='7777';
-var db=null; try{ if(!firebase.apps.length) firebase.initializeApp(firebaseConfig); db=firebase.firestore(); }catch(e){}
-var $=id=>document.getElementById(id);
-var LIVE=null, DRAFTS=[];
-function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-function dkToDate(k){ try{ return new Date(k+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric'}); }catch(e){ return k; } }
-function fmtWhen(iso){ if(!iso) return ''; try{ return new Date(iso).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
-function liveShift(k,id){ var c=LIVE&&LIVE.rota&&LIVE.rota[k]&&LIVE.rota[k][id]; return (c&&typeof c==='object')?(c.shift||'off'):(c||'off'); }
-function nm(id){ var s=(LIVE.staff||[]).find(x=>x.id===id); return s?s.name:id; }
-function roleOf(id){ var s=(LIVE.staff||[]).find(x=>x.id===id); return s?(s.role||''):''; }
+const CFG={apiKey:"AIzaSyDnPWrPGInDRTCF1Go710XC_8_77l_72i0",authDomain:"brandonhall-7bdef.firebaseapp.com",projectId:"brandonhall-7bdef"};
+firebase.initializeApp(CFG); const db=firebase.firestore();
+const PRESETS=["off","holiday","07:00-15:00","15:00-23:00","09:00-17:00","07:00-12:00","23:00-07:00"];
+const DOW=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+let SUB=null, RATES={}, ID=new URLSearchParams(location.search).get("id");
 
-async function doLogin(){
-  if(($('code').value||'').trim()!==APPROVER_CODE){ $('login-err').textContent='Incorrect code.'; $('code').value=''; return; }
-  $('login').classList.add('hide'); $('board').classList.remove('hide');
-  await loadDrafts();
-}
-async function loadDrafts(){
-  $('list').innerHTML='<div class="card"><div class="empty">Loading…</div></div>';
-  if(!db){ $('list').innerHTML='<div class="card"><div class="empty">Offline.</div></div>'; return; }
+const hrs=v=>{const m=/^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec((v||"").trim());if(!m)return 0;let a=(+m[1])*60+(+m[2]),b=(+m[3])*60+(+m[4]);if(b<=a)b+=1440;return (b-a)/60;};
+const gbp0=n=>"£"+Math.round(n).toLocaleString("en-GB");
+
+async function boot(){
+  if(!ID){document.getElementById("sub").innerHTML='<span>No submission reference in the link.</span>';return;}
   try{
-    var rs=await db.collection('hospro_public').doc('rota').get();
-    LIVE=rs.exists?(rs.data()||{}):{staff:[],rota:{}};
-    var ds=await db.collection('rota_drafts').get();
-    DRAFTS=[]; ds.forEach(d=>{ var v=d.data(); if(v && v.status==='submitted'){ v._id=d.id; DRAFTS.push(v); } });
-  }catch(e){ $('list').innerHTML='<div class="card"><div class="empty">Could not load — check connection.</div></div>'; return; }
-  if(!DRAFTS.length){ $('list').innerHTML='<div class="card"><div class="empty">No department rotas waiting for approval.</div></div>'; return; }
-  DRAFTS.sort((a,b)=>(a.week||'').localeCompare(b.week||'')||(a.deptName||'').localeCompare(b.deptName||''));
-  $('list').innerHTML=DRAFTS.map((d,i)=>renderDraft(d,i)).join('');
+    const [snap,rateSnap]=await Promise.all([
+      db.doc("rota_submissions/"+ID).get(),
+      db.doc("hospro_public/rates").get()
+    ]);
+    if(!snap.exists){document.getElementById("sub").textContent="Submission not found.";return;}
+    SUB=snap.data(); RATES=(rateSnap.data()||{}).byCode||{};
+    document.getElementById("sub").textContent=SUB.dept+" — week commencing "+SUB.weekCommencing;
+    document.getElementById("m-dept").textContent=SUB.dept;
+    document.getElementById("m-week").textContent=SUB.weekCommencing;
+    document.getElementById("m-hod").textContent=SUB.hodName;
+    document.getElementById("m-when").textContent=new Date(SUB.createdAt).toLocaleString("en-GB");
+    document.getElementById("content").style.display="block";
+    render();
+    if(SUB.status==="approved"){
+      document.getElementById("approvedBanner").innerHTML=
+        '<div class="banner approved">Already approved by '+(SUB.approvedBy||"")+' on '+new Date(SUB.approvedAt).toLocaleString("en-GB")+'. Re-approving will re-sync and re-send.</div>';
+    }
+    document.getElementById("approve").onclick=()=>finish("approved");
+    document.getElementById("sendback").onclick=()=>finish("changes");
+  }catch(e){document.getElementById("sub").innerHTML='<span class="err">Could not load: '+e.message+'</span>';}
 }
-function countChanges(d){ var c=0, dates=Object.keys(d.shifts||{}); var ids={}; dates.forEach(k=>Object.keys(d.shifts[k]||{}).forEach(id=>ids[id]=1));
-  dates.forEach(k=>Object.keys(ids).forEach(id=>{ if(String(d.shifts[k][id]||'off')!==String(liveShift(k,id))) c++; })); return c; }
-function renderDraft(d,i){
-  var dates=Object.keys(d.shifts||{}).sort();
-  var ids={}; dates.forEach(k=>Object.keys(d.shifts[k]||{}).forEach(id=>ids[id]=1));
-  var idList=Object.keys(ids).sort((a,b)=>nm(a).localeCompare(nm(b)));
-  var nChg=countChanges(d);
-  var head='<tr><th class="name">Team member</th>'+dates.map(k=>'<th>'+dkToDate(k)+'</th>').join('')+'</tr>';
-  var body=idList.map(id=>{
-    var tds=dates.map(k=>{ var nw=d.shifts[k][id]||'off', ol=liveShift(k,id), diff=(String(nw)!==String(ol));
-      return '<td>'+(diff?'<span class="chg">'+esc(nw==='off'?'OFF':nw)+'</span><div style="font-size:9px;color:#9aa7b5;margin-top:2px">was '+esc(ol==='off'?'off':ol)+'</div>':'<span class="same">'+esc(nw==='off'?'off':nw)+'</span>')+'</td>'; }).join('');
-    return '<tr><td class="name">'+esc(nm(id))+'<div style="font-weight:400;color:var(--muted);font-size:10px">'+esc(roleOf(id))+'</div></td>'+tds+'</tr>';
-  }).join('');
-  return '<div class="card" id="draft-'+i+'">'+
-    '<div class="draft-h">'+
-      '<span class="pill" style="background:#eef1f5;color:var(--navy)">'+esc(d.deptName||d.dept)+'</span>'+
-      '<span class="pill" style="background:#e8f1fb;color:#1f4e85">'+esc(d.weekLabel||d.week)+'</span>'+
-      '<span class="pill" style="background:#fff3cd;color:#8a6100" id="chg-'+i+'">'+nChg+(nChg===1?' change':' changes')+'</span>'+
-      '<span style="margin-left:auto;font-size:12px;color:var(--muted)">by '+esc(d.by||'')+' · '+fmtWhen(d.submittedAt)+'</span>'+
-    '</div>'+
-    '<div class="scroll"><table>'+head+body+'</table></div>'+
-    '<div class="msg" id="msg-'+i+'"></div>'+
-    '<div class="foot">'+
-      '<button class="approve" onclick="approve('+i+')">✓ Approve &amp; publish live</button>'+
-      '<button class="reject" onclick="reject('+i+')">Reject &amp; delete</button>'+
-    '</div></div>';
-}
-async function approve(i){
-  var d=DRAFTS[i]; if(!d) return; var msg=$('msg-'+i);
-  msg.style.color='var(--muted)'; msg.textContent='Publishing…';
-  try{
-    var rs=await db.collection('hospro_public').doc('rota').get();
-    var live=rs.exists?(rs.data()||{}):{staff:[],depts:[],rota:{}};
-    var rota=Object.assign({}, live.rota||{});
-    Object.keys(d.shifts||{}).forEach(k=>{ rota[k]=Object.assign({}, rota[k]||{}, d.shifts[k]); });
-    await db.collection('hospro_public').doc('rota').set({
-      updated:new Date().toISOString(), by:'Rota approval ('+(d.deptName||d.dept)+')',
-      staff:live.staff||[], depts:live.depts||[], rota:rota
+
+function render(){
+  const staff=SUB.staff||[], dates=SUB.dates||[];
+  const t=document.getElementById("grid");
+  let head="<thead><tr><th class='name'>Staff</th>"+dates.map((d,i)=>{const[,m,dd]=d.split("-");return `<th>${DOW[i]}<br><span class="muted">${dd}/${m}</span></th>`;}).join("")+"</tr></thead>";
+  let body="<tbody>";
+  staff.forEach((s,ri)=>{
+    body+=`<tr><td class="name">${s.name}</td>`;
+    dates.forEach((d,ci)=>{
+      let v=((SUB.shifts||{})[s.id]||{})[d]; v=(v==null?"off":String(v));
+      const opts=[...PRESETS]; if(!opts.includes(v))opts.push(v);
+      const lab=x=>x==="off"?"Off":x==="holiday"?"Holiday":x;
+      const cls=v==="off"?"off":v==="holiday"?"hol":"";
+      body+=`<td><select class="shift ${cls}" data-r="${ri}" data-c="${ci}">`+
+        opts.map(o=>`<option value="${o}"${o===v?" selected":""}>${lab(o)}</option>`).join("")+
+        `<option value="__custom">Custom…</option></select></td>`;
     });
-    await db.collection('rota_drafts').doc(d._id).set({status:'approved', approvedAt:new Date().toISOString()},{merge:true});
-    msg.style.color='var(--green)'; msg.textContent='✓ Published live. Staff links and HosPEOPLE will show it.';
-    setTimeout(loadDrafts, 1200);
-  }catch(e){ msg.style.color='var(--red)'; msg.textContent='Could not publish — check connection / rules.'; }
+    body+="</tr>";
+  });
+  body+="</tbody><tfoot><tr><td class='name'>Day cost</td>"+dates.map((_,i)=>`<td id="dt${i}">£0</td>`).join("")+"</tr></tfoot>";
+  t.innerHTML=head+body;
+  t.querySelectorAll("select.shift").forEach(se=>se.onchange=onCell);
+  recalc();
 }
-async function reject(i){
-  var d=DRAFTS[i]; if(!d) return; if(!confirm('Reject and delete the '+(d.deptName||d.dept)+' draft for '+(d.weekLabel||d.week)+'?')) return;
-  var msg=$('msg-'+i);
-  try{ await db.collection('rota_drafts').doc(d._id).delete(); msg.style.color='var(--muted)'; msg.textContent='Draft deleted.'; setTimeout(loadDrafts,800); }
-  catch(e){ msg.style.color='var(--red)'; msg.textContent='Could not delete.'; }
+function onCell(e){
+  const se=e.target;
+  if(se.value==="__custom"){
+    const x=prompt("Enter time as HH:MM-HH:MM (24h):","09:00-17:00");
+    if(x&&/^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.test(x.trim())){const o=document.createElement("option");o.value=o.textContent=x.trim();se.insertBefore(o,se.lastChild);se.value=x.trim();}
+    else se.value="off";
+  }
+  se.className="shift "+(se.value==="off"?"off":se.value==="holiday"?"hol":"");
+  recalc();
 }
-</script></body></html>
+function collect(){
+  const staff=SUB.staff||[], dates=SUB.dates||[];
+  const shifts={}; let week=0; const day=dates.map(()=>0);
+  staff.forEach((s,ri)=>{
+    const row={};
+    dates.forEach((d,ci)=>{
+      const se=document.querySelector(`select.shift[data-r="${ri}"][data-c="${ci}"]`);
+      const v=se?se.value:"off"; row[d]=v;
+      const rate=s.staffCode&&RATES[s.staffCode]?Number(RATES[s.staffCode].rate)||0:0;
+      const c=hrs(v)*rate; day[ci]+=c; week+=c;
+    });
+    shifts[s.id]=row;
+  });
+  return {shifts,week,day};
+}
+function recalc(){
+  const {week,day}=collect(); const dates=SUB.dates||[];
+  dates.forEach((_,i)=>{const el=document.getElementById("dt"+i);if(el)el.textContent=gbp0(day[i]);});
+  document.getElementById("weektot").textContent=gbp0(week);
+}
+
+async function finish(mode){
+  const st=document.getElementById("status");
+  const a=document.getElementById("approve"), b=document.getElementById("sendback");
+  a.disabled=b.disabled=true; st.textContent="Working…"; st.className="";
+  try{
+    const {shifts,week,day}=collect();
+    const approver=document.getElementById("approver").value;
+    const note=document.getElementById("note").value.trim();
+    if(mode==="approved"){
+      // 1) sync into the live rota (per-person, per-day — non-destructive)
+      const upd={};
+      (SUB.staff||[]).forEach(s=>{(SUB.dates||[]).forEach(d=>{upd[`rota.${d}.${s.id}`]=shifts[s.id][d];});});
+      await db.doc("hospro_public/rota").update(upd);
+      // 2) mark submission approved (function emails HOD the PDF)
+      await db.doc("rota_submissions/"+ID).update({
+        status:"approved", approvedBy:approver, approvedAt:new Date().toISOString(),
+        shifts, weekCost:Math.round(week), dayCost:day.map(x=>Math.round(x)), note:note||null
+      });
+      st.innerHTML='<span class="ok">✓ Approved and synced to the rota. '+SUB.hodName+' will get the PDF by email.</span>';
+    } else {
+      await db.doc("rota_submissions/"+ID).update({
+        status:"changes", reviewedBy:approver, reviewedAt:new Date().toISOString(), note:note||null,
+        shifts, weekCost:Math.round(week), dayCost:day.map(x=>Math.round(x))
+      });
+      st.innerHTML='<span class="ok">↩ Sent back to '+SUB.hodName+' with your note.</span>';
+    }
+  }catch(e){ st.innerHTML='<span class="err">Failed: '+e.message+'</span>'; a.disabled=b.disabled=false; }
+}
+boot();
+</script>
+</body>
+</html>

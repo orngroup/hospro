@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Submit Rota · HosDesk</title>
+<style>
+  :root{--navy:#1a2b3a;--line:#e4e8ee;--bg:#f5f7fa;--go:#1f7a4d;--amber:#b7791f;--muted:#6b7684;--off:#fff7e6;--hol:#eef4ff;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1c2530}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-left)) 60px}
+  header{background:var(--navy);color:#fff;padding:16px;border-radius:0 0 14px 14px}
+  header h1{margin:0;font-size:18px}
+  header p{margin:4px 0 0;font-size:13px;opacity:.8}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:14px 0}
+  label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:0 0 4px;text-transform:uppercase;letter-spacing:.04em}
+  select,input{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:inherit;width:100%}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .row>div{flex:1;min-width:150px}
+  .gridwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{border-collapse:collapse;width:100%;min-width:760px}
+  th,td{border:1px solid var(--line);padding:6px;text-align:center;vertical-align:middle}
+  th{background:#f0f3f7;font-size:12px;position:sticky;top:0}
+  td.name,th.name{text-align:left;position:sticky;left:0;background:#fafbfc;font-weight:600;min-width:150px;z-index:1}
+  th.name{z-index:2}
+  select.shift{padding:6px;font-size:13px;min-width:112px}
+  select.shift.off{background:var(--off)}
+  select.shift.hol{background:var(--hol)}
+  .tot{font-weight:700}
+  tfoot td{background:#f0f3f7;font-weight:700}
+  .btn{display:inline-block;border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer}
+  .btn-go{background:var(--go);color:#fff}
+  .btn[disabled]{opacity:.5;cursor:default}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px}
+  .cost{font-size:16px}
+  .cost b{font-size:20px;color:var(--navy)}
+  .muted{color:var(--muted);font-size:13px}
+  .note{font-size:12px;color:var(--muted);margin-top:8px}
+  #status{font-size:14px;margin-top:8px;min-height:18px}
+  .ok{color:var(--go);font-weight:600}
+  .err{color:#b33;font-weight:600}
+  .legend{font-size:12px;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>📋 Submit Staff Rota</h1>
+    <p>Build your department's rota, check the cost, and send it to Raj for approval.</p>
+  </header>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label for="dept">Department</label>
+        <select id="dept"><option value="">Loading…</option></select>
+      </div>
+      <div>
+        <label for="hod">Your name (Head of Dept)</label>
+        <input id="hod" placeholder="e.g. Ruth Addison" autocomplete="name">
+      </div>
+      <div>
+        <label for="hodemail">Your email (for the approved PDF)</label>
+        <input id="hodemail" type="email" placeholder="you@brandonhallhotelandspa.com" autocomplete="email">
+      </div>
+      <div>
+        <label for="wk">Week commencing (Monday)</label>
+        <input id="wk" type="date">
+      </div>
+    </div>
+    <div class="note">The grid starts from last week's rota — just adjust what's changed.</div>
+  </div>
+
+  <div class="card" id="gridcard" style="display:none">
+    <div class="gridwrap"><table id="grid"></table></div>
+    <div class="legend">Set each day: a shift time, <b>Off</b>, or <b>Holiday</b>. Pick <b>Custom…</b> for any other time.</div>
+    <div class="bar">
+      <div class="cost">Week staff cost: <b id="weektot">£0</b> <span class="muted">(totals only — individual pay is not shown)</span></div>
+      <button class="btn btn-go" id="submit" disabled>Submit for approval →</button>
+    </div>
+    <div id="status"></div>
+  </div>
+
+  <p class="muted" id="bootmsg">Loading staff and rates…</p>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const CFG={apiKey:"AIzaSyDnPWrPGInDRTCF1Go710XC_8_77l_72i0",authDomain:"brandonhall-7bdef.firebaseapp.com",projectId:"brandonhall-7bdef"};
+firebase.initializeApp(CFG);
+const db=firebase.firestore();
+
+const PRESETS=["off","holiday","07:00-15:00","15:00-23:00","09:00-17:00","07:00-12:00","23:00-07:00"];
+const DOW=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+let STAFF=[], ROTA={}, RATES={}, DEPTSTAFF=[], DATES=[];
+
+const norm=s=>(s||"").toLowerCase().replace(/[^a-z ]/g,"").replace(/\s+/g," ").trim();
+const pad=n=>String(n).padStart(2,"0");
+function iso(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
+function nextMonday(){const d=new Date();const day=d.getDay();const add=((8-day)%7)||7;d.setDate(d.getDate()+add);return iso(d);}
+function addDays(isoStr,n){const [y,m,d]=isoStr.split("-").map(Number);const dt=new Date(y,m-1,d);dt.setDate(dt.getDate()+n);return iso(dt);}
+function hrs(v){ // hours for a HH:MM-HH:MM range, else 0
+  const m=/^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec((v||"").trim());
+  if(!m)return 0; let a=(+m[1])*60+(+m[2]), b=(+m[3])*60+(+m[4]); if(b<=a)b+=1440; return (b-a)/60;
+}
+function gbp0(n){return "£"+Math.round(n).toLocaleString("en-GB");}
+
+async function boot(){
+  try{
+    const [rotaSnap, rateSnap]=await Promise.all([
+      db.doc("hospro_public/rota").get(),
+      db.doc("hospro_public/rates").get()
+    ]);
+    const r=rotaSnap.data()||{}; STAFF=Array.isArray(r.staff)?r.staff:[]; ROTA=r.rota||{};
+    RATES=(rateSnap.data()||{}).byCode||{};
+    // latest date each staff id appears (to pick the active record among duplicates)
+    const lastSeen={};
+    Object.keys(ROTA).forEach(dt=>{Object.keys(ROTA[dt]||{}).forEach(id=>{if(!lastSeen[id]||dt>lastSeen[id])lastSeen[id]=dt;});});
+    window.__lastSeen=lastSeen;
+    // department list
+    const depts=[...new Set(STAFF.map(s=>s.dept).filter(Boolean))].sort();
+    const sel=document.getElementById("dept");
+    sel.innerHTML='<option value="">Select department…</option>'+depts.map(d=>`<option>${d}</option>`).join("");
+    document.getElementById("wk").value=nextMonday();
+    document.getElementById("bootmsg").textContent="Pick your department to begin.";
+    sel.onchange=buildGrid; document.getElementById("wk").onchange=buildGrid;
+    const chk=()=>{document.getElementById("submit").disabled=!canSubmit();};
+    document.getElementById("hod").oninput=chk; document.getElementById("hodemail").oninput=chk;
+    document.getElementById("submit").onclick=submit;
+  }catch(e){ document.getElementById("bootmsg").innerHTML='<span class="err">Could not load: '+e.message+'</span>'; }
+}
+
+function deptStaff(dept){
+  const ls=window.__lastSeen||{};
+  const byName={};
+  STAFF.filter(s=>s.dept===dept && s.name).forEach(s=>{
+    const k=norm(s.name); const prev=byName[k];
+    const score=(ls[s.id]||"")+ (s.staffCode?"~Z":""); // latest-seen, tiebreak to one with a code
+    if(!prev || score>prev._score){ byName[k]={...s,_score:score}; }
+  });
+  return Object.values(byName).sort((a,b)=>a.name.localeCompare(b.name));
+}
+
+function buildGrid(){
+  const dept=document.getElementById("dept").value;
+  const wk=document.getElementById("wk").value;
+  if(!dept||!wk){document.getElementById("gridcard").style.display="none";return;}
+  DATES=DOW.map((_,i)=>addDays(wk,i));
+  DEPTSTAFF=deptStaff(dept);
+  const t=document.getElementById("grid");
+  let head="<thead><tr><th class='name'>Staff</th>"+DATES.map((d,i)=>{
+    const [y,m,dd]=d.split("-"); return `<th>${DOW[i]}<br><span class="muted">${dd}/${m}</span></th>`;
+  }).join("")+"</tr></thead>";
+  let body="<tbody>";
+  DEPTSTAFF.forEach((s,ri)=>{
+    body+=`<tr><td class="name">${s.name}</td>`;
+    DATES.forEach((d,ci)=>{
+      // pre-fill: this week's value if any, else same weekday last week
+      let v=(ROTA[d]||{})[s.id]; if(v===undefined) v=(ROTA[addDays(d,-7)]||{})[s.id];
+      v=(v==null?"off":String(v));
+      body+=`<td>${cell(ri,ci,v)}</td>`;
+    });
+    body+="</tr>";
+  });
+  body+="</tbody>";
+  body+="<tfoot><tr><td class='name'>Day cost</td>"+DATES.map((_,i)=>`<td id="dt${i}">£0</td>`).join("")+"</tr></tfoot>";
+  t.innerHTML=head+body;
+  document.getElementById("gridcard").style.display="block";
+  document.getElementById("bootmsg").style.display="none";
+  t.querySelectorAll("select.shift").forEach(se=>se.onchange=onCell);
+  recalc();
+  document.getElementById("submit").disabled=!canSubmit();
+}
+
+function cell(ri,ci,v){
+  const opts=[...PRESETS]; if(!opts.includes(v)) opts.push(v);
+  const label=x=> x==="off"?"Off" : x==="holiday"?"Holiday" : x;
+  const cls=v==="off"?"off":v==="holiday"?"hol":"";
+  return `<select class="shift ${cls}" data-r="${ri}" data-c="${ci}">`+
+    opts.map(o=>`<option value="${o}"${o===v?" selected":""}>${label(o)}</option>`).join("")+
+    `<option value="__custom">Custom…</option></select>`;
+}
+function onCell(e){
+  const se=e.target;
+  if(se.value==="__custom"){
+    const t=prompt("Enter time as HH:MM-HH:MM (24h), e.g. 08:30-16:30:","09:00-17:00");
+    if(t && /^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.test(t.trim())){
+      const o=document.createElement("option");o.value=o.textContent=t.trim();se.insertBefore(o,se.lastChild);se.value=t.trim();
+    } else { se.value="off"; }
+  }
+  se.className="shift "+(se.value==="off"?"off":se.value==="holiday"?"hol":"");
+  recalc();
+}
+
+function collect(){
+  const shifts={}; let week=0; const day=DATES.map(()=>0);
+  DEPTSTAFF.forEach((s,ri)=>{
+    const row={};
+    DATES.forEach((d,ci)=>{
+      const se=document.querySelector(`select.shift[data-r="${ri}"][data-c="${ci}"]`);
+      const v=se?se.value:"off"; row[d]=v;
+      const code=s.staffCode; const rate=code&&RATES[code]?Number(RATES[code].rate)||0:0;
+      const c=hrs(v)*rate; day[ci]+=c; week+=c;
+    });
+    shifts[s.id]=row;
+  });
+  return {shifts,week,day};
+}
+function recalc(){
+  const {week,day}=collect();
+  DATES.forEach((_,i)=>{const el=document.getElementById("dt"+i);if(el)el.textContent=gbp0(day[i]);});
+  document.getElementById("weektot").textContent=gbp0(week);
+}
+function canSubmit(){
+  const em=document.getElementById("hodemail").value.trim();
+  return !!document.getElementById("dept").value && !!document.getElementById("wk").value &&
+         document.getElementById("hod").value.trim().length>1 && /.+@.+\..+/.test(em) && DEPTSTAFF.length>0;
+}
+
+async function submit(){
+  if(!canSubmit())return;
+  const btn=document.getElementById("submit"); const st=document.getElementById("status");
+  btn.disabled=true; st.textContent="Submitting…"; st.className="";
+  try{
+    const {shifts,week,day}=collect();
+    const dept=document.getElementById("dept").value;
+    const doc={
+      dept, weekCommencing:document.getElementById("wk").value,
+      hodName:document.getElementById("hod").value.trim(),
+      hodEmail:document.getElementById("hodemail").value.trim(),
+      staff:DEPTSTAFF.map(s=>({id:s.id,name:s.name,staffCode:s.staffCode||null})),
+      dates:DATES, shifts, weekCost:Math.round(week), dayCost:day.map(x=>Math.round(x)),
+      status:"pending", createdAt:new Date().toISOString()
+    };
+    const ref=await db.collection("rota_submissions").add(doc);
+    st.innerHTML=`<span class="ok">✓ Sent to Raj for approval.</span> Reference: ${ref.id.slice(0,6)}. You'll get the approved rota by email.`;
+  }catch(e){
+    st.innerHTML='<span class="err">Could not submit: '+e.message+'</span>'; btn.disabled=false;
+  }
+}
+boot();
+</script>
+</body>
+</html>
