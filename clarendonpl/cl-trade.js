@@ -31,6 +31,11 @@ vPL = function () {
     const g = `Good ${hr < 12 ? "morning" : hr < 18 ? "afternoon" : "evening"}, ${esc(S.user)}. `; if (sub) sub.innerHTML = g + sub.innerHTML; else h1.insertAdjacentHTML("afterend", `<p class="sub" style="margin:0">${g}Sales, costs and profit for The Clarendon — tap a card for the detail behind it.</p>`); }
   /* the two Overview figures the P&L didn't have */
   const kp = app.querySelector(".kpis");
+  if (kp && typeof evData === "function") { const yd = OPS.yesterday(), ed = OPS.days(PL.from, PL.to > yd ? yd : PL.to), E = evData() ? evSum(ed) : null;
+    /* function food (actual mode) and function drinks (if switched on) may already be in the restaurant figures: take them out so nothing is counted twice */
+    const dup = D.reduce((t, x) => t + ((x.tills || {}).Functions || 0) + ((x.drinkTills || {}).Functions || 0), 0), all = T.sales + (E ? E.total : 0) - dup;
+    kp.insertAdjacentHTML("beforeend", `<div class="kpi go" onclick="goKpi('breakdown','bd-events')"><div class="l">Events</div><div class="v">${E ? gbp(E.total) : "—"}</div><div class="d">${E ? `room hire ${gbp(E.hire)} · food ${gbp(E.food)} · drinks ${gbp(E.drinks)}` : "waiting for the first Guestline copy"}</div></div>
+     <div class="kpi"><div class="l">All F&B with events</div><div class="v">${gbp(all)}</div><div class="d">restaurant & bar ${gbp(T.sales - dup)} + events ${E ? gbp(E.total) : "—"}</div></div>`); }
   if (kp) kp.insertAdjacentHTML("beforeend", `<div class="kpi go" onclick="goKpi('breakdown','bd-covers')"><div class="l">Breakfasts</div><div class="v">${Math.round(T.bk.incl + T.bk.walk).toLocaleString("en-GB")}</div><div class="d">${Math.round(T.bk.incl)} inclusive · ${Math.round(T.bk.walk)} walk-in · ${gbp(T.bk.net)}</div></div>
    <div class="kpi go" onclick="goKpi('','pl-meal')"><div class="l">Dinner & lunch</div><div class="v">${gbp(T.meals.Dinner.net)}</div><div class="d">dinner, ${Math.round(T.meals.Dinner.q)} dishes · lunch ${gbp(T.meals.Lunch.net)}</div></div>`);
   /* day by day straight under the dates and figures */
@@ -51,13 +56,14 @@ function ovExtras() {
 const BD_SECTIONS = [
   { k: "staff", t: "Staff", views: [["labour", "Staff cost"], ["busy", "Sales & staffing"]], tile: "lilac" },
   { k: "covers", t: "Covers, breakfast & lunch", views: [["covers", "Covers, breakfast & lunch"]], links: [["breakfast", "Breakfast prices & daily covers"]], tile: "mint" },
-  { k: "drinks", t: "Beverages", views: [["drinks", "Drinks & bar"]], tile: "mint" }];
+  { k: "drinks", t: "Beverages", views: [["drinks", "Drinks & bar"]], tile: "mint" },
+  { k: "events", t: "Events", views: [["events", "Events"]], tile: "lilac" }];
 const BD_OPEN = (() => { try { return JSON.parse(sessionStorage.getItem("cl_bd") || "{}"); } catch (e) { return {}; } })();
 const BD_ORIG = {}; let BD_IN = false;
-["vLabour", "vBusy", "vCovers", "vDrinks"].forEach((n) => { const f = window[n]; if (typeof f !== "function") return; BD_ORIG[n] = f;
+["vLabour", "vBusy", "vCovers", "vDrinks", "vEvents"].forEach((n) => { const f = window[n]; if (typeof f !== "function") return; BD_ORIG[n] = f;
   /* a page opened inside the breakdown redraws the breakdown, not just itself */
   window[n] = function () { if (view === "breakdown" && !BD_IN) return render(); return f.apply(this, arguments); }; });
-const BD_FN = { labour: "vLabour", busy: "vBusy", covers: "vCovers", drinks: "vDrinks" };
+const BD_FN = { labour: "vLabour", busy: "vBusy", covers: "vCovers", drinks: "vDrinks", events: "vEvents" };
 function bdToggle(k) { BD_OPEN[k] = !BD_OPEN[k]; try { sessionStorage.setItem("cl_bd", JSON.stringify(BD_OPEN)); } catch (e) {} render(); if (BD_OPEN[k]) setTimeout(() => { const el = $("#bd-" + k); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }
 function vBreakdown() {
   const bar = periodBar("vBreakdown"), yd = OPS.yesterday(), days = OPS.days(PL.from, PL.to > yd ? yd : PL.to), D = days.map(plDay), T = plSum(D);
@@ -65,8 +71,10 @@ function vBreakdown() {
   const head = {
     staff: [["F&B staff cost", gbp(T.lab)], ["Staff % of sales", T.sales ? pct(T.lab / T.sales) : "—", T.sales && T.lab / T.sales > 0.35 ? "gp-bad" : "gp-ok"], ["Hours", Math.round(hrs).toLocaleString("en-GB")]],
     covers: [["Breakfasts", Math.round(T.bk.incl + T.bk.walk).toLocaleString("en-GB")], ["Dinner dishes", Math.round(T.meals.Dinner.q).toLocaleString("en-GB")], ["Lunch food", gbp(T.meals.Lunch.net)]],
-    drinks: [["Drinks sales", gbp(T.drinks)], ["Drinks GP", T.drinks ? pct((T.drinks - T.dcost) / T.drinks) : "—"], ["Drinks sold", Math.round(T.drinkQty).toLocaleString("en-GB")]] };
-  $("#app").innerHTML = `<div class="row"><div><h1>Trading breakdown</h1><p class="sub" style="margin:0">Staff, covers and beverages for the dates below. Tap a card to open it here; “Full page” opens it on its own.</p></div></div>
+    drinks: [["Drinks sales", gbp(T.drinks)], ["Drinks GP", T.drinks ? pct((T.drinks - T.dcost) / T.drinks) : "—"], ["Drinks sold", Math.round(T.drinkQty).toLocaleString("en-GB")]],
+    events: (() => { if (typeof evData !== "function" || !evData()) return [["Events revenue", "—"], ["", "waiting for Guestline"]]; const E = evSum(days), d = evData(), held = d.bookings.filter((b) => b.d >= PL.from && b.d <= PL.to && EV_HELD.test(b.st)).length;
+      return [["Events revenue", gbp(E.total)], ["Room hire", gbp(E.hire)], ["Functions held", String(held)]]; })() };
+  $("#app").innerHTML = `<div class="row"><div><h1>Trading breakdown</h1><p class="sub" style="margin:0">Staff, covers, beverages and events for the dates below. Tap a card to open it here; “Full page” opens it on its own.</p></div></div>
   ${bar}
   ${BD_SECTIONS.map((s) => `<div class="card bd ${BD_OPEN[s.k] ? "open" : ""}" id="bd-${s.k}"><div class="row bdh" onclick="if(!event.target.closest('button,a'))bdToggle('${s.k}')">
      <h2 style="margin:0;min-width:200px">${s.t}</h2>
