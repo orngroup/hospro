@@ -108,6 +108,15 @@ function dateFromName(name) { const m = String(name).match(/(\d{1,2})[.\-_ ](\d{
   let y = m[3] ? +m[3] : +today.slice(0, 4); if (y < 100) y += 2000; const d = `${y}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
   if (!m[3] && d > today) return `${y - 1}-${d.slice(5)}`; return /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d) ? d : null; }
 
+/* straight after an upload the Clarendon cloud function reads the scan and matches it with Guestline for the manager */
+const READER = "https://europe-west2-brandonhall-7bdef.cloudfunctions.net/clarendonZRead";
+const gbp = (v) => (v == null ? "—" : "£" + Number(v).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+async function readNow(date) {
+  try { const r = await fetch(READER, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date }) }), j = await r.json().catch(() => ({})), x = (j.read || [])[0] || {};
+    if (!r.ok || !x.ok) return "It couldn't be read automatically, so the manager will type the totals.";
+    return `Read: sales ${gbp((x.z || {}).net)}, card ${gbp((x.z || {}).card)}, card machines ${gbp((x.trustpay || {}).card)}${x.balanced === false ? " — doesn't balance, the manager will check it." : " ✓"}`;
+  } catch (e) { return "Saved. (The Z reader didn't answer — the manager can read it later.)"; }
+}
 async function main() {
   if (!user()) return gate();
   if (!db) { $("#app").innerHTML = '<div class="card err">Can\'t reach the database. Check the connection and refresh.</div>'; return; }
@@ -156,7 +165,8 @@ async function main() {
         if (i === 0 && Object.keys(figures).length) d.figures = figures;
         await db.collection("finwatch_z").add(d); $("#msg").textContent = `Uploading… ${i + 1}/${pages}`;
       }
-      st.files = []; await main(); $("#msg").textContent = `✓ Uploaded for ${label(date)}`;
+      st.files = []; await main(); $("#msg").textContent = `✓ Uploaded for ${label(date)} — reading the Z…`;
+      $("#msg").textContent = `✓ Uploaded for ${label(date)}. ` + (await readNow(date));
     } catch (er) { $("#go").disabled = false; $("#msg").textContent = ""; alert("Upload failed: " + (er.code || er.message)); }
   };
 }

@@ -88,7 +88,8 @@ async function vZUpload() {
     $("#zgo").disabled = true; $("#zmsg").textContent = "Uploading…";
     try { for (let i = 0; i < pages; i++) { const d = { uploadId, date, till, tillLabel: zTillLabel(till), page: i + 1, pages, img: ZS.files[i], label: `${zTillLabel(till)} — ${date} — page ${i + 1}/${pages}`, notes: $("#zn").value.trim(), by: S.user, at, source: "web-upload", status: "uploaded" };
         if (i === 0 && Object.keys(figures).length) d.figures = figures; await zAdd(d); $("#zmsg").textContent = `Uploading… ${i + 1}/${pages}`; }
-      ZS.files = []; toast(`${zTillLabel(till)} Z uploaded`); await zLoad(date, true); vZUpload();
+      ZS.files = []; toast(`${zTillLabel(till)} uploaded — reading the Z…`); await zLoad(date, true); vZUpload();
+      const rd = await zReadNow(date); if (rd) toast(rd);
     } catch (er) { toast("Upload failed: " + (er.code || er.message)); $("#zgo").disabled = false; $("#zmsg").textContent = ""; }
   };
 }
@@ -107,13 +108,83 @@ function zReadFigForm(till) {   // whole-night uploads store figures by part: {z
   if (till === "whole") return Object.keys(by).length ? by : {};
   return by[till] || {};
 }
+/* ── reading the scan: the cloud function clarendonZRead reads the Z with Gemini and writes clarendon/zocr__<date> ── */
+async function zReadNow(date) {
+  if (!fb || DEMO || S.mode === "local") return null;
+  try { const r = await fetch(GL.BASE + "clarendonZRead", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date }) }), j = await r.json().catch(() => ({}));
+    try { const d = await fb.db.collection("clarendon").doc("zocr__" + date).get(); if (d.exists) S.docs["zocr__" + date] = d.data(); const g = await fb.db.collection("clarendon").doc("gl__" + date).get(); if (g.exists) S.docs["gl__" + date] = g.data(); } catch (e) {}
+    const x = ((j.read || [])[0]) || {};
+    if (!r.ok || !j.ok || !x.ok) return "Couldn't read the Z automatically" + (x.error || j.error ? ": " + String(x.error || j.error).slice(0, 120) : "") + " — type the totals on Z receipts & close.";
+    return `Z read: sales ${gbp((x.z || {}).net)}, card ${gbp((x.z || {}).card)}, machines ${gbp((x.trustpay || {}).card)}${x.balanced === false ? " — doesn't balance, check it" : ""}`;
+  } catch (e) { return "Couldn't reach the Z reader — type the totals on Z receipts & close."; }
+}
+async function zReadAgain(date) { const b = $("#zrr"); if (b) { b.disabled = true; b.textContent = "Reading…"; } const m = await zReadNow(date); if (m) toast(m); vZReview(); }
+function zOcrCard(date) {
+  const O = S.docs["zocr__" + date]; if (!O) return "";
+  const when = new Date(O.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  if (!O.ok) return `<div class="zex"><b>Couldn't read the scan automatically</b> <span class="muted small">(${when})</span><div class="small">${esc(O.error || "")}</div><div class="small">Type the totals under Z figures instead.</div></div>`;
+  return `<div class="zex info ${O.balanced ? "done" : ""}"><div class="row" style="gap:8px"><b>Read from the scan</b><span class="muted small">${when} · ${O.pages} page${O.pages > 1 ? "s" : ""}</span><span class="sp"></span><span class="chip ${O.balanced ? "c-ok" : "c-warn"}">${O.balanced ? "Z balances" : "check the figures"}</span></div>
+    <div class="small">Sales ${gbp((O.z || {}).net)} · service ${gbp((O.z || {}).service || 0)} · discounts ${gbp((O.z || {}).discounts || 0)} · card ${gbp((O.z || {}).card)} · voucher ${gbp((O.z || {}).voucher || 0)} · room ${gbp((O.z || {}).room || 0)}${(O.z || {}).other ? ` · other ${gbp(O.z.other)}` : ""}</div>
+    <div class="small">Card machines: ${(O.machines || []).map((m) => `…${String(m.terminal).slice(-4)} ${gbp(m.total)}${m.refund ? ` (refund ${gbp(m.refund)})` : ""}`).join(" · ") || "none found"}</div>
+    ${(O.warnings || []).length ? `<div class="small" style="color:#8a5a00">⚠ ${O.warnings.map(esc).join(" · ")}</div>` : ""}
+    <div class="small muted">Read automatically — check against the image. Anything typed below wins.</div></div>`;
+}
+
+/* ── Summary report: every night in a date range, Z vs card machines vs Guestline ── */
+const ZSUM = { from: null, to: null };
+function zDayRow(d) {
+  const docsMeta = (ZS.cache[d] || null), O = S.docs["zocr__" + d], R = S.docs["zrev__" + d] || {}, G = S.docs["gl__" + d];
+  const tills = docsMeta ? docsMeta.map((x) => x.till) : (O && O.tills) || [], cov = zCovered(tills.map((t) => ({ till: t }))), F = zFigs(d, docsMeta || []), z = F.z || {}, m = F.trustpay || {};
+  const p = (G && G.pay) || {}, bacs = -(p.BACS || 0), zCard = -Object.entries(p).filter(([k]) => /^Z_(?!CASH)/.test(k)).reduce((s, [, v]) => s + v, 0);
+  const ex = docsMeta ? zChecks(d, docsMeta) : [], open = ex.filter((e) => e.bad && ((R.ex || {})[e.key] || {}).status !== "Signed off").length;
+  return { d, up: cov.z && cov.trustpay, part: cov.z || cov.trustpay, z, m, G, bacs, zCard, sales: z.net != null ? z.net - (z.discounts || 0) : null, gSales: G ? (G.till || {}).sales || 0 : null, gSvc: G ? (G.till || {}).svc || 0 : null, open, nEx: ex.length, locked: !!R.locked };
+}
+async function vZSummary() {
+  const y = OPS.yesterday(); ZSUM.to = ZSUM.to || y; ZSUM.from = ZSUM.from || y.slice(0, 8) + "01";
+  $("#app").innerHTML = '<p class="muted">Loading the uploads…</p>';
+  const days = OPS.days(ZSUM.from, ZSUM.to); for (const d of days) await zLoad(d);
+  const R = days.map(zDayRow), T = (f) => R.reduce((s, r) => s + (f(r) || 0), 0), dif = (a, b) => (a == null || b == null ? null : a - b);
+  const cls = (v) => (v != null && Math.abs(v) > Z_TOL ? "gp-bad" : "");
+  const rows = R.map((r) => { const md = dif(r.m.card, r.z.card), sd = dif(r.sales, r.gSales), vd = dif(r.z.service, r.gSvc);
+    return `<tr style="cursor:pointer" onclick="ZS.date='${r.d}';nav('zreview')"><td style="white-space:nowrap">${OPS.label(r.d)}</td><td>${r.up ? "✓" : r.part ? "½" : '<span class="gp-bad">✗</span>'}</td>
+      <td class="n">${gbp(r.z.net)}</td><td class="n">${r.z.discounts != null ? gbp(r.z.discounts) : "—"}</td><td class="n">${r.z.service != null ? gbp(r.z.service) : "—"}</td>
+      <td class="n">${gbp(r.z.card)}</td><td class="n">${r.z.voucher ? gbp(r.z.voucher) : "—"}</td><td class="n">${r.z.room != null ? gbp(r.z.room) : "—"}</td>
+      <td class="n">${gbp(r.m.card)}</td><td class="n ${cls(md)}">${md != null ? gbp(md) : "—"}</td>
+      <td class="n">${r.gSales != null ? gbp(r.gSales) : "—"}</td><td class="n ${cls(sd)}">${sd != null ? gbp(sd) : "—"}</td><td class="n ${cls(vd)}">${vd != null ? gbp(vd) : "—"}</td>
+      <td class="n ${r.zCard < Z_TOL && r.bacs > 0 ? "gp-bad" : ""}">${r.G ? (r.zCard < Z_TOL && r.bacs > 0 ? "BACS " + gbp(r.bacs) : "card codes ✓") : "—"}</td>
+      <td>${r.locked ? "🔒 closed" : r.up ? (r.open ? `<span class="gp-bad">${r.open} to clear</span>` : "ready to close") : "—"}</td></tr>`; }).join("");
+  const nUp = R.filter((r) => r.up).length, nBacs = R.filter((r) => r.G && r.zCard < Z_TOL && r.bacs > 0).length, withZ = R.filter((r) => r.z.net != null);
+  const tSalesDiff = withZ.reduce((s, r) => s + (r.sales - (r.gSales || 0)), 0), tMach = R.filter((r) => r.m.card != null && r.z.card != null).reduce((s, r) => s + (r.m.card - r.z.card), 0);
+  $("#app").innerHTML = `<div class="row"><div><h1>Z summary report</h1><p class="sub" style="margin:0">Every night in the range: the Z, the card machines and Guestline side by side. Click a night to open it.</p></div><span class="sp"></span><button class="btn ghost" onclick="nav('zreview')">‹ Z receipts & close</button></div>
+  <div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><label class="l" style="margin:0">From</label><input class="in" type="date" id="zsf" value="${ZSUM.from}" style="width:auto"><label class="l" style="margin:0">to</label><input class="in" type="date" id="zst" value="${ZSUM.to}" style="width:auto">
+     <button class="btn ghost sm" onclick="ZSUM.from=OPS.day(OPS.yesterday(),-6);ZSUM.to=OPS.yesterday();vZSummary()">Last 7 nights</button><button class="btn ghost sm" onclick="ZSUM.from=OPS.yesterday().slice(0,8)+'01';ZSUM.to=OPS.yesterday();vZSummary()">This month</button>
+     <span class="sp"></span><button class="btn ghost sm" onclick="zSumCsv()">Download CSV</button><button class="btn ghost sm" onclick="window.print()">Print</button></div>
+   <div class="kpis" style="margin-top:12px">
+    <div class="kpi"><div class="l">Nights with Zs in</div><div class="v ${nUp === R.length ? "gp-ok" : "gp-bad"}">${nUp} of ${R.length}</div><div class="d">${R.filter((r) => r.locked).length} closed and locked</div></div>
+    <div class="kpi"><div class="l">Z sales less discounts</div><div class="v">${gbp(T((r) => r.sales))}</div><div class="d">Guestline till sales ${gbp(T((r) => (r.sales != null ? r.gSales : 0)))} on the same nights · ${gbp(tSalesDiff)} more on the tills</div></div>
+    <div class="kpi"><div class="l">Card machines vs Z card</div><div class="v ${Math.abs(tMach) > Z_TOL ? "gp-bad" : "gp-ok"}">${gbp(tMach)}</div><div class="d">machines ${gbp(T((r) => r.m.card))} · Z card ${gbp(T((r) => (r.m.card != null ? r.z.card : 0)))}</div></div>
+    <div class="kpi"><div class="l">Nights keyed as BACS</div><div class="v ${nBacs ? "gp-bad" : "gp-ok"}">${nBacs}</div><div class="d">till card should go to Z_ card codes</div></div></div></div>
+  <div class="card"><div class="scroll"><table><tr><th>Night</th><th>Zs</th><th class="n">Z sales</th><th class="n">Discounts</th><th class="n">Service</th><th class="n">Z card</th><th class="n">Voucher</th><th class="n">Room</th><th class="n">Machines</th><th class="n">Machines − Z card</th><th class="n">Guestline sales</th><th class="n">Z − Guestline</th><th class="n">Service vs GL</th><th>Guestline payments</th><th>Status</th></tr>${rows}
+   <tr style="font-weight:700"><td>Total</td><td>${nUp}/${R.length}</td><td class="n">${gbp(T((r) => r.z.net))}</td><td class="n">${gbp(T((r) => r.z.discounts))}</td><td class="n">${gbp(T((r) => r.z.service))}</td><td class="n">${gbp(T((r) => r.z.card))}</td><td class="n">${gbp(T((r) => r.z.voucher))}</td><td class="n">${gbp(T((r) => r.z.room))}</td><td class="n">${gbp(T((r) => r.m.card))}</td><td class="n">${gbp(tMach)}</td><td class="n">${gbp(T((r) => r.gSales))}</td><td class="n">${gbp(tSalesDiff)}</td><td></td><td></td><td></td></tr></table></div>
+   <p class="muted small">Z sales = Sales Groups total less discounts. Figures come from the scan (read automatically), anything typed by the uploader, and anything a manager typed — in that order, the last winning. "½" = only one of the two parts uploaded.</p></div>`;
+  $("#zsf").onchange = (e) => { ZSUM.from = e.target.value; vZSummary(); }; $("#zst").onchange = (e) => { ZSUM.to = e.target.value; vZSummary(); };
+  window._zsum = R;
+}
+function zSumCsv() {
+  const R = window._zsum || [], q = (v) => (v == null ? "" : typeof v === "number" ? v.toFixed(2) : `"${String(v).replace(/"/g, '""')}"`);
+  const head = ["Date", "Zs in", "Z sales total", "Discounts", "Service", "Z card", "Voucher", "Room", "Other", "Machines", "Machines - Z card", "Guestline till sales", "Z sales less discounts - Guestline", "Guestline service", "Guestline BACS", "Guestline Z_ card", "Checks to clear", "Locked"];
+  const lines = [head.join(",")].concat(R.map((r) => [r.d, r.up ? "yes" : r.part ? "part" : "no", r.z.net, r.z.discounts, r.z.service, r.z.card, r.z.voucher, r.z.room, r.z.other, r.m.card, r.m.card != null && r.z.card != null ? r.m.card - r.z.card : null, r.gSales, r.sales != null && r.gSales != null ? r.sales - r.gSales : null, r.gSvc, r.G ? r.bacs : null, r.G ? r.zCard : null, r.open, r.locked ? "yes" : "no"].map(q).join(",")));
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" })); a.download = `z-summary-${ZSUM.from}-to-${ZSUM.to}.csv`; a.click();
+}
+
 function zZoom(src) { const d = document.createElement("div"); d.className = "zzoom"; d.innerHTML = `<img src="${src}">`; d.onclick = () => d.remove(); document.body.appendChild(d); }
 
 /* ── the checks ── */
 function zFigs(date, docs) {   // typed figures: the reviewer's own entries win, then the first upload that carried figures
   const r = zRev(date), out = {}, keys = ["z", "trustpay", "t1", "t2", "cash", "other"];
+  const O = S.docs["zocr__" + date], ocr = O && O.ok ? { z: O.z, trustpay: O.trustpay } : {};
   keys.forEach((t) => { let up = {}; docs.forEach((d) => { if (!d.figures) return; const f = d.till === "whole" ? d.figures[t] : d.till === t ? d.figures : null; if (f && !Object.keys(up).length) up = f; });
-    const f = { ...up, ...((r.figures || {})[t] || {}) }; if (t === "trustpay" && (f.m1 != null || f.m2 != null) && ((r.figures || {}).trustpay || {}).card == null) f.card = +((f.m1 || 0) + (f.m2 || 0)).toFixed(2); if (Object.keys(f).length) out[t] = f; });
+    const f = { ...(ocr[t] || {}), ...up, ...((r.figures || {})[t] || {}) }; if (t === "trustpay" && (f.m1 != null || f.m2 != null) && ((r.figures || {}).trustpay || {}).card == null) f.card = +((f.m1 || 0) + (f.m2 || 0)).toFixed(2); if (Object.keys(f).length) out[t] = f; });
   return out;
 }
 function zChecks(date, docs) {
@@ -157,7 +228,7 @@ async function vZReview() {
   const cov = zCovered(docs), open = ex.filter((e) => e.bad && st(e.key).status !== "Signed off"), locked = !!r.locked, canLock = !locked && !open.length && Z_NEED.every((t) => cov[t]);
   const groups = {}; docs.forEach((d) => (groups[d.till] = groups[d.till] || []).push(d));
   const days = OPS.days(OPS.day(date, -6), date).reverse();
-  $("#app").innerHTML = `<div class="row"><div><h1>Z receipts & close</h1><p class="sub" style="margin:0">Check each night's Zs against Guestline, explain every difference and sign the day off. Service charge is staff money and is kept out of revenue.</p></div><span class="sp"></span><button class="btn ghost" onclick="nav('zupload')">Upload a Z ›</button></div>
+  $("#app").innerHTML = `<div class="row"><div><h1>Z receipts & close</h1><p class="sub" style="margin:0">Check each night's Zs against Guestline, explain every difference and sign the day off. Service charge is staff money and is kept out of revenue.</p></div><span class="sp"></span><button class="btn ghost" onclick="nav('zsummary')">Summary report</button><button class="btn ghost" onclick="nav('zupload')">Upload a Z ›</button></div>
   <div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><input class="in" type="date" id="zrd" value="${date}" style="width:auto">
     ${days.map((d) => { const R = S.docs["zrev__" + d] || {}; return `<button class="chipbtn" style="${d === date ? "border-color:var(--bar);font-weight:700" : ""}" onclick="ZS.date='${d}';vZReview()">${OPS.label(d)} ${R.locked ? "🔒" : ""}</button>`; }).join("")}</div>
    <div class="kpis" style="margin-top:12px">
@@ -166,6 +237,7 @@ async function vZReview() {
     <div class="kpi"><div class="l">Guestline till sales</div><div class="v">${G ? gbp((G.till || {}).sales || 0) : "—"}</div><div class="d">${G ? `service ${gbp((G.till || {}).svc || 0)} · to rooms ${gbp((G.till || {}).room || 0)} · package dinners ${(G.pkg || {}).q || 0}` : "waiting for the morning copy"}</div></div>
     <div class="kpi"><div class="l">Day</div><div class="v">${locked ? "🔒 Closed" : "Open"}</div><div class="d">${locked ? `signed off by ${esc(r.locked.by)}, ${new Date(r.locked.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : canLock ? "everything cleared — ready to close" : "clear the checks to close"}</div></div></div>
    ${locked ? "" : `<div class="row" style="margin-top:6px"><button class="btn" ${canLock ? "" : "disabled"} onclick="zLock('${date}')">Close and lock ${OPS.label(date)}</button></div>`}</div>
+  ${docs.length ? `<div class="card"><div class="row"><h2 style="margin:0">The scan</h2><span class="sp"></span>${locked ? "" : `<button class="btn ghost sm" id="zrr" onclick="zReadAgain('${date}')">${S.docs["zocr__" + date] ? "Read the scan again" : "Read the scan"}</button>`}</div>${zOcrCard(date) || '<p class="muted small">Not read yet — press "Read the scan".</p>'}</div>` : ""}
   <div class="card"><h2>Checks (${ex.length})</h2>${ex.length ? ex.map((e) => { const s = st(e.key), mine = s.by === S.user; return `<div class="zex ${e.bad ? "" : "info"} ${s.status === "Signed off" ? "done" : ""}">
      <div class="row" style="gap:8px"><b>${esc(e.title)}</b><span class="sp"></span><span class="chip ${s.status === "Signed off" ? "c-ok" : s.status === "Open" ? (e.bad ? "c-bad" : "c-grey") : "c-warn"}">${s.status}</span></div>
      <div class="small">${e.detail}</div>
