@@ -118,7 +118,7 @@ async function zReadNow(date) {
     return `Z read: sales ${gbp((x.z || {}).net)}, card ${gbp((x.z || {}).card)}, machines ${gbp((x.trustpay || {}).card)}${x.balanced === false ? " — doesn't balance, check it" : ""}`;
   } catch (e) { return "Couldn't reach the Z reader (clarendonZRead isn't deployed or isn't answering) — the upload is saved; press Read the scan once it's deployed."; }
 }
-async function zReadAgain(date) { const b = $("#zrr"); if (b) { b.disabled = true; b.textContent = "Reading…"; } const m = await zReadNow(date); if (m) toast(m); vZReview(); }
+async function zReadAgain(date) { const b = $("#zrr"); if (b) { b.disabled = true; b.textContent = "Reading…"; } const m = await zReadNow(date); if (m) toast(m); vZDay(); }
 function zOcrCard(date) {
   const O = S.docs["zocr__" + date]; if (!O) return "";
   const when = new Date(O.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -136,45 +136,90 @@ function zDayRow(d) {
   const docsMeta = (ZS.cache[d] || null), O = S.docs["zocr__" + d], R = S.docs["zrev__" + d] || {}, G = S.docs["gl__" + d];
   const tills = docsMeta ? docsMeta.map((x) => x.till) : (O && O.tills) || [], cov = zCovered(tills.map((t) => ({ till: t }))), F = zFigs(d, docsMeta || []), z = F.z || {}, m = F.trustpay || {};
   const p = (G && G.pay) || {}, bacs = -(p.BACS || 0), zCard = -Object.entries(p).filter(([k]) => /^Z_(?!CASH)/.test(k)).reduce((s, [, v]) => s + v, 0);
-  const ex = docsMeta ? zChecks(d, docsMeta) : [], open = ex.filter((e) => e.bad && ((R.ex || {})[e.key] || {}).status !== "Signed off").length;
+  const ex = docsMeta ? zChecks(d, docsMeta) : [], open = ex.filter((e) => e.bad && !/^missing-/.test(e.key) && ((R.ex || {})[e.key] || {}).status !== "Signed off").length;   // a missing Z shows as "No Z", not as checks
   return { d, up: cov.z && cov.trustpay, part: cov.z || cov.trustpay, z, m, G, bacs, zCard, sales: z.net != null ? z.net - (z.discounts || 0) : null, gSales: G ? (G.till || {}).sales || 0 : null, gSvc: G ? (G.till || {}).svc || 0 : null, open, nEx: ex.length, locked: !!R.locked };
 }
 async function vZSummary() {
   const y = OPS.yesterday(); ZSUM.to = ZSUM.to || y; ZSUM.from = ZSUM.from || y.slice(0, 8) + "01";
   $("#app").innerHTML = '<p class="muted">Loading the uploads…</p>';
-  const days = OPS.days(ZSUM.from, ZSUM.to); for (const d of days) await zLoad(d);
+  const days = OPS.days(ZSUM.from, ZSUM.to); await zLoadRange(ZSUM.from, ZSUM.to);
   const R = days.map(zDayRow), T = (f) => R.reduce((s, r) => s + (f(r) || 0), 0), dif = (a, b) => (a == null || b == null ? null : a - b);
   const cls = (v) => (v != null && Math.abs(v) > Z_TOL ? "gp-bad" : "");
+  const nUp = R.filter((r) => r.up).length, nBacs = R.filter((r) => r.G && r.zCard < Z_TOL && r.bacs > 0).length, withZ = R.filter((r) => r.z.net != null);
+  const tSalesDiff = withZ.reduce((s, r) => s + (r.sales - (r.gSales || 0)), 0), tMach = R.filter((r) => r.m.card != null && r.z.card != null).reduce((s, r) => s + (r.m.card - r.z.card), 0);
+  $("#app").innerHTML = `<div class="row"><div><h1>Z summary report</h1><p class="sub" style="margin:0">Every night in the range: the Z, the card machines and Guestline side by side. Click a night to open it.</p></div><span class="sp"></span><button class="btn ghost" onclick="nav('zreview')">‹ Month overview</button></div>
+  <div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><label class="l" style="margin:0">From</label><input class="in" type="date" id="zsf" value="${ZSUM.from}" style="width:auto"><label class="l" style="margin:0">to</label><input class="in" type="date" id="zst" value="${ZSUM.to}" style="width:auto">
+     <button class="btn ghost sm" onclick="ZSUM.from=OPS.day(OPS.yesterday(),-6);ZSUM.to=OPS.yesterday();vZSummary()">Last 7 nights</button><button class="btn ghost sm" onclick="ZSUM.from=OPS.yesterday().slice(0,8)+'01';ZSUM.to=OPS.yesterday();vZSummary()">This month</button>
+     <span class="sp"></span><button class="btn ghost sm" onclick="zSumCsv()">Download CSV</button><button class="btn ghost sm" onclick="window.print()">Print</button></div>
+   ${zKpis(R)}</div>
+  <div class="card">${zTable(R)}</div>`;
+  $("#zsf").onchange = (e) => { ZSUM.from = e.target.value; vZSummary(); }; $("#zst").onchange = (e) => { ZSUM.to = e.target.value; vZSummary(); };
+  window._zsum = R;
+}
+function zTable(R) {
+  const T = (f) => R.reduce((s, r) => s + (f(r) || 0), 0), dif = (a, b) => (a == null || b == null ? null : a - b), cls = (v) => (v != null && Math.abs(v) > Z_TOL ? "gp-bad" : "");
   const rows = R.map((r) => { const md = dif(r.m.card, r.z.card), sd = dif(r.sales, r.gSales), vd = dif(r.z.service, r.gSvc);
-    return `<tr style="cursor:pointer" onclick="ZS.date='${r.d}';nav('zreview')"><td style="white-space:nowrap">${OPS.label(r.d)}</td><td>${r.up ? "✓" : r.part ? "½" : '<span class="gp-bad">✗</span>'}</td>
+    return `<tr style="cursor:pointer" onclick="ZS.date='${r.d}';nav('zday')"><td style="white-space:nowrap">${OPS.label(r.d)}</td><td>${r.up ? "✓" : r.part ? "½" : '<span class="gp-bad">✗</span>'}</td>
       <td class="n">${gbp(r.z.net)}</td><td class="n">${r.z.discounts != null ? gbp(r.z.discounts) : "—"}</td><td class="n">${r.z.service != null ? gbp(r.z.service) : "—"}</td>
       <td class="n">${gbp(r.z.card)}</td><td class="n">${r.z.voucher ? gbp(r.z.voucher) : "—"}</td><td class="n">${r.z.room != null ? gbp(r.z.room) : "—"}</td>
       <td class="n">${gbp(r.m.card)}</td><td class="n ${cls(md)}">${md != null ? gbp(md) : "—"}</td>
       <td class="n">${r.gSales != null ? gbp(r.gSales) : "—"}</td><td class="n ${cls(sd)}">${sd != null ? gbp(sd) : "—"}</td><td class="n ${cls(vd)}">${vd != null ? gbp(vd) : "—"}</td>
       <td class="n ${r.zCard < Z_TOL && r.bacs > 0 ? "gp-bad" : ""}">${r.G ? (r.zCard < Z_TOL && r.bacs > 0 ? "BACS " + gbp(r.bacs) : "card codes ✓") : "—"}</td>
       <td>${r.locked ? "🔒 closed" : r.up ? (r.open ? `<span class="gp-bad">${r.open} to clear</span>` : "ready to close") : "—"}</td></tr>`; }).join("");
-  const nUp = R.filter((r) => r.up).length, nBacs = R.filter((r) => r.G && r.zCard < Z_TOL && r.bacs > 0).length, withZ = R.filter((r) => r.z.net != null);
-  const tSalesDiff = withZ.reduce((s, r) => s + (r.sales - (r.gSales || 0)), 0), tMach = R.filter((r) => r.m.card != null && r.z.card != null).reduce((s, r) => s + (r.m.card - r.z.card), 0);
-  $("#app").innerHTML = `<div class="row"><div><h1>Z summary report</h1><p class="sub" style="margin:0">Every night in the range: the Z, the card machines and Guestline side by side. Click a night to open it.</p></div><span class="sp"></span><button class="btn ghost" onclick="nav('zreview')">‹ Z receipts & close</button></div>
-  <div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><label class="l" style="margin:0">From</label><input class="in" type="date" id="zsf" value="${ZSUM.from}" style="width:auto"><label class="l" style="margin:0">to</label><input class="in" type="date" id="zst" value="${ZSUM.to}" style="width:auto">
-     <button class="btn ghost sm" onclick="ZSUM.from=OPS.day(OPS.yesterday(),-6);ZSUM.to=OPS.yesterday();vZSummary()">Last 7 nights</button><button class="btn ghost sm" onclick="ZSUM.from=OPS.yesterday().slice(0,8)+'01';ZSUM.to=OPS.yesterday();vZSummary()">This month</button>
-     <span class="sp"></span><button class="btn ghost sm" onclick="zSumCsv()">Download CSV</button><button class="btn ghost sm" onclick="window.print()">Print</button></div>
-   <div class="kpis" style="margin-top:12px">
-    <div class="kpi"><div class="l">Nights with Zs in</div><div class="v ${nUp === R.length ? "gp-ok" : "gp-bad"}">${nUp} of ${R.length}</div><div class="d">${R.filter((r) => r.locked).length} closed and locked</div></div>
-    <div class="kpi"><div class="l">Z sales less discounts</div><div class="v">${gbp(T((r) => r.sales))}</div><div class="d">Guestline till sales ${gbp(T((r) => (r.sales != null ? r.gSales : 0)))} on the same nights · ${gbp(tSalesDiff)} more on the tills</div></div>
-    <div class="kpi"><div class="l">Card machines vs Z card</div><div class="v ${Math.abs(tMach) > Z_TOL ? "gp-bad" : "gp-ok"}">${gbp(tMach)}</div><div class="d">machines ${gbp(T((r) => r.m.card))} · Z card ${gbp(T((r) => (r.m.card != null ? r.z.card : 0)))}</div></div>
-    <div class="kpi"><div class="l">Nights keyed as BACS</div><div class="v ${nBacs ? "gp-bad" : "gp-ok"}">${nBacs}</div><div class="d">till card should go to Z_ card codes</div></div></div></div>
-  <div class="card"><div class="scroll"><table><tr><th>Night</th><th>Zs</th><th class="n">Z sales</th><th class="n">Discounts</th><th class="n">Service</th><th class="n">Z card</th><th class="n">Voucher</th><th class="n">Room</th><th class="n">Machines</th><th class="n">Machines − Z card</th><th class="n">Guestline sales</th><th class="n">Z − Guestline</th><th class="n">Service vs GL</th><th>Guestline payments</th><th>Status</th></tr>${rows}
+  const nUp = R.filter((r) => r.up).length, withZ = R.filter((r) => r.z.net != null), tSalesDiff = withZ.reduce((s, r) => s + (r.sales - (r.gSales || 0)), 0), tMach = R.filter((r) => r.m.card != null && r.z.card != null).reduce((s, r) => s + (r.m.card - r.z.card), 0);
+  return `<div class="scroll"><table><tr><th>Night</th><th>Zs</th><th class="n">Z sales</th><th class="n">Discounts</th><th class="n">Service</th><th class="n">Z card</th><th class="n">Voucher</th><th class="n">Room</th><th class="n">Machines</th><th class="n">Machines − Z card</th><th class="n">Guestline sales</th><th class="n">Z − Guestline</th><th class="n">Service vs GL</th><th>Guestline payments</th><th>Status</th></tr>${rows}
    <tr style="font-weight:700"><td>Total</td><td>${nUp}/${R.length}</td><td class="n">${gbp(T((r) => r.z.net))}</td><td class="n">${gbp(T((r) => r.z.discounts))}</td><td class="n">${gbp(T((r) => r.z.service))}</td><td class="n">${gbp(T((r) => r.z.card))}</td><td class="n">${gbp(T((r) => r.z.voucher))}</td><td class="n">${gbp(T((r) => r.z.room))}</td><td class="n">${gbp(T((r) => r.m.card))}</td><td class="n">${gbp(tMach)}</td><td class="n">${gbp(T((r) => r.gSales))}</td><td class="n">${gbp(tSalesDiff)}</td><td></td><td></td><td></td></tr></table></div>
-   <p class="muted small">Z sales = Sales Groups total less discounts. Figures come from the scan (read automatically), anything typed by the uploader, and anything a manager typed — in that order, the last winning. "½" = only one of the two parts uploaded.</p></div>`;
-  $("#zsf").onchange = (e) => { ZSUM.from = e.target.value; vZSummary(); }; $("#zst").onchange = (e) => { ZSUM.to = e.target.value; vZSummary(); };
-  window._zsum = R;
+   <p class="muted small">Z sales = Sales Groups total less discounts. Figures come from the scan (read automatically), anything typed by the uploader, and anything a manager typed — in that order, the last winning. "½" = only one of the two parts uploaded.</p>`;
 }
 function zSumCsv() {
   const R = window._zsum || [], q = (v) => (v == null ? "" : typeof v === "number" ? v.toFixed(2) : `"${String(v).replace(/"/g, '""')}"`);
   const head = ["Date", "Zs in", "Z sales total", "Discounts", "Service", "Z card", "Voucher", "Room", "Other", "Machines", "Machines - Z card", "Guestline till sales", "Z sales less discounts - Guestline", "Guestline service", "Guestline BACS", "Guestline Z_ card", "Checks to clear", "Locked"];
   const lines = [head.join(",")].concat(R.map((r) => [r.d, r.up ? "yes" : r.part ? "part" : "no", r.z.net, r.z.discounts, r.z.service, r.z.card, r.z.voucher, r.z.room, r.z.other, r.m.card, r.m.card != null && r.z.card != null ? r.m.card - r.z.card : null, r.gSales, r.sales != null && r.gSales != null ? r.sales - r.gSales : null, r.gSvc, r.G ? r.bacs : null, r.G ? r.zCard : null, r.open, r.locked ? "yes" : "no"].map(q).join(",")));
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" })); a.download = `z-summary-${ZSUM.from}-to-${ZSUM.to}.csv`; a.click();
+}
+
+
+/* ── Month overview (the landing page of Z receipts & close): a calendar of the month, then the night-by-night table ── */
+const ZM = { month: null };
+async function zLoadRange(from, to) {   // one query for the whole range, cached per night
+  const days = OPS.days(from, to); if (days.every((d) => ZS.cache[d])) return;
+  if (fb && !DEMO && S.mode !== "local") { try { const q = await fb.db.collection("finwatch_z").where("date", ">=", from).where("date", "<=", to).get(), by = {}; q.forEach((d) => (by[d.data().date] = by[d.data().date] || []).push({ id: d.id, ...d.data() }));
+      days.forEach((d) => (ZS.cache[d] = (by[d] || []).sort((a, b) => (a.till + a.uploadId + String(a.page).padStart(3, "0")).localeCompare(b.till + b.uploadId + String(b.page).padStart(3, "0"))))); return; } catch (e) { toast("Couldn't read the Z uploads: " + (e.code || e.message)); } }
+  for (const d of days) await zLoad(d);
+}
+function zKpis(R) {
+  const T = (f) => R.reduce((s, r) => s + (f(r) || 0), 0), withZ = R.filter((r) => r.z.net != null), nUp = R.filter((r) => r.up).length, past = R.filter((r) => r.d <= OPS.yesterday());
+  const tSalesDiff = withZ.reduce((s, r) => s + (r.sales - (r.gSales || 0)), 0), mR = R.filter((r) => r.m.card != null && r.z.card != null), tMach = mR.reduce((s, r) => s + (r.m.card - r.z.card), 0);
+  const nBacs = R.filter((r) => r.G && r.zCard < Z_TOL && r.bacs > 0).length, open = T((r) => r.open);
+  return `<div class="kpis" style="margin-top:12px">
+    <div class="kpi"><div class="l">Nights with Zs in</div><div class="v ${nUp >= past.length ? "gp-ok" : "gp-bad"}">${nUp} of ${past.length}</div><div class="d">${R.filter((r) => r.locked).length} closed and locked · ${withZ.length} with figures</div></div>
+    <div class="kpi"><div class="l">Checks to clear</div><div class="v ${open ? "gp-bad" : "gp-ok"}">${open}</div><div class="d">across ${R.filter((r) => r.open).length} night${R.filter((r) => r.open).length === 1 ? "" : "s"}</div></div>
+    <div class="kpi"><div class="l">Z sales less discounts</div><div class="v">${gbp(T((r) => r.sales))}</div><div class="d">${withZ.length ? `Guestline ${gbp(withZ.reduce((s, r) => s + (r.gSales || 0), 0))} on the same nights · ${gbp(tSalesDiff)} ${tSalesDiff >= 0 ? "more on the tills" : "more in Guestline"}` : "no Z figures yet"}</div></div>
+    <div class="kpi"><div class="l">Card machines vs Z card</div><div class="v ${Math.abs(tMach) > Z_TOL ? "gp-bad" : "gp-ok"}">${mR.length ? gbp(tMach) : "—"}</div><div class="d">${mR.filter((r) => Math.abs(r.m.card - r.z.card) > Z_TOL).length} night(s) out · nights keyed as BACS: ${nBacs}</div></div></div>`;
+}
+async function vZReview() {
+  const y = OPS.yesterday(); ZM.month = ZM.month || y.slice(0, 7);
+  const [Y, M] = ZM.month.split("-").map(Number), first = `${ZM.month}-01`, dim = new Date(Date.UTC(Y, M, 0)).getUTCDate(), last = `${ZM.month}-${String(dim).padStart(2, "0")}`;
+  $("#app").innerHTML = '<p class="muted">Loading the month…</p>';
+  await zLoadRange(first, last < y ? last : y >= first ? y : first);
+  const days = OPS.days(first, last), R = days.map((d) => (d <= y ? zDayRow(d) : { d, future: true, z: {}, m: {} }));
+  const firstUp = (R.find((r) => r.part) || {}).d; R.forEach((r) => { if (!r.future && !r.part && (!firstUp || r.d < firstUp)) r.before = true; });
+  const prev = new Date(Date.UTC(Y, M - 2, 1)).toISOString().slice(0, 7), next = new Date(Date.UTC(Y, M, 1)).toISOString().slice(0, 7), mName = new Date(Date.UTC(Y, M - 1, 15)).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const lead = (new Date(first + "T12:00:00Z").getUTCDay() + 6) % 7;
+  const tile = (r) => { if (r.future) return `<div class="zcal f"><b>${+r.d.slice(8)}</b></div>`;
+    const st = r.locked ? ["ok", "🔒 Closed"] : r.before ? ["f", "no Z"] : !r.part ? ["bad", "No Z"] : !r.up ? ["warn", "Half in"] : r.open ? ["warn", `${r.open} to clear`] : r.z.net == null ? ["warn", "Needs figures"] : ["ok2", "Ready to close"];
+    const sd = r.sales != null && r.gSales != null ? r.sales - r.gSales : null, md = r.m.card != null && r.z.card != null ? r.m.card - r.z.card : null;
+    return `<div class="zcal ${st[0]}" onclick="ZS.date='${r.d}';nav('zday')" title="Open ${OPS.label(r.d)}"><div class="row" style="gap:4px"><b>${+r.d.slice(8)}</b><span class="sp"></span><span class="small">${st[1]}</span></div>
+      <div class="small">${r.z.net != null ? `Z ${gbp(r.sales)}` : r.gSales != null ? `GL ${gbp(r.gSales)}` : "&nbsp;"}</div>
+      <div class="small">${sd != null && Math.abs(sd) > Z_TOL ? `<span class="gp-bad">vs GL ${gbp(sd)}</span>` : sd != null ? "matches GL ✓" : "&nbsp;"}${md != null && Math.abs(md) > Z_TOL ? ` · <span class="gp-bad">card ${gbp(md)}</span>` : ""}</div></div>`; };
+  const past = R.filter((r) => !r.future), live = past.filter((r) => !r.before);
+  $("#app").innerHTML = `<div class="row"><div><h1>Z receipts & close</h1><p class="sub" style="margin:0">The month at a glance. Click a night to see its scan, the checks against Guestline and to sign it off.</p></div><span class="sp"></span><button class="btn ghost" onclick="nav('zsummary')">Report for any dates</button><button class="btn ghost" onclick="nav('zupload')">Upload a Z ›</button></div>
+  <div class="card"><div class="row" style="gap:8px"><button class="btn ghost sm" onclick="ZM.month='${prev}';vZReview()">‹</button><h2 style="margin:0">${mName}</h2><button class="btn ghost sm" onclick="ZM.month='${next}';vZReview()" ${next > y.slice(0, 7) ? "disabled" : ""}>›</button><span class="sp"></span>
+     <span class="small"><span class="zkey ok"></span>closed <span class="zkey ok2"></span>ready <span class="zkey warn"></span>to do <span class="zkey bad"></span>no Z</span></div>
+   ${zKpis(live.length ? live : past)}${firstUp ? `<p class="small muted" style="margin:6px 0 0">Counting from ${OPS.label(firstUp)}, the first night with a Z uploaded this month. Earlier nights are greyed.</p>` : ""}
+   <div class="zgrid">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => `<div class="small muted" style="text-align:center">${d}</div>`).join("")}${'<div></div>'.repeat(lead)}${R.map(tile).join("")}</div></div>
+  <div class="card"><div class="row"><h2 style="margin:0">Night by night</h2><span class="sp"></span><button class="btn ghost sm" onclick="zSumCsv()">Download CSV</button><button class="btn ghost sm" onclick="window.print()">Print</button></div>${zTable(past)}</div>`;
+  window._zsum = past; ZSUM.from = first; ZSUM.to = past.length ? past[past.length - 1].d : first;
 }
 
 function zZoom(src) { const d = document.createElement("div"); d.className = "zzoom"; d.innerHTML = `<img src="${src}">`; d.onclick = () => d.remove(); document.body.appendChild(d); }
@@ -223,14 +268,14 @@ function zChecks(date, docs) {
 }
 
 /* ── Review page (managers) ── */
-async function vZReview() {
+async function vZDay() {
   const date = zDate(), docs = await zLoad(date), r = zRev(date), F = zFigs(date, docs), G = S.docs["gl__" + date], ex = zChecks(date, docs), st = (k) => ((r.ex || {})[k] || { status: "Open" });
   const cov = zCovered(docs), open = ex.filter((e) => e.bad && st(e.key).status !== "Signed off"), locked = !!r.locked, canLock = !locked && !open.length && Z_NEED.every((t) => cov[t]) && !!G && F.z != null && (F.z || {}).net != null;   // needs the Z figures (read or typed) and Guestline before a day can be closed
   const groups = {}; docs.forEach((d) => (groups[d.till] = groups[d.till] || []).push(d));
   const days = OPS.days(OPS.day(date, -6), date).reverse();
-  $("#app").innerHTML = `<div class="row"><div><h1>Z receipts & close</h1><p class="sub" style="margin:0">Check each night's Zs against Guestline, explain every difference and sign the day off. Service charge is staff money and is kept out of revenue.</p></div><span class="sp"></span><button class="btn ghost" onclick="nav('zsummary')">Summary report</button><button class="btn ghost" onclick="nav('zupload')">Upload a Z ›</button></div>
+  $("#app").innerHTML = `<div class="row"><div><h1>${OPS.label(date)} — Z & close</h1><p class="sub" style="margin:0">Check the night's Zs against Guestline, explain every difference and sign the day off. Service charge is staff money and is kept out of revenue.</p></div><span class="sp"></span><button class="btn ghost" onclick="ZM.month='${date.slice(0, 7)}';nav('zreview')">‹ ${new Date(date + "T12:00:00Z").toLocaleDateString("en-GB", { month: "long" })} overview</button><button class="btn ghost" onclick="nav('zupload')">Upload a Z ›</button></div>
   <div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><input class="in" type="date" id="zrd" value="${date}" style="width:auto">
-    ${days.map((d) => { const R = S.docs["zrev__" + d] || {}; return `<button class="chipbtn" style="${d === date ? "border-color:var(--bar);font-weight:700" : ""}" onclick="ZS.date='${d}';vZReview()">${OPS.label(d)} ${R.locked ? "🔒" : ""}</button>`; }).join("")}</div>
+    ${days.map((d) => { const R = S.docs["zrev__" + d] || {}; return `<button class="chipbtn" style="${d === date ? "border-color:var(--bar);font-weight:700" : ""}" onclick="ZS.date='${d}';vZDay()">${OPS.label(d)} ${R.locked ? "🔒" : ""}</button>`; }).join("")}</div>
    <div class="kpis" style="margin-top:12px">
     <div class="kpi"><div class="l">Zs in</div><div class="v ${Z_NEED.every((t) => cov[t]) ? "gp-ok" : "gp-bad"}">${Z_NEED.filter((t) => cov[t]).length} of ${Z_NEED.length}</div><div class="d">${Z_NEED.map((t) => `${cov[t] ? "✓" : "✗"} ${zPartLabel(t)}`).join(" · ")}</div></div>
     <div class="kpi"><div class="l">To clear</div><div class="v ${open.length ? "gp-bad" : "gp-ok"}">${open.length}</div><div class="d">${ex.length} checks raised for this day</div></div>
@@ -257,12 +302,12 @@ async function vZReview() {
   <div class="card"><h2>Uploads (${docs.length} pages)</h2>${Object.keys(groups).length ? Object.entries(groups).map(([t, g]) => `<div class="zup"><div><b>${zTillLabel(t)}</b> <span class="muted small">· ${g.length} page${g.length > 1 ? "s" : ""} · by ${[...new Set(g.map((d) => d.by))].map(esc).join(", ")}</span>${g.filter((d) => d.notes).map((d) => `<div class="small">${esc(d.notes)}</div>`).slice(0, 1).join("")}</div><div class="zthumbs">${g.map((d) => `<img src="${d.img}" onclick="zZoom(this.src)">`).join("")}</div></div>`).join("") : '<p class="muted">No Zs uploaded for this date.</p>'}</div>
   ${G ? `<div class="card"><h2>Guestline for ${OPS.label(date)}</h2><div class="scroll"><table><tr><th>Payments</th><th class="n">£</th></tr>${Object.entries(G.pay || {}).sort().map(([k, v]) => `<tr><td>${esc(k)}${k === "BACS" ? ' <span class="muted small">(should not hold till card)</span>' : /^Z_/.test(k) ? ' <span class="muted small">(till)</span>' : ""}</td><td class="n">${gbp(-v)}</td></tr>`).join("")}</table></div>
      <p class="small muted">Till items: ${gbp((G.till || {}).sales || 0)} food & drink (${gbp((G.till || {}).direct || 0)} paid at the till, ${gbp((G.till || {}).room || 0)} charged to rooms), service ${gbp((G.till || {}).svc || 0)}. Package dinners posted by Guestline: ${(G.pkg || {}).q || 0} (${gbp((G.pkg || {}).g || 0)}).</p></div>` : ""}`;
-  $("#zrd").onchange = (e) => { ZS.date = e.target.value; vZReview(); };
+  $("#zrd").onchange = (e) => { ZS.date = e.target.value; vZDay(); };
 }
 async function zSaveFigs(date) { const r = zRev(date); r.figures = r.figures || {}; $$(".zrf").forEach((i) => { const t = i.dataset.t, k = i.dataset.k, v = num(i.value); r.figures[t] = r.figures[t] || {}; if (v == null) delete r.figures[t][k]; else r.figures[t][k] = v; });
-  r.zx = r.zx || {}; $$(".zrx").forEach((i) => { const v = num(i.value); if (v == null || !v) delete r.zx[i.dataset.k]; else r.zx[i.dataset.k] = v; }); await zRevSave(date, r); toast("Saved"); vZReview(); }
+  r.zx = r.zx || {}; $$(".zrx").forEach((i) => { const v = num(i.value); if (v == null || !v) delete r.zx[i.dataset.k]; else r.zx[i.dataset.k] = v; }); await zRevSave(date, r); toast("Saved"); vZDay(); }
 async function zSet(date, key, status) { const r = zRev(date); if (r.locked) return; r.ex = r.ex || {}; const cur = r.ex[key] || { status: "Open" }, note = ($("#zn-" + key) || {}).value || cur.note || "";
   if (status === "Signed off") { if (cur.status === "Open") return toast("Explain, correct or escalate it first."); if (cur.by === S.user) return toast("Someone else has to sign off what you explained."); r.ex[key] = { ...cur, status, signedBy: S.user, signedAt: Date.now() }; }
   else { if (!note.trim()) return toast("Add a reason first."); r.ex[key] = { status, note: note.trim(), by: S.user, at: Date.now() }; }
-  await zRevSave(date, r); vZReview(); }
-async function zLock(date) { const r = zRev(date); if (!confirm(`Close and lock ${OPS.label(date)}? Figures and checks can't be changed after this.`)) return; r.locked = { by: S.user, at: Date.now() }; await zRevSave(date, r); toast(`${OPS.label(date)} closed`); vZReview(); }
+  await zRevSave(date, r); vZDay(); }
+async function zLock(date) { const r = zRev(date); if (!confirm(`Close and lock ${OPS.label(date)}? Figures and checks can't be changed after this.`)) return; r.locked = { by: S.user, at: Date.now() }; await zRevSave(date, r); toast(`${OPS.label(date)} closed`); vZDay(); }
