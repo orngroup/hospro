@@ -116,7 +116,7 @@ async function zReadNow(date) {
     const x = ((j.read || [])[0]) || {};
     if (!r.ok || !j.ok || !x.ok) return "Couldn't read the Z automatically" + (x.error || j.error ? ": " + String(x.error || j.error).slice(0, 120) : "") + " — type the totals on Z receipts & close.";
     return `Z read: sales ${gbp((x.z || {}).net)}, card ${gbp((x.z || {}).card)}, machines ${gbp((x.trustpay || {}).card)}${x.balanced === false ? " — doesn't balance, check it" : ""}`;
-  } catch (e) { return "Couldn't reach the Z reader — type the totals on Z receipts & close."; }
+  } catch (e) { return "Couldn't reach the Z reader (clarendonZRead isn't deployed or isn't answering) — the upload is saved; press Read the scan once it's deployed."; }
 }
 async function zReadAgain(date) { const b = $("#zrr"); if (b) { b.disabled = true; b.textContent = "Reading…"; } const m = await zReadNow(date); if (m) toast(m); vZReview(); }
 function zOcrCard(date) {
@@ -225,7 +225,7 @@ function zChecks(date, docs) {
 /* ── Review page (managers) ── */
 async function vZReview() {
   const date = zDate(), docs = await zLoad(date), r = zRev(date), F = zFigs(date, docs), G = S.docs["gl__" + date], ex = zChecks(date, docs), st = (k) => ((r.ex || {})[k] || { status: "Open" });
-  const cov = zCovered(docs), open = ex.filter((e) => e.bad && st(e.key).status !== "Signed off"), locked = !!r.locked, canLock = !locked && !open.length && Z_NEED.every((t) => cov[t]);
+  const cov = zCovered(docs), open = ex.filter((e) => e.bad && st(e.key).status !== "Signed off"), locked = !!r.locked, canLock = !locked && !open.length && Z_NEED.every((t) => cov[t]) && !!G && F.z != null && (F.z || {}).net != null;   // needs the Z figures (read or typed) and Guestline before a day can be closed
   const groups = {}; docs.forEach((d) => (groups[d.till] = groups[d.till] || []).push(d));
   const days = OPS.days(OPS.day(date, -6), date).reverse();
   $("#app").innerHTML = `<div class="row"><div><h1>Z receipts & close</h1><p class="sub" style="margin:0">Check each night's Zs against Guestline, explain every difference and sign the day off. Service charge is staff money and is kept out of revenue.</p></div><span class="sp"></span><button class="btn ghost" onclick="nav('zsummary')">Summary report</button><button class="btn ghost" onclick="nav('zupload')">Upload a Z ›</button></div>
@@ -235,7 +235,7 @@ async function vZReview() {
     <div class="kpi"><div class="l">Zs in</div><div class="v ${Z_NEED.every((t) => cov[t]) ? "gp-ok" : "gp-bad"}">${Z_NEED.filter((t) => cov[t]).length} of ${Z_NEED.length}</div><div class="d">${Z_NEED.map((t) => `${cov[t] ? "✓" : "✗"} ${zPartLabel(t)}`).join(" · ")}</div></div>
     <div class="kpi"><div class="l">To clear</div><div class="v ${open.length ? "gp-bad" : "gp-ok"}">${open.length}</div><div class="d">${ex.length} checks raised for this day</div></div>
     <div class="kpi"><div class="l">Guestline till sales</div><div class="v">${G ? gbp((G.till || {}).sales || 0) : "—"}</div><div class="d">${G ? `service ${gbp((G.till || {}).svc || 0)} · to rooms ${gbp((G.till || {}).room || 0)} · package dinners ${(G.pkg || {}).q || 0}` : "waiting for the morning copy"}</div></div>
-    <div class="kpi"><div class="l">Day</div><div class="v">${locked ? "🔒 Closed" : "Open"}</div><div class="d">${locked ? `signed off by ${esc(r.locked.by)}, ${new Date(r.locked.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : canLock ? "everything cleared — ready to close" : "clear the checks to close"}</div></div></div>
+    <div class="kpi"><div class="l">Day</div><div class="v">${locked ? "🔒 Closed" : "Open"}</div><div class="d">${locked ? `signed off by ${esc(r.locked.by)}, ${new Date(r.locked.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : canLock ? "everything cleared — ready to close" : !G ? "waiting for Guestline before it can close" : !(F.z && F.z.net != null) ? "needs the Z figures (read the scan or type them)" : "clear the checks to close"}</div></div></div>
    ${locked ? "" : `<div class="row" style="margin-top:6px"><button class="btn" ${canLock ? "" : "disabled"} onclick="zLock('${date}')">Close and lock ${OPS.label(date)}</button></div>`}</div>
   ${docs.length ? `<div class="card"><div class="row"><h2 style="margin:0">The scan</h2><span class="sp"></span>${locked ? "" : `<button class="btn ghost sm" id="zrr" onclick="zReadAgain('${date}')">${S.docs["zocr__" + date] ? "Read the scan again" : "Read the scan"}</button>`}</div>${zOcrCard(date) || '<p class="muted small">Not read yet — press "Read the scan".</p>'}</div>` : ""}
   <div class="card"><h2>Checks (${ex.length})</h2>${ex.length ? ex.map((e) => { const s = st(e.key), mine = s.by === S.user; return `<div class="zex ${e.bad ? "" : "info"} ${s.status === "Signed off" ? "done" : ""}">
