@@ -25,7 +25,8 @@ const OPS = {
 /* ═════════ STAFF MENU ═════════ */
 function smCfg() { return S.docs["cfg__staffmenu"] || (S.docs["cfg__staffmenu"] = { length: 7, start: OPS.monday(new Date().toISOString().slice(0, 10)), heads: 25, days: Array.from({ length: 14 }, () => ({ items: [] })) }); }
 function smDayCost(cfg, i) { const day = cfg.days[i] || { items: [] }; return day.items.reduce((t, it) => { const d = S.dishes[it.dish]; return t + (d ? dishCost(d) * (num(it.portions) || 0) : 0); }, 0); }
-function staffFoodOn(date) { const c = S.docs["cfg__staffmenu"]; if (!c || !c.start) return 0; const n = Math.round((new Date(date + "T12:00:00Z") - new Date(c.start + "T12:00:00Z")) / 864e5); if (n < 0) return 0; return smDayCost(c, n % c.length); }
+function staffFoodOn(date) { const c = S.docs["cfg__staffmenu"]; if (!c || !c.start || (c.from && date < c.from)) return 0;   // "from": first day the menu is served (cycle still counts from the Monday "start")
+  const n = Math.round((new Date(date + "T12:00:00Z") - new Date(c.start + "T12:00:00Z")) / 864e5); if (n < 0) return 0; return smDayCost(c, n % c.length); }
 function vStaffMenu() {
   const c = smCfg(), L = c.length, weeks = L / 7, tot = Array.from({ length: L }, (_, i) => smDayCost(c, i)).reduce((a, b) => a + b, 0);
   const cell = (i) => { const day = c.days[i] || { items: [] }, cost = smDayCost(c, i), heads = num(c.heads) || 0;
@@ -33,12 +34,13 @@ function vStaffMenu() {
       ${day.items.map((it) => { const d = S.dishes[it.dish]; return `<div style="margin:4px 0">${esc(d ? d.name : "—")} <span class="muted small">× ${it.portions}</span></div>`; }).join("") || '<div class="muted small" style="margin:6px 0">Tap to add dishes</div>'}
       <div style="border-top:1px solid var(--soft);margin-top:6px;padding-top:4px"><b>${gbp(cost)}</b> <span class="muted small">${heads ? gbp(cost / heads) + " a head" : ""}</span></div></td>`; };
   $("#app").innerHTML = `<div class="row"><h1>Staff menu</h1><span class="sp"></span><button class="btn ghost sm noprint" onclick="print()">🖨 Print grid</button></div>
-  <p class="sub">Staff meals are a cost only — nothing is sold. Build a ${L}-day cycle: tap a day to choose dishes and portions. The cost of each day goes into the P&L on the matching date.</p>
+  ${c.note ? `<div class="card" style="border-left:4px solid var(--gold,#b08d3c)"><b>${esc(c.note)}</b></div>` : ""}<p class="sub">Staff meals are a cost only — nothing is sold. Build a ${L}-day cycle: tap a day to choose dishes and portions. The cost of each day goes into the P&L on the matching date.</p>
   <div class="card noprint"><div class="row"><div><label class="l">Cycle</label><select class="in" style="width:140px" onchange="smSet('length',+this.value)"><option value="7" ${L === 7 ? "selected" : ""}>7 days</option><option value="14" ${L === 14 ? "selected" : ""}>14 days</option></select></div>
    <div><label class="l">Day 1 is (a Monday)</label><input class="in" type="date" style="width:170px" value="${c.start}" onchange="smSet('start',this.value)"></div>
+   <div><label class="l">Served from</label><input class="in" type="date" style="width:170px" value="${c.from || c.start}" onchange="smSet('from',this.value)"></div>
    <div><label class="l">Staff fed a day</label><input class="in" style="width:110px" inputmode="numeric" value="${c.heads ?? ""}" onchange="smSet('heads',num(this.value))"></div>
    <span class="sp"></span><button class="btn gold" onclick="smNewDish()">+ New staff dish</button></div></div>
-  ${typeof smCheapestCard === "function" ? smCheapestCard() : ""}
+  ${typeof smCheapestCard === "function" && !c.note ? smCheapestCard() : ""}
   <div class="kpis"><div class="kpi"><div class="l">Cycle cost</div><div class="v">${gbp(tot)}</div><div class="d">${L} days</div></div><div class="kpi"><div class="l">A week</div><div class="v">${gbp(tot / weeks)}</div></div>
    <div class="kpi"><div class="l">A day (average)</div><div class="v">${gbp(tot / L)}</div></div><div class="kpi"><div class="l">A head a day</div><div class="v">${c.heads ? gbp(tot / L / c.heads) : "—"}</div><div class="d">${c.heads || "?"} staff</div></div></div>
   <div class="card"><div class="scroll"><table>${Array.from({ length: weeks }, (_, w) => `<tr>${Array.from({ length: 7 }, (_, k) => cell(w * 7 + k)).join("")}</tr>`).join("")}</table></div></div>`;

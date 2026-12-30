@@ -75,7 +75,7 @@ function vOverview() {
     <tr><td>Till sales imported to</td><td class="n"><b>${last ? OPS.label(last) : "not yet"}</b></td></tr>
     <tr><td>Days with breakfast covers</td><td class="n"><b>${D.filter((x) => x.bk.have).length} / ${D.length}</b></td></tr>
     <tr><td>Staff cost from payroll</td><td class="n"><b>${D.filter((x) => /payroll/.test(x.labourSrc || "")).length} / ${D.length} days</b>${D.some((x) => /estimate/.test(x.labourSrc || "")) ? " · " + D.filter((x) => /estimate/.test(x.labourSrc || "")).length + " est." : ""}</td></tr>
-    <tr><td>Staff menu from</td><td class="n"><b>${S.docs.cfg__staffmenu && S.docs.cfg__staffmenu.start ? OPS.label(S.docs.cfg__staffmenu.start) : "not set"}</b></td></tr>
+    <tr><td>Staff menu from</td><td class="n"><b>${S.docs.cfg__staffmenu && S.docs.cfg__staffmenu.start ? OPS.label(S.docs.cfg__staffmenu.from || S.docs.cfg__staffmenu.start) : "not set"}</b></td></tr>
     <tr><td>Till items not matched</td><td class="n"><b>${gbp(T.um)}</b></td></tr>
     <tr><td>Last automatic import</td><td class="n"><b>${S.docs.cfg__importlog ? new Date(S.docs.cfg__importlog.lastRun).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "not yet"}</b></td></tr></table></div></div>`;
   stackChart("#ch", days, series, val, { aria: "Takings by day and meal", tip: (d) => { const x = byDay[d]; return x && x.bk.have ? `<div class="muted small" style="margin-top:4px">Breakfasts: ${x.bk.incl} inclusive · ${x.bk.walk} walk-in</div>` : x && !x.have ? '<div class="muted small">Not imported yet</div>' : ""; } });
