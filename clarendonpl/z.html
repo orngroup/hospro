@@ -28,6 +28,12 @@
   .msg { margin-left:10px; font-size:13px; } .err { color:var(--bad); font-size:13px; margin-top:6px; }
   .zoom { position:fixed; inset:0; background:rgba(0,0,0,.85); display:flex; align-items:center; justify-content:center; z-index:9; }
   .zoom img { max-width:96vw; max-height:96vh; background:#fff; }
+  .q { border:1px solid var(--line); border-left:4px solid var(--bad); border-radius:8px; padding:10px; margin-top:8px; }
+  .q > b { display:block; padding-right:120px; } .q.info > b { padding-right:0; }
+  .q.done { border-left-color:var(--ok); } .q.info { border-left-color:#9aa6a1; } .q .st { float:right; font-size:12px; font-weight:600; }
+  .q textarea { width:100%; min-height:54px; margin-top:6px; padding:8px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  .q .row { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; } .btn.sm { padding:7px 11px; font-size:13px; }
+  .banner { padding:10px 12px; border-radius:8px; background:#eef6f1; color:var(--ok); font-weight:600; margin-top:8px; }
   details summary { cursor:pointer; }
 </style>
 </head>
@@ -38,6 +44,10 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="../firebase-config.js"></script>
+<script>/* the same checks The Clarendon runs (cl-z.js), fed from clarendonZDay instead of the signed-in app */
+var S = { docs: {} }; var OPS = { label: (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }), yesterday: () => { const d = new Date(); d.setDate(d.getDate() - 1); return d.toLocaleDateString("en-CA", { timeZone: "Europe/London" }); } };
+var pct = (v) => (v == null ? "—" : (v * 100).toFixed(1) + "%");</script>
+<script src="cl-z.js?v=20261230e"></script>
 <script>
 /* Stand-alone Z upload for whoever scans the night's Z (Veronica, supervisors). Same data as The Clarendon → Upload a Z:
    Firestore finwatch_z, one document per page, create + read only. The usual scan is one page: the Access Group
@@ -59,10 +69,9 @@ let db = null, st = { date: shift(today, -1), till: "whole", files: [], docs: []
 try { firebase.apps.length || firebase.initializeApp(firebaseConfig); db = firebase.firestore(); } catch (e) { console.error(e); }
 
 function gate() {
-  $("#app").innerHTML = `<div class="card"><h2>Sign in</h2><label>Your name</label><input class="in" id="gn" autocomplete="name">
-    <label>Code</label><input class="in" id="gc" type="password" autocomplete="off"><div style="margin-top:12px"><button class="btn" id="go">Continue</button></div><div class="err" id="ge"></div></div>`;
-  $("#go").onclick = () => { const n = $("#gn").value.trim(); if (!n) return ($("#ge").textContent = "Enter your name."); if ($("#gc").value.trim().toUpperCase() !== CODE) return ($("#ge").textContent = "That code is not right.");
-    localStorage.setItem(LK, n); main(); };
+  $("#app").innerHTML = `<div class="card"><h2>Your name</h2><p class="small muted" style="margin:0">So we know who uploaded each Z. You only enter it once on this device.</p><label>Your name</label><input class="in" id="gn" autocomplete="name">
+    <div style="margin-top:12px"><button class="btn" id="go">Continue</button></div><div class="err" id="ge"></div></div>`;
+  $("#go").onclick = () => { const n = $("#gn").value.trim(); if (!n) return ($("#ge").textContent = "Enter your name."); localStorage.setItem(LK, n); main(); };
 }
 const user = () => localStorage.getItem(LK);
 
@@ -109,14 +118,51 @@ function dateFromName(name) { const m = String(name).match(/(\d{1,2})[.\-_ ](\d{
   if (!m[3] && d > today) return `${y - 1}-${d.slice(5)}`; return /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d) ? d : null; }
 
 /* straight after an upload the Clarendon cloud function reads the scan and matches it with Guestline for the manager */
-const READER = "https://europe-west2-brandonhall-7bdef.cloudfunctions.net/clarendonZRead";
-const gbp = (v) => (v == null ? "—" : "£" + Number(v).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const READER = "https://europe-west2-brandonhall-7bdef.cloudfunctions.net/clarendonZRead", DAY = "https://europe-west2-brandonhall-7bdef.cloudfunctions.net/clarendonZDay";
+const gbp = (v) => { if (v == null || isNaN(+v)) return "—"; const n = Math.round(+v * 100) / 100; return (n < 0 ? "-£" : "£") + Math.abs(n).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
 async function readNow(date) {
   try { const r = await fetch(READER, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date }) }), j = await r.json().catch(() => ({})), x = (j.read || [])[0] || {};
     if (!r.ok || !x.ok) return "It couldn't be read automatically, so the manager will type the totals.";
     return `Read: sales ${gbp((x.z || {}).net)}, card ${gbp((x.z || {}).card)}, card machines ${gbp((x.trustpay || {}).card)}${x.balanced === false ? " — doesn't balance, the manager will check it." : " ✓"}`;
   } catch (e) { return "Saved. (The Z reader didn't answer — the manager can read it later.)"; }
 }
+
+/* ── queries: the night's checks against Guestline. She explains or corrects each, then submits for a manager to sign off. ── */
+async function dayCall(date, body) {
+  const r = await fetch(DAY, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date, ...body }) } : undefined).catch(() => null);
+  if (!body && r) return r.json().catch(() => ({ ok: false })); if (!r) return { ok: false, error: "Couldn't reach The Clarendon." };
+  const j = await r.json().catch(() => ({ ok: false })); return j;
+}
+async function loadQueries(date, body) {
+  const el = $("#qcard"); if (!el || date !== st.date) return;
+  const j = body ? await dayCall(date, body) : await fetch(DAY + "?date=" + date).then((r) => r.json()).catch(() => ({ ok: false, error: "Couldn't reach The Clarendon." }));
+  if (!j.ok) { el.innerHTML = `<h2>Queries for ${label(date)}</h2><p class="err">${esc(j.error || "Couldn't load the checks.")}</p>`; return; }
+  S.docs = {}; if (j.gl) S.docs["gl__" + date] = j.gl; if (j.ocr) S.docs["zocr__" + date] = j.ocr; if (j.rev) S.docs["zrev__" + date] = j.rev;
+  const docs = j.uploads || [], r = j.rev || {}, exs = (r.ex || {}), all = zChecks(date, docs);
+  const Q = all.filter((e) => e.bad && !/^missing-/.test(e.key)), info = all.filter((e) => !e.bad), miss = all.filter((e) => /^missing-/.test(e.key));
+  const stOf = (k) => (exs[k] || {}).status || "Open", left = Q.filter((e) => stOf(e.key) === "Open");
+  const O = j.ocr; const read = O ? (O.ok ? `Read from the scan: sales ${gbp((O.z || {}).net)}, card ${gbp((O.z || {}).card)}, card machines ${gbp((O.trustpay || {}).card)}${O.balanced ? " — the Z balances ✓" : " — check the figures"}` : `The scan couldn't be read automatically (${esc((O.error || "").slice(0, 120)) || "error"}). The manager will type the figures.`) : docs.length ? "The scan hasn't been read yet." : "";
+  el.innerHTML = `<h2>Queries for ${label(date)}</h2>
+    ${read ? `<p class="small">${read}</p>` : ""}
+    ${r.locked ? '<div class="banner">This night is closed and signed off. Nothing more to do.</div>' : ""}
+    ${!docs.length ? '<p class="small muted">Upload the Z first — the checks run on it.</p>' : ""}
+    ${docs.length && !j.gl ? '<p class="small muted">Guestline for this night isn\'t in yet (it arrives each morning), so the checks against it will show then.</p>' : ""}
+    ${docs.length && !Q.length && j.gl ? '<div class="banner">Everything matches Guestline — nothing to explain.</div>' : ""}
+    ${Q.map((e) => { const x = exs[e.key] || {}, s2 = x.status || "Open", lock = r.locked || s2 === "Signed off";
+      return `<div class="q ${s2 !== "Open" ? "done" : ""}"><span class="st" style="color:${s2 === "Open" ? "var(--bad)" : "var(--ok)"}">${s2}${x.by ? " · " + esc(x.by) : ""}</span><b>${esc(e.title)}</b><div class="small">${e.detail}</div>
+        ${lock ? (x.note ? `<div class="small muted">Reason: ${esc(x.note)}</div>` : "") : `<textarea id="qn-${e.key}" placeholder="What happened, and what you did (e.g. card payments posted to BACS — moved to Z_VISA in Guestline)">${esc(x.note || "")}</textarea>
+        <div class="row"><button class="btn sm" onclick="explain('${date}','${e.key}','Explained')">Explained</button><button class="btn sm ghost" onclick="explain('${date}','${e.key}','Corrected')">Corrected in Guestline</button><button class="btn sm ghost" onclick="explain('${date}','${e.key}','Escalated')">Needs a manager</button></div>`}</div>`; }).join("")}
+    ${info.filter((e) => e.key !== "noguestline").map((e) => `<div class="q info"><b>${esc(e.title)}</b><div class="small">${e.detail}</div></div>`).join("")}
+    ${docs.length && !r.locked ? (r.submitted ? `<div class="banner">Submitted for sign-off by ${esc(r.submitted.by)}, ${new Date(r.submitted.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.${left.length ? " (Something new to explain since — submit again when done.)" : ""}</div>` : "")
+      + `<div style="margin-top:12px"><button class="btn" id="qsub" ${left.length || miss.length ? "disabled" : ""} onclick="submitDay('${date}')">${r.submitted ? "Submit again" : "Submit for sign-off"}</button>
+         <span class="small muted" style="margin-left:8px">${miss.length ? "Upload the missing part first." : left.length ? `${left.length} still to explain.` : "Everything explained — send it to the manager."}</span></div>` : ""}`;
+}
+async function explain(date, key, status) {
+  const note = ($("#qn-" + key) || {}).value || ""; if (!note.trim()) return alert("Write a short reason first.");
+  const j = await dayCall(date, { action: "explain", key, status, note, by: user() }); if (!j.ok) return alert(j.error || "Couldn't save.");
+  await loadQueries(date);
+}
+async function submitDay(date) { const b = $("#qsub"); if (b) b.disabled = true; const j = await dayCall(date, { action: "submit", by: user() }); if (!j.ok) { alert(j.error || "Couldn't submit."); if (b) b.disabled = false; return; } await loadQueries(date); }
 async function main() {
   if (!user()) return gate();
   if (!db) { $("#app").innerHTML = '<div class="card err">Can\'t reach the database. Check the connection and refresh.</div>'; return; }
@@ -136,9 +182,11 @@ async function main() {
     <details style="margin-top:10px"><summary class="small"><b>Type the totals</b> (optional — saves the manager doing it)</summary><div id="figs">${figForm(st.till)}</div></details>
     <label>Note (optional)</label><input class="in" id="n" placeholder="e.g. tablet offline, one bill moved to room 112">
     <div style="margin-top:12px;display:flex;align-items:center"><button class="btn" id="go">Upload</button><span class="msg muted" id="msg"></span></div></div>
+  <div class="card" id="qcard"><h2>Queries for ${label(st.date)}</h2><p class="small muted">Checking against Guestline…</p></div>
   <div class="card"><h2>Already uploaded for ${label(st.date)}</h2>
     <div class="small" style="margin-bottom:6px">${c.z ? "✓" : "✗"} Z report · ${c.m ? "✓" : "✗"} Card machine slips</div>
     ${Object.keys(groups).length ? Object.values(groups).map((g) => `<div style="border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><b>${esc(g[0].tillLabel || tl(g[0].till))}</b> <span class="small muted">· ${esc(g[0].by || "")} · ${new Date(g[0].at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>${g[0].notes ? `<div class="small">${esc(g[0].notes)}</div>` : ""}<div class="thumbs">${g.map((d) => `<img src="${d.img}" alt="page ${d.page}">`).join("")}</div></div>`).join("") : '<p class="muted small">Nothing yet.</p>'}</div>`;
+  loadQueries(st.date);
   $("#out").onclick = (e) => { e.preventDefault(); localStorage.removeItem(LK); gate(); };
   $$(".day").forEach((el) => (el.onclick = () => { st.date = el.dataset.d; st.files = []; main(); }));
   $$(".thumbs img").forEach((el) => (el.onclick = () => zoom(el.src)));
@@ -166,7 +214,7 @@ async function main() {
         await db.collection("finwatch_z").add(d); $("#msg").textContent = `Uploading… ${i + 1}/${pages}`;
       }
       st.files = []; await main(); $("#msg").textContent = `✓ Uploaded for ${label(date)} — reading the Z…`;
-      $("#msg").textContent = `✓ Uploaded for ${label(date)}. ` + (await readNow(date));
+      $("#msg").textContent = `✓ Uploaded for ${label(date)}. ` + (await readNow(date)); loadQueries(date);
     } catch (er) { $("#go").disabled = false; $("#msg").textContent = ""; alert("Upload failed: " + (er.code || er.message)); }
   };
 }

@@ -137,7 +137,7 @@ function zDayRow(d) {
   const tills = docsMeta ? docsMeta.map((x) => x.till) : (O && O.tills) || [], cov = zCovered(tills.map((t) => ({ till: t }))), F = zFigs(d, docsMeta || []), z = F.z || {}, m = F.trustpay || {};
   const p = (G && G.pay) || {}, bacs = -(p.BACS || 0), zCard = -Object.entries(p).filter(([k]) => /^Z_(?!CASH)/.test(k)).reduce((s, [, v]) => s + v, 0);
   const ex = docsMeta ? zChecks(d, docsMeta) : [], open = ex.filter((e) => e.bad && !/^missing-/.test(e.key) && ((R.ex || {})[e.key] || {}).status !== "Signed off").length;   // a missing Z shows as "No Z", not as checks
-  return { d, up: cov.z && cov.trustpay, part: cov.z || cov.trustpay, z, m, G, bacs, zCard, sales: z.net != null ? z.net - (z.discounts || 0) : null, gSales: G ? (G.till || {}).sales || 0 : null, gSvc: G ? (G.till || {}).svc || 0 : null, open, nEx: ex.length, locked: !!R.locked };
+  return { d, up: cov.z && cov.trustpay, part: cov.z || cov.trustpay, z, m, G, bacs, zCard, sales: z.net != null ? z.net - (z.discounts || 0) : null, gSales: G ? (G.till || {}).sales || 0 : null, gSvc: G ? (G.till || {}).svc || 0 : null, open, nEx: ex.length, locked: !!R.locked, submitted: R.submitted || null };
 }
 async function vZSummary() {
   const y = OPS.yesterday(); ZSUM.to = ZSUM.to || y; ZSUM.from = ZSUM.from || y.slice(0, 8) + "01";
@@ -207,7 +207,7 @@ async function vZReview() {
   const prev = new Date(Date.UTC(Y, M - 2, 1)).toISOString().slice(0, 7), next = new Date(Date.UTC(Y, M, 1)).toISOString().slice(0, 7), mName = new Date(Date.UTC(Y, M - 1, 15)).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
   const lead = (new Date(first + "T12:00:00Z").getUTCDay() + 6) % 7;
   const tile = (r) => { if (r.future) return `<div class="zcal f"><b>${+r.d.slice(8)}</b></div>`;
-    const st = r.locked ? ["ok", "🔒 Closed"] : r.before ? ["f", "no Z"] : !r.part ? ["bad", "No Z"] : !r.up ? ["warn", "Half in"] : r.open ? ["warn", `${r.open} to clear`] : r.z.net == null ? ["warn", "Needs figures"] : ["ok2", "Ready to close"];
+    const st = r.locked ? ["ok", "🔒 Closed"] : r.before ? ["f", "no Z"] : !r.part ? ["bad", "No Z"] : !r.up ? ["warn", "Half in"] : r.submitted && r.open ? ["ok2", "Submitted — sign off"] : r.open ? ["warn", `${r.open} to clear`] : r.z.net == null ? ["warn", "Needs figures"] : ["ok2", "Ready to close"];
     const sd = r.sales != null && r.gSales != null ? r.sales - r.gSales : null, md = r.m.card != null && r.z.card != null ? r.m.card - r.z.card : null;
     return `<div class="zcal ${st[0]}" onclick="ZS.date='${r.d}';nav('zday')" title="Open ${OPS.label(r.d)}"><div class="row" style="gap:4px"><b>${+r.d.slice(8)}</b><span class="sp"></span><span class="small">${st[1]}</span></div>
       <div class="small">${r.z.net != null ? `Z ${gbp(r.sales)}` : r.gSales != null ? `GL ${gbp(r.gSales)}` : "&nbsp;"}</div>
@@ -283,6 +283,7 @@ async function vZDay() {
     <div class="kpi"><div class="l">Day</div><div class="v">${locked ? "🔒 Closed" : "Open"}</div><div class="d">${locked ? `signed off by ${esc(r.locked.by)}, ${new Date(r.locked.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : canLock ? "everything cleared — ready to close" : !G ? "waiting for Guestline before it can close" : !(F.z && F.z.net != null) ? "needs the Z figures (read the scan or type them)" : "clear the checks to close"}</div></div></div>
    ${locked ? "" : `<div class="row" style="margin-top:6px"><button class="btn" ${canLock ? "" : "disabled"} onclick="zLock('${date}')">Close and lock ${OPS.label(date)}</button></div>`}</div>
   ${docs.length ? `<div class="card"><div class="row"><h2 style="margin:0">The scan</h2><span class="sp"></span>${locked ? "" : `<button class="btn ghost sm" id="zrr" onclick="zReadAgain('${date}')">${S.docs["zocr__" + date] ? "Read the scan again" : "Read the scan"}</button>`}</div>${zOcrCard(date) || '<p class="muted small">Not read yet — press "Read the scan".</p>'}</div>` : ""}
+  ${r.submitted && !locked ? `<div class="card" style="border-left:4px solid #2f7a4f"><b>Submitted for sign-off by ${esc(r.submitted.by)}</b> <span class="muted small">${new Date(r.submitted.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span><div class="small">Read each reason below, then sign off each check and close the night.</div></div>` : ""}
   <div class="card"><h2>Checks (${ex.length})</h2>${ex.length ? ex.map((e) => { const s = st(e.key), mine = s.by === S.user; return `<div class="zex ${e.bad ? "" : "info"} ${s.status === "Signed off" ? "done" : ""}">
      <div class="row" style="gap:8px"><b>${esc(e.title)}</b><span class="sp"></span><span class="chip ${s.status === "Signed off" ? "c-ok" : s.status === "Open" ? (e.bad ? "c-bad" : "c-grey") : "c-warn"}">${s.status}</span></div>
      <div class="small">${e.detail}</div>
