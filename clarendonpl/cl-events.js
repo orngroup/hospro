@@ -18,7 +18,7 @@ function evData() {
   const c = S.docs.cfg__events; if (!c) return null;
   if (evData._at === c.at && evData._v) return evData._v;
   let days = {}, bk = []; try { days = JSON.parse(c.daysJson || "{}"); } catch (e) {} try { bk = JSON.parse(c.bookingsJson || "[]"); } catch (e) {}
-  const v = { at: c.at, from: c.from, to: c.to, days, bookings: bk.map((b) => ({ ref: b[0], d: b[1], to: b[2], st: b[3], pkg: b[4], room: b[5], nett: +b[6] || 0, desc: b[7] || "", seg: b[8] || "" })) };
+  const v = { at: c.at, from: c.from, to: c.to, days, bookings: bk.map((b) => ({ ref: b[0], d: b[1], to: b[2], st: b[3], pkg: b[4], room: b[5], nett: +b[6] || 0, desc: b[7] || "", seg: b[8] || "", made: b[9] || "" })) };
   evData._at = c.at; evData._v = v; return v;
 }
 function evDay(d) {
@@ -64,8 +64,86 @@ function vEvents() {
    <div class="scroll"><table><tr><th>Month</th><th class="n">Bookings with a value</th><th class="n">Booked value</th></tr>${Object.entries(fwd).sort().slice(0, 12).map(([m, o]) => `<tr><td>${ML(m)}</td><td class="n">${o.n}</td><td class="n">${gbp(o.v)}</td></tr>`).join("")}</table></div>
    <h3 style="margin:14px 0 6px">Next 90 days</h3><div class="scroll"><table><tr><th>Date</th><th>Function</th><th>Room</th><th>Package</th><th class="n">Booking value</th></tr>${ahead.filter((b) => b.d <= OPS.day(today, 90)).map(bRow).join("") || '<tr><td colspan="5" class="muted">None</td></tr>'}</table></div></div>
   <div class="card"><h2>Cancelled in these dates (${lost.length})</h2><div class="scroll"><table><tr><th>Date</th><th>Function</th><th>Room</th><th>Package</th><th class="n">Booking value</th></tr>${lost.map(bRow).join("") || '<tr><td colspan="5" class="muted">None</td></tr>'}</table></div></div>
+  ${evInsights(E, days)}
   <div class="card"><h2>Not counted: other charges</h2><p class="small">Guestline's “Other” code isn't counted as events income, because it isn't always an event. In these dates it holds <b>${gbp(T.other)}</b>${evDays.filter((x) => Math.abs(x.other) > 50).length ? `, mainly ${evDays.filter((x) => Math.abs(x.other) > 50).map((x) => `${gbp(x.other)} on ${OPS.label(x.date)}`).join(", ")}` : ""}. If any of it is a function, it should be posted to a function code in Guestline.</p>
    <p class="small muted">Figures from Guestline, copied ${E.at ? new Date(E.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"}. Event food cost is a setting (${Math.round(fp * 100)}%) until event menus are costed.</p>
    <div class="row" style="gap:8px"><label class="l" style="margin:0">Event food cost %</label><input class="in" style="width:80px" inputmode="numeric" value="${Math.round(fp * 100)}" onchange="evSetPct(this.value)"></div></div>`;
 }
 async function evSetPct(v) { const c = S.docs.cfg__pl || {}; c.evFoodPct = Math.max(0, Math.min(1, (num(v) || 0) / 100)); await OPS.put("cfg__pl", c); render(); }
+
+/* ── deeper look: what kind of events, where they come from, which spaces, what they buy, the bedrooms they bring, how far ahead they book ── */
+const EV_TYPES = [
+  ["Wedding", /wedd|hitched|mendhi|vow renewal|marriage/i],
+  ["Christmas & festive", /christmas|xmas|festive|new year|net year|light switch|christmas light/i],
+  ["Conference & meeting", /conference|meeting|away day|team|training|teaching|seminar|ddr|delegat|kick off|immersion|agm|module|workshop|corporate|business|exhibition|mentor/i],
+  ["Party & celebration", /birthday|party|anniversary|celebrat|baby shower|reunion|gala|dinner dance|dance|awards|fundrais|leaving|60th|70th|80th|50th|30th|21st/i],
+  ["Private dining", /dinner|lunch|afternoon tea|buffet|meal|dining|restaurant/i],
+  ["Memorial", /celebration of life|wake|funeral|memorial/i]];
+function evType(b) { const t = b.desc || ""; if (/celebration of life|wake|funeral|memorial/i.test(t)) return "Memorial"; for (const [n, re] of EV_TYPES) if (re.test(t)) return n;
+  if (b.pkg === "CLA") return "Wedding"; if (/DDR|CORP/.test(b.pkg)) return "Conference & meeting"; return "Other / not described"; }
+function evChannel(b) { const t = b.desc || "";
+  if (/hitched/i.test(t) || b.pkg === "CLA") return "Hitched (weddings)";
+  if (/venue ?directory|venu directory|\bVSC|calder/i.test(t)) return "Venue Directory / Calder";
+  if (/\b(BOT|CKT|CBH|ABV|SUC|TCP|FCE|AVS|BTE|ETE|SCR|VVL|CES|EVE|GA0)\d|travelperk|cvent|eventurous|brief2event/i.test(t)) return "Agencies (BOT, CKT, ABV …)";
+  if (b.seg === "WEBSITE") return "Website";
+  if (/main booking|linked to|BK0\d+\/1/i.test(t) && b.nett < 50) return "Part of another booking";
+  return "Direct (phone, email, repeat)"; }
+function evPax(b) { const t = (b.desc || "").replace(/\b(\d{1,3})\s*[-–]\s*(\d{1,3})\b/g, "$2").replace(/\b(19|20)\d\d\b/g, "").replace(/\b\d{1,2}(st|nd|rd|th)\b/gi, "").replace(/[A-Z]{2,}\d+\S*/g, ""),
+    m = t.match(/(\d{1,3})\s*\+?\s*(pax|guests?|people|delegates|ppl|covers)\b/i) || t.match(/\bx\s*(\d{1,3})\b/i) || t.match(/\bfor\s*(\d{1,3})\b/i) || t.match(/^\s*(\d{2,3})\b/) || t.match(/\b(\d{2,3})\s*(private|wedding|buffet|guest|conference)/i);
+  const n = m ? +m[1] : 0; return n >= 5 && n <= 400 ? n : 0; }
+const evDaysBetween = (a, b) => Math.round((new Date(b + "T12:00:00Z") - new Date(a + "T12:00:00Z")) / 864e5);
+function evTable(rows, cols) { return `<div class="scroll"><table><tr>${cols.map((c, i) => `<th${i ? ' class="n"' : ""}>${c}</th>`).join("")}</tr>${rows.join("")}</table></div>`; }
+function evInsights(E, days) {
+  const from = PL.from, to = PL.to, today = new Date().toISOString().slice(0, 10), inP = (b) => b.d >= from && b.d <= to;
+  const real = E.bookings.filter((b) => !(b.nett < 50 && /main booking|linked to|BK0\d+\/1/i.test(b.desc || "")));   // the extra rooms on one booking count once
+  const agg = (key) => { const g = {}; real.forEach((b) => { const k = key(b), o = g[k] || (g[k] = { held: 0, heldV: 0, lost: 0, lostV: 0, ahead: 0, aheadV: 0, lead: [] });
+      if (inP(b) && EV_HELD.test(b.st)) { o.held++; o.heldV += b.nett; if (b.made) o.lead.push(evDaysBetween(b.made, b.d)); }
+      else if (inP(b) && EV_GONE.test(b.st)) { o.lost++; o.lostV += b.nett; }
+      else if (b.d > today && !EV_GONE.test(b.st)) { o.ahead++; o.aheadV += b.nett; } }); return Object.entries(g).filter(([, o]) => o.held + o.lost + o.ahead).sort((a, b) => (b[1].heldV + b[1].aheadV) - (a[1].heldV + a[1].aheadV)); };
+  const med = (a) => { if (!a.length) return "—"; const s = a.slice().sort((x, y) => x - y); return Math.round(s[Math.floor(s.length / 2)]) + " days"; };
+  const cr = (o) => (o.held + o.lost ? pct(o.lost / (o.held + o.lost)) : "—");
+  const row = ([k, o]) => `<tr><td>${esc(k)}</td><td class="n">${o.held}</td><td class="n">${gbp(o.heldV)}</td><td class="n">${o.lost}</td><td class="n">${gbp(o.lostV)}</td><td class="n ${o.held + o.lost && o.lost / (o.held + o.lost) > 0.5 ? "gp-bad" : ""}">${cr(o)}</td><td class="n">${o.ahead}</td><td class="n">${gbp(o.aheadV)}</td><td class="n">${med(o.lead)}</td></tr>`;
+  const cols = ["", "Held", "Held value", "Cancelled", "Cancelled value", "Cancelled %", "Coming up", "Coming up value", "Booked ahead (median)"];
+  /* event F&B from the function and conference tills */
+  let covers = 0, coverN = 0, tea = 0, teaN = 0, bar = 0, hand = 0, handBev = 0; const items = {};
+  OPS.days(from, to).forEach((d) => { const S_ = S.docs["sales__" + d]; if (!S_) return; (S_.items || []).forEach((it) => { if (!/^(FUN|CON)_/.test(it.c || "")) return; const n = +it.n || 0, q = +it.q || 0;
+    if (/posted by hand/i.test(it.d || "")) { hand += n; if (/BEV/.test(it.c)) handBev += n; return; }
+    const k = it.d || "?", o = items[k] || (items[k] = { q: 0, n: 0, bev: /BEV/.test(it.c) }); o.q += q; o.n += n;
+    if (/BEV/.test(it.c)) { if (/tea|coffee/i.test(it.d || "")) { tea += q; teaN += n; } else bar += n; } else if (/function|lunch|buffet|dinner/i.test(it.d || "")) { covers += q; coverN += n; } }); });
+  /* the bedrooms groups bring (Guestline segment CLO: closed groups and corporate) */
+  let gr = 0, gg = 0, ga = 0, grEv = 0, gaEv = 0; days.forEach((d) => { const x = (E.days[d] || {})._clo; if (!x) return; gr += x.rooms; gg += x.guests; ga += x.accom; const ev = evDay(d); if (Math.abs(ev.total) > 0.5) { grEv += x.rooms; gaEv += x.accom; } });
+  /* pax and spend per head on events held */
+  const held = real.filter((b) => inP(b) && EV_HELD.test(b.st)), withPax = held.filter((b) => evPax(b));
+  /* day of the week */
+  const WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], wd = WD.map(() => ({ n: 0, v: 0, rev: 0 }));
+  held.forEach((b) => { const i = (new Date(b.d + "T12:00:00Z").getUTCDay() + 6) % 7; wd[i].n++; wd[i].v += b.nett; });
+  days.forEach((d) => { const i = (new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7; wd[i].rev += evDay(d).total; });
+  /* enquiries booked in each month (by the date the booking was made) and what became of them */
+  const made = {}; real.filter((b) => b.made && b.made >= "2026-07-01").forEach((b) => { const m = b.made.slice(0, 7), o = made[m] || (made[m] = { n: 0, v: 0, gone: 0, live: 0 }); o.n++; o.v += b.nett; if (EV_GONE.test(b.st)) o.gone++; else o.live++; });
+  const ML = (m) => new Date(m + "-15").toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+  return `
+  <div class="card"><h2>By type of event</h2><p class="muted small">Sorted by value held plus value coming up. Type is read from the booking's description in Guestline (wedding, conference, party …); extra rooms on the same booking count once. "Booked ahead" = days between the booking being made and the event.</p>
+   ${evTable(agg(evType).map(row), ["Type"].concat(cols.slice(1)))}</div>
+  <div class="card"><h2>Where events come from</h2><p class="muted small">Read from the booking description: Hitched, Venue Directory/Calder (VSC), agency references (BOT, CKT, ABV …), the website, or direct.</p>
+   ${evTable(agg(evChannel).map(row), ["Channel"].concat(cols.slice(1)))}</div>
+  <div class="card"><h2>Spaces</h2>${evTable(agg((b) => evRoom(b.room)).map(row), ["Space"].concat(cols.slice(1)))}</div>
+  <div class="card"><h2>Packages</h2>${evTable(agg((b) => EV_PKG[b.pkg] || b.pkg || "—").map(row), ["Package"].concat(cols.slice(1)))}</div>
+  <div class="card"><h2>What events buy — food & drink</h2><p class="muted small">From the function and conference tills for these dates.</p>
+   <div class="kpis">
+    <div class="kpi"><div class="l">Function food covers</div><div class="v">${Math.round(covers).toLocaleString("en-GB")}</div><div class="d">${covers ? gbp(coverN / covers) + " a head" : "—"} · function food and lunches</div></div>
+    <div class="kpi"><div class="l">Tea & coffee servings</div><div class="v">${Math.round(tea).toLocaleString("en-GB")}</div><div class="d">${gbp(teaN + handBev)} after hand-posted corrections (${gbp(teaN)} rung)</div></div>
+    <div class="kpi"><div class="l">Bar at functions</div><div class="v">${gbp(bar)}</div><div class="d">drinks sold on function tills</div></div>
+    <div class="kpi"><div class="l">Posted by hand</div><div class="v ${hand < 0 ? "gp-bad" : ""}">${gbp(hand)}</div><div class="d">packages and corrections typed in, not rung as items</div></div>
+    <div class="kpi"><div class="l">Guests per event (where known)</div><div class="v">${withPax.length ? Math.round(withPax.reduce((t, b) => t + evPax(b), 0) / withPax.length) : "—"}</div><div class="d">${withPax.length} of ${held.length} held events give a number</div></div></div>
+   ${evTable(Object.entries(items).sort((a, b) => b[1].n - a[1].n).slice(0, 12).map(([k, o]) => `<tr><td>${esc(k)}${o.bev ? ' <span class="chip c-grey">drink</span>' : ""}</td><td class="n">${Math.round(o.q)}</td><td class="n">${gbp(o.n)}</td><td class="n">${o.q ? gbp(o.n / o.q) : "—"}</td></tr>`), ["Item rung on function tills", "Qty", "Net", "Each"])}
+   <p class="small muted">Most function food is rung as one line ("Function Food", "Lunch Function") rather than by dish, so per-dish costing for events needs the event menus costed by David.</p></div>
+  <div class="card"><h2>Bedrooms with groups and events</h2><p class="muted small">Guestline's closed-group / corporate segment (CLO), which is how event and group bookings are coded.</p>
+   <div class="kpis">
+    <div class="kpi"><div class="l">Group room nights</div><div class="v">${Math.round(gr).toLocaleString("en-GB")}</div><div class="d">${Math.round(gg)} guests · these dates</div></div>
+    <div class="kpi"><div class="l">Group rooms revenue</div><div class="v">${gbp(ga)}</div><div class="d">${gr ? gbp(ga / gr) + " a room night" : "—"}</div></div>
+    <div class="kpi"><div class="l">On days with events income</div><div class="v">${Math.round(grEv)}</div><div class="d">room nights · ${gbp(gaEv)}</div></div>
+    <div class="kpi"><div class="l">Events + their bedrooms</div><div class="v">${gbp(evSum(days).total + ga)}</div><div class="d">events revenue plus group rooms</div></div></div></div>
+  <div class="card"><h2>Day of the week</h2>${evTable(wd.map((o, i) => `<tr><td>${WD[i]}</td><td class="n">${o.n}</td><td class="n">${gbp(o.v)}</td><td class="n">${gbp(o.rev)}</td></tr>`), ["Day", "Events held", "Booking value", "Events revenue (Guestline)"])}</div>
+  <div class="card"><h2>New bookings by month made</h2><p class="muted small">Function bookings by the month they were entered in Guestline (from July), and how many have since been cancelled.</p>
+   ${evTable(Object.entries(made).sort().map(([m, o]) => `<tr><td>${ML(m)}</td><td class="n">${o.n}</td><td class="n">${gbp(o.v)}</td><td class="n">${o.live}</td><td class="n ${o.n && o.gone / o.n > 0.5 ? "gp-bad" : ""}">${o.gone} (${o.n ? pct(o.gone / o.n) : "—"})</td></tr>`), ["Month made", "Bookings", "Value", "Still live / held", "Cancelled"])}</div>`;
+}

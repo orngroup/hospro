@@ -60,6 +60,11 @@ h1{font-size:28px;line-height:1.15;font-weight:600;margin:0 0 6px;color:var(--in
 .card.fold.shut>:first-child .chev{transform:translateY(-50%) rotate(-90deg)}.card.fold.shut>:not(:first-child){display:none}.card.fold.shut{padding-bottom:14px}
 .card.bd .bdh{cursor:pointer;gap:12px;flex-wrap:wrap}.bdk{display:flex;gap:26px;flex-wrap:wrap}.bdk b{font-size:18px}.card.bd.open{border:2px solid #2E6B5E}
 .bdsub{margin:4px 0 10px;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:#2E6B5E}.bdbody{margin-top:14px;border-top:1px solid #e5e9ef;padding-top:10px}.bdbody h1,.bdbody .period,.bdbody>.note{display:none}.bdbody .card{box-shadow:none;border:1px solid #e5e9ef}
+.zthumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}.zthumbs img{height:110px;border-radius:6px;border:1px solid var(--line);cursor:zoom-in;background:#fff}
+.zup{display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between;border-top:1px solid var(--line);padding:10px 0}.zup:first-of-type{border-top:0}
+.zex{border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:8px;padding:10px 12px;margin:8px 0}.zex.info{border-left-color:#8aa0b4}.zex.done{border-left-color:var(--ok);opacity:.8}
+.zzoom{position:fixed;inset:0;background:rgba(10,20,30,.85);z-index:99;display:flex;align-items:center;justify-content:center;cursor:zoom-out;padding:20px}.zzoom img{max-width:100%;max-height:100%;border-radius:6px;background:#fff}
+.btn.sm{min-height:34px;padding:0 12px;font-size:14px}.btn[disabled]{opacity:.45;cursor:not-allowed}
 .card.flash{box-shadow:0 0 0 3px #2E6B5E;transition:box-shadow .3s}
 .kpi .v.gp-ok{color:#1b5e46}.kpi .v.gp-bad{color:var(--bad)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
@@ -113,8 +118,9 @@ label.l{display:block;font-size:14px;font-weight:500;color:var(--ink);margin:12p
 <script src="cl-busy.js?v=20261229b"></script>
 <script src="cl-staff.js?v=20261229a"></script>
 <script src="cl-plan.js?v=20261229b"></script>
-<script src="cl-events.js?v=20261230a"></script>
-<script src="cl-trade.js?v=20261230a"></script>
+<script src="cl-events.js?v=20261230b"></script>
+<script src="cl-z.js?v=20261230a"></script>
+<script src="cl-trade.js?v=20261230b"></script>
 <script>
 /* The Clarendon — brandon.hospro.co.uk/clarendonpl (22 Dec 2026, v3; was Menu Builder at /menubuilder)
    Ingredients (£ per kg / litre / each) → prep recipes (batch ÷ portions) → dishes (lines of ingredients, preps or £) → menus (prices) → GP.
@@ -122,7 +128,8 @@ label.l{display:block;font-size:14px;font-weight:500;color:var(--ink);margin:12p
    On first open it copies everything from Menu Builder's collection "menubuilder" (which it only ever reads).
    Rule needed:  match /clarendon/{doc} { allow read, create, update: if isFire(); allow delete: if isFireAdmin(); }  */
 const CODE = "1958";      // chef code (same as HosKitchen): menu costing pages only
-const MGR_CODE = "BHAK";  // management code (not case-sensitive): everything, incl. P&L, breakfast and staff cost
+const MGR_CODE = "BHAK";
+const FB_CODE = "BHFB";   // F&B staff and supervisors: Z upload only  // management code (not case-sensitive): everything, incl. P&L, breakfast and staff cost
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const gbp = (v) => (v == null || isNaN(v) ? "—" : (v < 0 ? "-£" : "£") + Math.abs(v).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -235,7 +242,7 @@ function menuStats(m) {
 }
 
 /* ── shell ── */
-const NAV = [["", [["pl", "Trading", "£"], ["breakdown", "Trading breakdown", "◉"]]],
+const NAV = [["", [["pl", "Trading", "£"], ["breakdown", "Trading breakdown", "◉"], ["zreview", "Z receipts & close", "✓"], ["zupload", "Upload a Z", "⇪"]]],
   ["Planning 2027", [["plan01", "January", "📅"], ["plan02", "February", "📅"], ["plan03", "March", "📅"]]],
   ["Food costs", [["buy", "Food purchases", "🧾"], ["menus", "Menus", "☰"], ["dishes", "Dishes", "🍽"], ["preps", "Prep recipes", "⚗"], ["ingredients", "Ingredients & prices", "🥕"], ["staffmenu", "Staff menu", "★"]]], ["", [["settings", "Settings", "⚙"]]]];
 const PARENT = { menu: "menus", dish: "dishes", prep: "preps", overview: "pl", events: "breakdown", breakfast: "breakdown", labour: "breakdown", busy: "breakdown", covers: "breakdown", drinks: "breakdown" };
@@ -253,12 +260,14 @@ function goKpi(v, sec) { if (BD_OF[v] && typeof BD_OPEN !== "undefined") { BD_OP
 function nav(v, a) { view = v; arg = a == null ? null : a; document.body.classList.remove("nav-open"); render(); scrollTo(0, 0); }
 const CHEF_VIEWS = ["menus", "menu", "dishes", "dish", "preps", "prep", "ingredients", "staffmenu", "settings"];
 const isMgr = () => DEMO || localStorage.getItem("cl_role") === "mgr";
+const FB_VIEWS = ["zupload"];
+const canView = (v) => isMgr() || (localStorage.getItem("cl_role") === "fb" ? FB_VIEWS : CHEF_VIEWS).includes(v);
 function render() {
-  if (!isMgr() && !CHEF_VIEWS.includes(view)) view = "menus";
+  if (!canView(view)) view = localStorage.getItem("cl_role") === "fb" ? "zupload" : "menus";
   const cur = PARENT[view] || view, label = NAV.flatMap((g) => g[1]).find((x) => x[0] === cur);
-  $("#tabs").innerHTML = NAV.map(([g, items]) => [g, items.filter((x) => isMgr() || CHEF_VIEWS.includes(x[0]))]).filter((x) => x[1].length).map(([g, items]) => (g ? `<div class="ng">${g}</div>` : '<div style="height:6px"></div>') + items.map(([k, l]) => `<button class="ni ${cur === k ? "on" : ""}" onclick="nav('${k}')"><span class="t ${NAV_TILE[g] || "sky"}"><svg class="i" viewBox="0 0 24 24"><path d="${NAV_ICON[k] || NAV_ICON.overview}"/></svg></span>${l}</button>`).join("")).join("");
+  $("#tabs").innerHTML = NAV.map(([g, items]) => [g, items.filter((x) => canView(x[0]))]).filter((x) => x[1].length).map(([g, items]) => (g ? `<div class="ng">${g}</div>` : '<div style="height:6px"></div>') + items.map(([k, l]) => `<button class="ni ${cur === k ? "on" : ""}" onclick="nav('${k}')"><span class="t ${NAV_TILE[g] || "sky"}"><svg class="i" viewBox="0 0 24 24"><path d="${NAV_ICON[k] || NAV_ICON.overview}"/></svg></span>${l}</button>`).join("")).join("");
   $("#crumb").textContent = label ? label[1] : "";
-  ({ overview: vPL, breakdown: vBreakdown, events: vEvents, breakfast: vBreakfast, buy: vBuy, menus: vMenus, menu: vMenu, dishes: vDishes, dish: vDish, preps: vPreps, prep: vPrep, ingredients: vIngs, staffmenu: vStaffMenu, labour: vLabour, pl: vPL, busy: vBusy, covers: vCovers, drinks: vDrinks, settings: vSettings, plan: vPlan, plan01: vPlan, plan02: vPlan, plan03: vPlan }[view] || vPL)();
+  ({ overview: vPL, breakdown: vBreakdown, events: vEvents, zupload: vZUpload, zreview: vZReview, breakfast: vBreakfast, buy: vBuy, menus: vMenus, menu: vMenu, dishes: vDishes, dish: vDish, preps: vPreps, prep: vPrep, ingredients: vIngs, staffmenu: vStaffMenu, labour: vLabour, pl: vPL, busy: vBusy, covers: vCovers, drinks: vDrinks, settings: vSettings, plan: vPlan, plan01: vPlan, plan02: vPlan, plan03: vPlan }[view] || vPL)();
 }
 function signOut() { if (!confirm("Sign out of The Clarendon on this device?")) return; localStorage.removeItem("mb_user"); localStorage.removeItem("cl_role"); location.reload(); }
 function banner(t) { const b = $("#banner"); b.hidden = false; b.textContent = t; }
@@ -477,10 +486,10 @@ function gate() {
   <label class="l">Your name</label><input class="in" id="gn" placeholder="e.g. David" autocomplete="name"><label class="l">Code</label><input class="in" id="gc" type="password" autocapitalize="characters" placeholder="Code">
   <button class="btn" style="width:100%;margin-top:18px" id="go">Sign in</button><p class="err" id="ge" style="color:var(--bad);font-weight:700;margin:8px 0 0"></p></div><div class="cap">THE CLARENDON · BRANDON HALL</div>`;
   $("#gc").onkeydown = (e) => { if (e.key === "Enter") $("#go").click(); };
-  $("#go").onclick = () => { const n = $("#gn").value.trim(); if (!n) return ($("#ge").textContent = "Enter your name."); const c = $("#gc").value.trim(), role = c.toUpperCase() === MGR_CODE ? "mgr" : c === CODE ? "chef" : null; if (!role) return ($("#ge").textContent = "That code is not right.");
+  $("#go").onclick = () => { const n = $("#gn").value.trim(); if (!n) return ($("#ge").textContent = "Enter your name."); const c = $("#gc").value.trim(), role = c.toUpperCase() === MGR_CODE ? "mgr" : c.toUpperCase() === FB_CODE ? "fb" : c === CODE ? "chef" : null; if (!role) return ($("#ge").textContent = "That code is not right.");
     localStorage.setItem("mb_user", n); localStorage.setItem("cl_role", role); start(); };
 }
-async function start() { $("#gate").hidden = true; $("#shell").hidden = false; S.user = localStorage.getItem("mb_user") || "Chef"; $("#who").textContent = "Signed in as " + S.user; $("#who2").textContent = S.user; $("#app").innerHTML = '<p class="muted">Loading…</p>'; await Data.load(); if (typeof sbAutoRebuild === "function") sbAutoRebuild(); const v0 = Q.get("v") || (isMgr() ? "overview" : "menus"); history.replaceState({ v: v0, a: null }, ""); _nav(v0); }
+async function start() { $("#gate").hidden = true; $("#shell").hidden = false; S.user = localStorage.getItem("mb_user") || "Chef"; $("#who").textContent = "Signed in as " + S.user; $("#who2").textContent = S.user; $("#app").innerHTML = '<p class="muted">Loading…</p>'; await Data.load(); if (typeof sbAutoRebuild === "function") sbAutoRebuild(); const v0 = Q.get("v") || (isMgr() ? "overview" : localStorage.getItem("cl_role") === "fb" ? "zupload" : "menus"); history.replaceState({ v: v0, a: null }, ""); _nav(v0); }
 (localStorage.getItem("mb_user") && localStorage.getItem("cl_role")) || DEMO ? start() : gate();
 </script>
 </body>
