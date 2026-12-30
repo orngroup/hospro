@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Upload last night's Z · The Clarendon</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --ink:#1d2a26; --mut:#6b7772; --bar:#1f4d3f; --line:#dfe5e2; --bg:#f4f6f5; --bad:#a3322b; --ok:#2f7a4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Aptos, Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--bar); color:#fff; padding:14px 18px; }
+  header b { font-size:17px; } header span { opacity:.8; font-size:13px; display:block; }
+  main { max-width:760px; margin:0 auto; padding:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+  h2 { font-size:16px; margin:0 0 8px; } h3 { font-size:14px; margin:12px 0 4px; }
+  label { display:block; font-size:12px; color:var(--mut); margin:8px 0 3px; }
+  .in { width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:0 10px; }
+  .btn { background:var(--bar); color:#fff; border:0; border-radius:9px; padding:12px 18px; font:inherit; font-weight:600; cursor:pointer; }
+  .btn[disabled] { opacity:.5; cursor:default; } .btn.ghost { background:#fff; color:var(--bar); border:1px solid var(--bar); padding:8px 12px; }
+  .muted { color:var(--mut); } .small { font-size:12.5px; }
+  .thumbs { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center; }
+  .thumbs img { height:120px; border:1px solid var(--line); border-radius:6px; cursor:zoom-in; background:#fff; }
+  .days { display:flex; gap:6px; flex-wrap:wrap; }
+  .day { border:1px solid var(--line); border-radius:8px; padding:6px 9px; font-size:13px; background:#fff; cursor:pointer; }
+  .day.ok { border-color:var(--ok); color:var(--ok); } .day.miss { border-color:#e3b9b5; color:var(--bad); } .day.sel { outline:2px solid var(--bar); }
+  .msg { margin-left:10px; font-size:13px; } .err { color:var(--bad); font-size:13px; margin-top:6px; }
+  .zoom { position:fixed; inset:0; background:rgba(0,0,0,.85); display:flex; align-items:center; justify-content:center; z-index:9; }
+  .zoom img { max-width:96vw; max-height:96vh; background:#fff; }
+  details summary { cursor:pointer; }
+</style>
+</head>
+<body>
+<header><b>The Clarendon · Upload last night's Z</b><span>Brandon Hall Hotel &amp; Spa — Z report and card machine slips</span></header>
+<main id="app"><div class="card">Loading…</div></main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="../firebase-config.js"></script>
+<script>
+/* Stand-alone Z upload for whoever scans the night's Z (Veronica, supervisors). Same data as The Clarendon → Upload a Z:
+   Firestore finwatch_z, one document per page, create + read only. The usual scan is one page: the Access Group
+   consolidated Z with both card machine TOTAL REPORT slips beside it, uploaded as "Whole night". Figures are optional and
+   typed split by part. Managers check and sign off in The Clarendon → Z receipts & close. */
+const CODE = "BHFB", LK = "clz_user";
+const TILLS = [["whole", "Whole night — Z + card machine slips (one scan)"], ["z", "Z report only"], ["trustpay", "Card machine slips only"], ["other", "Other"]];
+const ZF = [["net", "Sales total (before adjustments)"], ["service", "Service charge"], ["discounts", "Discounts (as a positive £)"], ["card", "Card"], ["voucher", "Voucher"], ["room", "Post to room"], ["other", "Other takings (e.g. zero screen close)"]];
+const MF = [["m1", "Card machine 1 (…2696)"], ["m2", "Card machine 2 (…2698)"]];
+const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const num = (v) => { v = String(v || "").replace(/[£,\s]/g, ""); if (v === "") return null; const n = parseFloat(v); return isNaN(n) ? null : +n.toFixed(2); };
+const tl = (t) => (TILLS.find((x) => x[0] === t) || [t, t])[1];
+const ymd = (d) => d.toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+const shift = (s, n) => { const d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const label = (s) => new Date(s + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+const today = ymd(new Date());
+let db = null, st = { date: shift(today, -1), till: "whole", files: [], docs: [], recent: {} };
+try { firebase.apps.length || firebase.initializeApp(firebaseConfig); db = firebase.firestore(); } catch (e) { console.error(e); }
+
+function gate() {
+  $("#app").innerHTML = `<div class="card"><h2>Sign in</h2><label>Your name</label><input class="in" id="gn" autocomplete="name">
+    <label>Code</label><input class="in" id="gc" type="password" autocomplete="off"><div style="margin-top:12px"><button class="btn" id="go">Continue</button></div><div class="err" id="ge"></div></div>`;
+  $("#go").onclick = () => { const n = $("#gn").value.trim(); if (!n) return ($("#ge").textContent = "Enter your name."); if ($("#gc").value.trim().toUpperCase() !== CODE) return ($("#ge").textContent = "That code is not right.");
+    localStorage.setItem(LK, n); main(); };
+}
+const user = () => localStorage.getItem(LK);
+
+async function loadRecent() {   // last 14 days: what's in, by date
+  st.recent = {}; if (!db) return;
+  try { const q = await db.collection("finwatch_z").where("date", ">=", shift(today, -14)).get(); q.forEach((d) => { const x = d.data(); (st.recent[x.date] = st.recent[x.date] || new Set()).add(x.till); }); } catch (e) { console.warn(e); }
+}
+async function loadDay() {
+  st.docs = []; if (!db) return;
+  const q = await db.collection("finwatch_z").where("date", "==", st.date).get(); q.forEach((d) => st.docs.push({ id: d.id, ...d.data() }));
+  st.docs.sort((a, b) => (a.uploadId + String(a.page).padStart(3, "0")).localeCompare(b.uploadId + String(b.page).padStart(3, "0")));
+}
+const covered = (set) => ({ z: !!set && (set.has("whole") || set.has("z") || (set.has("t1") && set.has("t2"))), m: !!set && (set.has("whole") || set.has("trustpay")) });
+
+function figForm(till) {
+  const zP = till === "whole" || till === "z", mP = till === "whole" || till === "trustpay";
+  const box = (p, k, l) => `<div><label>${l}</label><input class="in fig" data-p="${p}" data-k="${k}" inputmode="decimal" placeholder="£"></div>`;
+  return (zP ? `<h3>Z report (the long Access Group slip)</h3><div class="small muted">Sales total from <b>Sales Groups → Total</b>; service charge and discounts from <b>Adjustments + Discounts</b>; the rest from <b>Takings</b>.</div><div class="grid">${ZF.map(([k, l]) => box("z", k, l)).join("")}</div>` : "")
+    + (mP ? `<h3>Card machine slips (TOTAL REPORT)</h3><div class="small muted">The <b>TOTAL</b> line under Shift totals on each slip.</div><div class="grid">${MF.map(([k, l]) => box("trustpay", k, l)).join("")}</div>` : "")
+    + (!zP && !mP ? '<p class="small muted">No totals needed for this one.</p>' : "");
+}
+function readFigs(till) {
+  const by = {}; $$(".fig").forEach((i) => { const v = num(i.value); if (v != null) (by[i.dataset.p] = by[i.dataset.p] || {})[i.dataset.k] = v; });
+  if (by.trustpay && (by.trustpay.m1 != null || by.trustpay.m2 != null)) by.trustpay.card = +((by.trustpay.m1 || 0) + (by.trustpay.m2 || 0)).toFixed(2);
+  return till === "whole" ? by : by[till] || {};
+}
+
+/* images: photos shrunk to 1500px JPEG 0.62; PDFs turned into page images with pdf.js (loaded only when needed) */
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
+async function pdfjs() { if (window.pdfjsLib) return window.pdfjsLib; await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; return window.pdfjsLib; }
+function shrink(src, w, h) { const k = Math.min(1, 1500 / Math.max(w, h)), c = document.createElement("canvas"); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.62); }
+async function toImages(file) {
+  if (/pdf$/i.test(file.type) || /\.pdf$/i.test(file.name)) { const lib = await pdfjs(), pdf = await lib.getDocument({ data: await file.arrayBuffer() }).promise, out = [];
+    for (let p = 1; p <= pdf.numPages; p++) { const pg = await pdf.getPage(p), vp = pg.getViewport({ scale: 2 }), c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+      await pg.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise; out.push(shrink(c, c.width, c.height)); } return out; }
+  const url = URL.createObjectURL(file);
+  try { const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; }); return [shrink(img, img.naturalWidth, img.naturalHeight)]; } finally { URL.revokeObjectURL(url); }
+}
+function zoom(src) { const d = document.createElement("div"); d.className = "zoom"; d.innerHTML = `<img src="${src}">`; d.onclick = () => d.remove(); document.body.appendChild(d); }
+function dateFromName(name) { const m = String(name).match(/(\d{1,2})[.\-_ ](\d{1,2})(?:[.\-_ ](\d{2,4}))?/); if (!m) return null;
+  let y = m[3] ? +m[3] : +today.slice(0, 4); if (y < 100) y += 2000; const d = `${y}-${String(m[2]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}`;
+  if (!m[3] && d > today) return `${y - 1}-${d.slice(5)}`; return /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d) ? d : null; }
+
+async function main() {
+  if (!user()) return gate();
+  if (!db) { $("#app").innerHTML = '<div class="card err">Can\'t reach the database. Check the connection and refresh.</div>'; return; }
+  try { await Promise.all([loadRecent(), loadDay()]); } catch (e) { $("#app").innerHTML = `<div class="card err">Couldn't read the uploads: ${esc(e.code || e.message)}</div>`; return; }
+  const days = []; for (let i = 1; i <= 14; i++) days.push(shift(today, -i));
+  const c = covered(st.recent[st.date] || new Set(st.docs.map((d) => d.till)));
+  const groups = {}; st.docs.forEach((d) => (groups[d.uploadId] = groups[d.uploadId] || []).push(d));
+  $("#app").innerHTML = `
+  <div class="card"><div class="small muted">Signed in as <b>${esc(user())}</b> · <a href="#" id="out">not you?</a></div>
+    <h2 style="margin-top:8px">Last 14 nights</h2><div class="days">${days.map((d) => { const k = covered(st.recent[d]); return `<span class="day ${k.z && k.m ? "ok" : "miss"} ${d === st.date ? "sel" : ""}" data-d="${d}">${label(d)} ${k.z && k.m ? "✓" : "✗"}</span>`; }).join("")}</div></div>
+  <div class="card"><h2>Upload for ${label(st.date)}</h2>
+    <label>Trading date (the night the Z is for)</label><input class="in" type="date" id="d" value="${st.date}" max="${today}">
+    <label>What's on the scan</label><select class="in" id="t">${TILLS.map(([k, l]) => `<option value="${k}" ${st.till === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+    <label>PDF or photos</label><input class="in" type="file" id="f" accept="image/*,application/pdf" multiple>
+    <div class="small muted" style="margin-top:4px">Several days at once? Upload one day at a time — pick the date first. If the file name has the date in it (e.g. 28.12.pdf) the date is set for you.</div>
+    <div id="prev" class="thumbs"></div>
+    <details style="margin-top:10px"><summary class="small"><b>Type the totals</b> (optional — saves the manager doing it)</summary><div id="figs">${figForm(st.till)}</div></details>
+    <label>Note (optional)</label><input class="in" id="n" placeholder="e.g. tablet offline, one bill moved to room 112">
+    <div style="margin-top:12px;display:flex;align-items:center"><button class="btn" id="go">Upload</button><span class="msg muted" id="msg"></span></div></div>
+  <div class="card"><h2>Already uploaded for ${label(st.date)}</h2>
+    <div class="small" style="margin-bottom:6px">${c.z ? "✓" : "✗"} Z report · ${c.m ? "✓" : "✗"} Card machine slips</div>
+    ${Object.keys(groups).length ? Object.values(groups).map((g) => `<div style="border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><b>${esc(g[0].tillLabel || tl(g[0].till))}</b> <span class="small muted">· ${esc(g[0].by || "")} · ${new Date(g[0].at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>${g[0].notes ? `<div class="small">${esc(g[0].notes)}</div>` : ""}<div class="thumbs">${g.map((d) => `<img src="${d.img}" alt="page ${d.page}">`).join("")}</div></div>`).join("") : '<p class="muted small">Nothing yet.</p>'}</div>`;
+  $("#out").onclick = (e) => { e.preventDefault(); localStorage.removeItem(LK); gate(); };
+  $$(".day").forEach((el) => (el.onclick = () => { st.date = el.dataset.d; st.files = []; main(); }));
+  $$(".thumbs img").forEach((el) => (el.onclick = () => zoom(el.src)));
+  $("#d").onchange = (e) => { if (e.target.value) { st.date = e.target.value; st.files = []; main(); } };
+  $("#t").onchange = (e) => { st.till = e.target.value; $("#figs").innerHTML = figForm(st.till); };
+  $("#f").onchange = async (e) => {
+    const files = [...e.target.files]; st.files = []; $("#prev").innerHTML = '<span class="small muted">Preparing…</span>';
+    const guess = files.length ? dateFromName(files[0].name) : null;
+    if (guess && guess !== st.date && guess <= today) { st.date = guess; $("#d").value = guess; $("#msg").textContent = `Date set to ${label(guess)} from the file name — change it if that's wrong.`; }
+    try { for (const f of files) st.files.push(...(await toImages(f))); } catch (er) { alert("Couldn't read that file: " + er.message); }
+    $("#prev").innerHTML = st.files.map((s) => `<img src="${s}">`).join("") + (st.files.length ? `<span class="small muted">${st.files.length} page${st.files.length > 1 ? "s" : ""} · ${Math.round(st.files.reduce((t, s) => t + s.length * 0.75, 0) / 1024)} KB</span>` : "");
+    $$("#prev img").forEach((el) => (el.onclick = () => zoom(el.src)));
+  };
+  $("#go").onclick = async () => {
+    if (!st.files.length) return alert("Add the PDF or a photo first.");
+    const date = $("#d").value, till = $("#t").value, figures = readFigs(till), have = new Set(st.docs.map((d) => d.till));
+    if (date !== st.date) st.date = date;
+    if (have.has(till) && !confirm(`There's already a "${tl(till)}" upload for ${label(date)}. Upload another as well?`)) return;
+    const uploadId = "z" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at = new Date().toISOString(), pages = st.files.length;
+    $("#go").disabled = true; $("#msg").textContent = "Uploading…";
+    try {
+      for (let i = 0; i < pages; i++) {
+        const d = { uploadId, date, till, tillLabel: tl(till), page: i + 1, pages, img: st.files[i], label: `${tl(till)} — ${date} — page ${i + 1}/${pages}`, notes: $("#n").value.trim(), by: user(), at, source: "web-upload", status: "uploaded" };
+        if (i === 0 && Object.keys(figures).length) d.figures = figures;
+        await db.collection("finwatch_z").add(d); $("#msg").textContent = `Uploading… ${i + 1}/${pages}`;
+      }
+      st.files = []; await main(); $("#msg").textContent = `✓ Uploaded for ${label(date)}`;
+    } catch (er) { $("#go").disabled = false; $("#msg").textContent = ""; alert("Upload failed: " + (er.code || er.message)); }
+  };
+}
+main();
+</script>
+</body>
+</html>

@@ -7,13 +7,20 @@
    - Review state (typed figures, Z exceptions, exception statuses, sign-off, lock) lives in clarendon/zrev__YYYY-MM-DD.
    Service charge is staff money: it is checked, but never counted as revenue. */
 
-const Z_TILLS = [["t1", "Terminal 1 (Restaurant)"], ["t2", "Terminal 2 (Bar)"], ["trustpay", "TrustPay card machine"], ["cash", "Cash count"], ["other", "Other"]];
-const Z_NEED = ["t1", "t2", "trustpay"];
-const Z_FIG = [["net", "Sales (gross, before discounts)"], ["service", "Service charge"], ["discounts", "Discounts"], ["card", "Card"], ["room", "Posted to room"], ["cash", "Cash"]];
+/* 30 Dec: the nightly scan is ONE page — the Access Group consolidated Z (all terminals) with both card-machine TOTAL REPORT
+   slips stuck beside it. So "Whole night" is the normal upload: one scan covers both parts, and the figures are typed split by part.
+   Separate uploads (Z only, card slips only, or the old T1/T2) still work. */
+const Z_TILLS = [["whole", "Whole night — Z + card machine slips (one scan)"], ["z", "Z report only (all terminals)"], ["trustpay", "Card machine slips only"], ["t1", "Terminal 1 only (old style)"], ["t2", "Terminal 2 only (old style)"], ["cash", "Cash count"], ["other", "Other"]];
+const Z_PARTS = [["z", "Z report"], ["trustpay", "Card machines"]];
+const Z_NEED = Z_PARTS.map((x) => x[0]);
+const Z_FIG = [["net", "Sales total (before adjustments)"], ["service", "Service charge"], ["discounts", "Discounts (as a positive £)"], ["card", "Card"], ["voucher", "Voucher"], ["room", "Post to room"], ["other", "Other takings (e.g. zero screen close)"]];
+const Z_MFIG = [["m1", "Card machine 1 (…2696)"], ["m2", "Card machine 2 (…2698)"]];
+function zCovered(docs) { const h = new Set(docs.map((d) => d.till)); return { z: h.has("whole") || h.has("z") || (h.has("t1") && h.has("t2")), trustpay: h.has("whole") || h.has("trustpay") }; }
+const zPartLabel = (t) => (Z_PARTS.find((x) => x[0] === t) || [t, zTillLabel(t)])[1];
 const Z_XF = [["voids", "Voids"], ["corrections", "Corrections"], ["svcRemoved", "Service charge removed"], ["zeroBills", "Bills closed at £0"], ["zeroItems", "Items rung at £0"]];
 const Z_ST = ["Open", "Explained", "Corrected", "Escalated", "Signed off"];
 const Z_PKG = 35, Z_DISC = 0.15, Z_TOL = 1;     // DBB dinner £35 auto-posted; 15% food discount programme; £1 tolerance
-const ZS = { date: null, files: [], till: "t1", cache: {} };
+const ZS = { date: null, files: [], till: "whole", cache: {} };
 const zTillLabel = (t) => (Z_TILLS.find((x) => x[0] === t) || [t, t])[1];
 const zDate = () => ZS.date || (ZS.date = OPS.yesterday());
 
@@ -54,16 +61,15 @@ async function zFileToImages(file) {
 
 /* ── Upload page (F&B staff, supervisors, managers) ── */
 async function vZUpload() {
-  const date = zDate(), docs = await zLoad(date), have = new Set(docs.map((d) => d.till)), miss = Z_NEED.filter((t) => !have.has(t));
+  const date = zDate(), docs = await zLoad(date), have = new Set(docs.map((d) => d.till)), cov = zCovered(docs), miss = Z_NEED.filter((t) => !cov[t]);
   const groups = {}; docs.forEach((d) => (groups[d.uploadId] = groups[d.uploadId] || []).push(d));
-  $("#app").innerHTML = `<div class="row"><div><h1>Upload a Z</h1><p class="sub" style="margin:0">Photograph or scan the end-of-night Z for each till and the TrustPay card machine. No Z, no close.</p></div><span class="sp"></span>${isMgr() ? `<button class="btn ghost" onclick="nav('zreview')">Review & sign off ›</button>` : ""}</div>
+  $("#app").innerHTML = `<div class="row"><div><h1>Upload a Z</h1><p class="sub" style="margin:0">Scan or photograph last night's Z report with the card machine slips — one scan for the whole night is fine. No Z, no close.</p></div><span class="sp"></span>${isMgr() ? `<button class="btn ghost" onclick="nav('zreview')">Review & sign off ›</button>` : ""}</div>
   <div class="card"><div class="f3">
     <div><label class="l">Trading date</label><input class="in" type="date" id="zd" value="${date}" max="${OPS.today ? OPS.today() : new Date().toISOString().slice(0, 10)}"></div>
     <div><label class="l">Till / source</label><select class="in" id="zt">${Z_TILLS.map(([k, l]) => `<option value="${k}" ${ZS.till === k ? "selected" : ""}>${l}${have.has(k) ? " — uploaded ✓" : ""}</option>`).join("")}</select></div>
     <div><label class="l">Photos or PDF of the Z</label><input class="in" type="file" id="zf" accept="image/*,application/pdf" multiple capture="environment"></div></div>
    <div id="zprev" class="zthumbs"></div>
-   <details style="margin-top:10px"><summary class="small"><b>Type the Z totals</b> (optional — lets the balance check run straight away)</summary>
-    <div class="f3" style="margin-top:8px">${Z_FIG.map(([k, l]) => `<div><label class="l">${l}</label><input class="in zfig" data-k="${k}" inputmode="decimal" placeholder="£"></div>`).join("")}</div></details>
+   <details style="margin-top:10px" open><summary class="small"><b>Type the totals</b> (optional — lets the checks run straight away)</summary><div id="zfigs">${zFigForm(ZS.till)}</div></details>
    <label class="l" style="margin-top:10px">Note (optional)</label><input class="in" id="zn" placeholder="e.g. T2 closed late, one bill moved to room 112">
    <div class="row" style="margin-top:12px"><button class="btn" id="zgo">Upload</button><span class="muted small" id="zmsg"></span></div></div>
   <div class="card"><div class="row"><h2 style="margin:0">Already uploaded for ${OPS.label(date)}</h2><span class="sp"></span>
@@ -71,12 +77,12 @@ async function vZUpload() {
    ${Object.keys(groups).length ? Object.values(groups).map((g) => `<div class="zup"><div><b>${esc(g[0].tillLabel || zTillLabel(g[0].till))}</b> <span class="muted small">· ${g.length} page${g.length > 1 ? "s" : ""} · ${esc(g[0].by || "")} · ${new Date(g[0].at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>${g[0].notes ? `<div class="small">${esc(g[0].notes)}</div>` : ""}</div>
       <div class="zthumbs">${g.map((d) => `<img src="${d.img}" alt="Z page ${d.page}" onclick="zZoom(this.src)">`).join("")}</div></div>`).join("") : '<p class="muted">Nothing yet.</p>'}</div>`;
   $("#zd").onchange = (e) => { ZS.date = e.target.value; vZUpload(); };
-  $("#zt").onchange = (e) => (ZS.till = e.target.value);
+  $("#zt").onchange = (e) => { ZS.till = e.target.value; $("#zfigs").innerHTML = zFigForm(ZS.till); };
   $("#zf").onchange = async (e) => { ZS.files = []; $("#zprev").innerHTML = '<span class="muted small">Preparing…</span>'; try { for (const f of e.target.files) ZS.files.push(...(await zFileToImages(f))); } catch (er) { toast("Couldn't read that file: " + er.message); }
     $("#zprev").innerHTML = ZS.files.map((s) => `<img src="${s}">`).join("") + (ZS.files.length ? `<span class="muted small">${ZS.files.length} page${ZS.files.length > 1 ? "s" : ""} · ${Math.round(ZS.files.reduce((t, s) => t + s.length * 0.75, 0) / 1024)} KB</span>` : ""); };
   $("#zgo").onclick = async () => {
     if (!ZS.files.length) return toast("Add a photo or PDF of the Z first.");
-    const till = $("#zt").value, figures = {}; $$(".zfig").forEach((i) => { const v = num(i.value); if (v != null) figures[i.dataset.k] = v; });
+    const till = $("#zt").value, figures = zReadFigForm(till);
     if (have.has(till) && !confirm(`${zTillLabel(till)} already has a Z for ${OPS.label(date)}. Upload another as well?`)) return;
     const uploadId = "z" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at = new Date().toISOString(), pages = ZS.files.length;
     $("#zgo").disabled = true; $("#zmsg").textContent = "Uploading…";
@@ -86,19 +92,39 @@ async function vZUpload() {
     } catch (er) { toast("Upload failed: " + (er.code || er.message)); $("#zgo").disabled = false; $("#zmsg").textContent = ""; }
   };
 }
+/* figure boxes, split by part: the Z report (Access Group consolidated) and the two card machines */
+function zFigForm(till) {
+  const zPart = ["whole", "z", "t1", "t2"].includes(till), mPart = ["whole", "trustpay"].includes(till), cash = till === "cash";
+  const box = (part, k, l) => `<div><label class="l">${l}</label><input class="in zfig" data-p="${part}" data-k="${k}" inputmode="decimal" placeholder="£"></div>`;
+  return (zPart ? `<h3 style="margin:10px 0 4px">Z report${till === "whole" ? " (the long Access Group slip)" : ""}</h3><p class="muted small" style="margin:0 0 6px">Sales total from <b>Sales Groups → Total</b>; service charge and discounts from <b>Adjustments + Discounts</b>; the rest from <b>Takings</b>.</p><div class="f3">${Z_FIG.map(([k, l]) => box(till === "whole" ? "z" : till, k, l)).join("")}</div>` : "")
+    + (mPart ? `<h3 style="margin:12px 0 4px">Card machine slips (TOTAL REPORT)</h3><p class="muted small" style="margin:0 0 6px">The <b>TOTAL</b> line under Shift totals on each slip (after any refund).</p><div class="f3">${Z_MFIG.map(([k, l]) => box("trustpay", k, l)).join("")}</div>` : "")
+    + (cash ? `<div class="f3">${box("cash", "cash", "Cash counted")}</div>` : "")
+    + (!zPart && !mPart && !cash ? '<p class="muted small">No totals needed for this one.</p>' : "");
+}
+function zReadFigForm(till) {   // whole-night uploads store figures by part: {z:{…}, trustpay:{m1, m2, card}}
+  const by = {}; $$(".zfig").forEach((i) => { const v = num(i.value); if (v != null) (by[i.dataset.p] = by[i.dataset.p] || {})[i.dataset.k] = v; });
+  if (by.trustpay && by.trustpay.card == null && (by.trustpay.m1 != null || by.trustpay.m2 != null)) by.trustpay.card = +((by.trustpay.m1 || 0) + (by.trustpay.m2 || 0)).toFixed(2);
+  if (till === "whole") return Object.keys(by).length ? by : {};
+  return by[till] || {};
+}
 function zZoom(src) { const d = document.createElement("div"); d.className = "zzoom"; d.innerHTML = `<img src="${src}">`; d.onclick = () => d.remove(); document.body.appendChild(d); }
 
 /* ── the checks ── */
 function zFigs(date, docs) {   // typed figures: the reviewer's own entries win, then the first upload that carried figures
-  const r = zRev(date), out = {}; Z_TILLS.forEach(([t]) => { const up = docs.find((d) => d.till === t && d.figures); const f = { ...((up && up.figures) || {}), ...((r.figures || {})[t] || {}) }; if (Object.keys(f).length) out[t] = f; }); return out;
+  const r = zRev(date), out = {}, keys = ["z", "trustpay", "t1", "t2", "cash", "other"];
+  keys.forEach((t) => { let up = {}; docs.forEach((d) => { if (!d.figures) return; const f = d.till === "whole" ? d.figures[t] : d.till === t ? d.figures : null; if (f && !Object.keys(up).length) up = f; });
+    const f = { ...up, ...((r.figures || {})[t] || {}) }; if (t === "trustpay" && (f.m1 != null || f.m2 != null) && ((r.figures || {}).trustpay || {}).card == null) f.card = +((f.m1 || 0) + (f.m2 || 0)).toFixed(2); if (Object.keys(f).length) out[t] = f; });
+  return out;
 }
 function zChecks(date, docs) {
-  const G = S.docs["gl__" + date], F = zFigs(date, docs), r = zRev(date), have = new Set(docs.map((d) => d.till)), ex = [], add = (key, title, detail, bad = true) => ex.push({ key, title, detail, bad });
-  Z_NEED.filter((t) => !have.has(t)).forEach((t) => add("missing-" + t, `No Z uploaded: ${zTillLabel(t)}`, "No Z, no close — upload it on the Upload page."));
-  ["t1", "t2"].forEach((t) => { const f = F[t]; if (!f || f.net == null) return; const take = (f.card || 0) + (f.room || 0) + (f.cash || 0), sales = (f.net || 0) + (f.service || 0) - (f.discounts || 0);
-    if (Math.abs(sales - take) > Z_TOL) add("balance-" + t, `${zTillLabel(t)} doesn't balance`, `Sales ${gbp(f.net)} + service ${gbp(f.service || 0)} − discounts ${gbp(f.discounts || 0)} = ${gbp(sales)}, but takings (card + room + cash) = ${gbp(take)}: ${gbp(sales - take)} out.`);
+  const G = S.docs["gl__" + date], F = zFigs(date, docs), r = zRev(date), cov = zCovered(docs), ex = [], add = (key, title, detail, bad = true) => ex.push({ key, title, detail, bad });
+  Z_NEED.filter((t) => !cov[t]).forEach((t) => add("missing-" + t, `Not uploaded: ${zPartLabel(t)}`, "No Z, no close — upload it on the Upload page (one scan of the whole night covers both)."));
+  const zKeys = F.z ? ["z"] : ["t1", "t2"];
+  zKeys.forEach((t) => { const f = F[t]; if (!f || f.net == null) return; const take = (f.card || 0) + (f.voucher || 0) + (f.room || 0) + (f.cash || 0) + (f.other || 0), sales = (f.net || 0) + (f.service || 0) - (f.discounts || 0);
+    if (Math.abs(sales - take) > Z_TOL) add("balance-" + t, `${t === "z" ? "The Z report" : zTillLabel(t)} doesn't balance`, `Sales ${gbp(f.net)} + service ${gbp(f.service || 0)} − discounts ${gbp(f.discounts || 0)} = ${gbp(sales)}, but takings (card + voucher + room + other) = ${gbp(take)}: ${gbp(sales - take)} out.`);
     if (f.discounts && f.net && f.discounts / f.net > Z_DISC + 0.005) add("disc15-" + t, `${zTillLabel(t)}: discounts ${pct(f.discounts / f.net)} of sales`, `${gbp(f.discounts)} on ${gbp(f.net)} — over the 15% food discount. Check open discounts are package dinners or authorised.`, true); });
-  const T = ["t1", "t2"].map((t) => F[t]).filter(Boolean), sum = (k) => T.reduce((s, f) => s + (f[k] || 0), 0), hasT = T.length > 0;
+  const T = zKeys.map((t) => F[t]).filter(Boolean), sum = (k) => T.reduce((s, f) => s + (f[k] || 0), 0), hasT = T.length > 0;
+  const M = F.trustpay; if (M && M.card != null && hasT && sum("card")) { const d = M.card - sum("card"); if (Math.abs(d) > Z_TOL) add("machines", "Card machines don't match the Z", `Card machine slips ${gbp(M.card)}${M.m1 != null || M.m2 != null ? ` (${gbp(M.m1 || 0)} + ${gbp(M.m2 || 0)})` : ""} vs Z card ${gbp(sum("card"))}: ${gbp(d)}. ${d < 0 ? "Less on the machines — a refund done on the machine, or a card payment rung on the till but not taken?" : "More on the machines — a payment taken on the machine but not closed to card on the till (left open, closed to room or to £0)?"}`); }
   if (!G) add("noguestline", "Guestline figures not in yet", "The morning copy of Guestline for this date isn't here yet (06:20 or Refresh sales).", false);
   if (G) {
     const p = G.pay || {}, zCard = -Object.entries(p).filter(([k]) => /^Z_(?!CASH)/.test(k)).reduce((s, [, v]) => s + v, 0), bacs = -(p.BACS || 0), zCash = -(p.Z_CASH || 0);
@@ -116,7 +142,8 @@ function zChecks(date, docs) {
     if (hasT && sum("cash")) { const zc = sum("cash"); if (Math.abs(zc - zCash) > Z_TOL) add("cash", "Till cash doesn't match Guestline", `Till Z cash ${gbp(zc)} vs Guestline Z_CASH ${gbp(zCash)}.`); }
     const pkg = G.pkg || { q: 0, g: 0 }, allow = (pkg.q || 0) * Z_PKG;
     if (hasT && sum("discounts") > allow + Z_TOL) add("pkgdisc", "Discounts more than package dinners", `Discounts ${gbp(sum("discounts"))} vs ${pkg.q || 0} package dinners × £${Z_PKG} = ${gbp(allow)}: ${gbp(sum("discounts") - allow)} of discounts not covered by a package — check they were authorised.`);
-    const tp = F.trustpay; if (tp && tp.card != null) { const glAll = zCard - (p.PDQ_VISA || 0) - (p.PDQ_MC || 0) - (p.PDQ_AMEX || 0) + (glCardTill < Z_TOL ? bacs : 0); if (Math.abs(tp.card - glAll) > Z_TOL) add("trustpay", "TrustPay Z doesn't match Guestline card", `TrustPay card machine Z ${gbp(tp.card)} vs Guestline card at the tills and reception ${gbp(glAll)}: ${gbp(tp.card - glAll)}. £50 check-in holds and spa sales on the same machine can explain a difference.`); }
+    const tp = F.trustpay; if (tp && tp.card != null && glCardTill >= Z_TOL) {   // skipped while till card is keyed as BACS: BACS then mixes in reception payments, and "Card machines vs the Z" covers the machines
+      const glAll = zCard - (p.PDQ_VISA || 0) - (p.PDQ_MC || 0) - (p.PDQ_AMEX || 0) + (glCardTill < Z_TOL ? bacs : 0); if (Math.abs(tp.card - glAll) > Z_TOL) add("trustpay", "TrustPay Z doesn't match Guestline card", `TrustPay card machine Z ${gbp(tp.card)} vs Guestline card at the tills and reception ${gbp(glAll)}: ${gbp(tp.card - glAll)}. £50 check-in holds and spa sales on the same machine can explain a difference.`); }
     ((G.till || {}).zero || []).forEach((z, i) => add("gzero-" + i, `Rung at £0: ${z.d}`, `${z.q} × ${z.d} on ${z.c} at £0 in Guestline — reason needed.`));
     ((G.hand || [])).filter((h) => Math.abs(h.g) > 0.5 && !/BRK$/.test(h.c)).forEach((h, i) => add("hand-" + i, `Posted by hand on ${h.c}: ${gbp(h.g)}`, `Typed in at reception rather than rung on the till — reason needed (correction, package, deposit?).`, false));
   }
@@ -127,14 +154,14 @@ function zChecks(date, docs) {
 /* ── Review page (managers) ── */
 async function vZReview() {
   const date = zDate(), docs = await zLoad(date), r = zRev(date), F = zFigs(date, docs), G = S.docs["gl__" + date], ex = zChecks(date, docs), st = (k) => ((r.ex || {})[k] || { status: "Open" });
-  const open = ex.filter((e) => e.bad && st(e.key).status !== "Signed off"), locked = !!r.locked, canLock = !locked && !open.length && Z_NEED.every((t) => docs.some((d) => d.till === t));
+  const cov = zCovered(docs), open = ex.filter((e) => e.bad && st(e.key).status !== "Signed off"), locked = !!r.locked, canLock = !locked && !open.length && Z_NEED.every((t) => cov[t]);
   const groups = {}; docs.forEach((d) => (groups[d.till] = groups[d.till] || []).push(d));
   const days = OPS.days(OPS.day(date, -6), date).reverse();
   $("#app").innerHTML = `<div class="row"><div><h1>Z receipts & close</h1><p class="sub" style="margin:0">Check each night's Zs against Guestline, explain every difference and sign the day off. Service charge is staff money and is kept out of revenue.</p></div><span class="sp"></span><button class="btn ghost" onclick="nav('zupload')">Upload a Z ›</button></div>
   <div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><input class="in" type="date" id="zrd" value="${date}" style="width:auto">
     ${days.map((d) => { const R = S.docs["zrev__" + d] || {}; return `<button class="chipbtn" style="${d === date ? "border-color:var(--bar);font-weight:700" : ""}" onclick="ZS.date='${d}';vZReview()">${OPS.label(d)} ${R.locked ? "🔒" : ""}</button>`; }).join("")}</div>
    <div class="kpis" style="margin-top:12px">
-    <div class="kpi"><div class="l">Zs in</div><div class="v ${Z_NEED.every((t) => groups[t]) ? "gp-ok" : "gp-bad"}">${Z_NEED.filter((t) => groups[t]).length} of ${Z_NEED.length}</div><div class="d">${Z_NEED.map((t) => `${groups[t] ? "✓" : "✗"} ${zTillLabel(t).split(" (")[0]}`).join(" · ")}</div></div>
+    <div class="kpi"><div class="l">Zs in</div><div class="v ${Z_NEED.every((t) => cov[t]) ? "gp-ok" : "gp-bad"}">${Z_NEED.filter((t) => cov[t]).length} of ${Z_NEED.length}</div><div class="d">${Z_NEED.map((t) => `${cov[t] ? "✓" : "✗"} ${zPartLabel(t)}`).join(" · ")}</div></div>
     <div class="kpi"><div class="l">To clear</div><div class="v ${open.length ? "gp-bad" : "gp-ok"}">${open.length}</div><div class="d">${ex.length} checks raised for this day</div></div>
     <div class="kpi"><div class="l">Guestline till sales</div><div class="v">${G ? gbp((G.till || {}).sales || 0) : "—"}</div><div class="d">${G ? `service ${gbp((G.till || {}).svc || 0)} · to rooms ${gbp((G.till || {}).room || 0)} · package dinners ${(G.pkg || {}).q || 0}` : "waiting for the morning copy"}</div></div>
     <div class="kpi"><div class="l">Day</div><div class="v">${locked ? "🔒 Closed" : "Open"}</div><div class="d">${locked ? `signed off by ${esc(r.locked.by)}, ${new Date(r.locked.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : canLock ? "everything cleared — ready to close" : "clear the checks to close"}</div></div></div>
@@ -146,10 +173,13 @@ async function vZReview() {
      ${locked || s.status === "Signed off" ? "" : `<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><input class="in" id="zn-${e.key}" placeholder="Reason / what was done" style="flex:1;min-width:200px" value="${esc(s.note || "")}">
        ${["Explained", "Corrected", "Escalated"].map((x) => `<button class="btn ghost sm" onclick="zSet('${date}','${e.key}','${x}')">${x}</button>`).join("")}
        <button class="btn sm" ${s.status === "Open" || mine ? `disabled title="${mine ? "Someone else must sign off what you explained" : "Explain, correct or escalate it first"}"` : ""} onclick="zSet('${date}','${e.key}','Signed off')">Sign off</button></div>`}</div>`; }).join("") : '<p class="muted">No differences — the Zs and Guestline agree.</p>'}</div>
-  <div class="card"><h2>Z figures</h2><p class="muted small">Typed by whoever uploaded, or here. Your entries here win. Balance check: sales + service − discounts = card + room + cash.</p>
-   <div class="scroll"><table><tr><th>Till</th>${Z_FIG.map(([, l]) => `<th class="n">${l}</th>`).join("")}<th class="n">Balance</th></tr>
-   ${["t1", "t2", "trustpay", "cash"].map((t) => { const f = F[t] || {}, take = (f.card || 0) + (f.room || 0) + (f.cash || 0), bal = (f.net || 0) + (f.service || 0) - (f.discounts || 0) - take;
-     return `<tr><td>${zTillLabel(t)}</td>${Z_FIG.map(([k]) => `<td class="n"><input class="in zrf" style="width:96px;text-align:right" data-t="${t}" data-k="${k}" value="${f[k] != null ? f[k] : ""}" ${locked ? "disabled" : ""}></td>`).join("")}<td class="n ${(t === "t1" || t === "t2") && f.net != null && Math.abs(bal) > Z_TOL ? "gp-bad" : ""}">${(t === "t1" || t === "t2") && f.net != null ? gbp(bal) : "—"}</td></tr>`; }).join("")}</table></div>
+  <div class="card"><h2>Z figures</h2><p class="muted small">Typed by whoever uploaded, or here. Your entries here win. Balance check: sales + service − discounts = card + voucher + room + other.</p>
+   <div class="scroll"><table><tr><th>Z report</th>${Z_FIG.map(([, l]) => `<th class="n">${l}</th>`).join("")}<th class="n">Balance</th></tr>
+   ${(F.t1 || F.t2 ? ["z", "t1", "t2"] : ["z"]).map((t) => { const f = F[t] || {}, take = (f.card || 0) + (f.voucher || 0) + (f.room || 0) + (f.cash || 0) + (f.other || 0), bal = (f.net || 0) + (f.service || 0) - (f.discounts || 0) - take;
+     return `<tr><td>${t === "z" ? "All terminals" : zTillLabel(t)}</td>${Z_FIG.map(([k]) => `<td class="n"><input class="in zrf" style="width:90px;text-align:right" data-t="${t}" data-k="${k}" value="${f[k] != null ? f[k] : ""}" ${locked ? "disabled" : ""}></td>`).join("")}<td class="n ${f.net != null && Math.abs(bal) > Z_TOL ? "gp-bad" : ""}">${f.net != null ? gbp(bal) : "—"}</td></tr>`; }).join("")}</table></div>
+   <div class="scroll" style="margin-top:8px"><table><tr><th>Card machines</th>${Z_MFIG.map(([, l]) => `<th class="n">${l}</th>`).join("")}<th class="n">Total</th><th class="n">Z card</th><th class="n">Difference</th></tr>
+   ${(() => { const m = F.trustpay || {}, zc = (F.z || {}).card != null ? F.z.card : (F.t1 || F.t2) ? ((F.t1 || {}).card || 0) + ((F.t2 || {}).card || 0) : null, tot = m.card;
+     return `<tr><td>TOTAL REPORT slips</td>${Z_MFIG.map(([k]) => `<td class="n"><input class="in zrf" style="width:90px;text-align:right" data-t="trustpay" data-k="${k}" value="${m[k] != null ? m[k] : ""}" ${locked ? "disabled" : ""}></td>`).join("")}<td class="n">${tot != null ? gbp(tot) : "—"}</td><td class="n">${zc != null ? gbp(zc) : "—"}</td><td class="n ${tot != null && zc != null && Math.abs(tot - zc) > Z_TOL ? "gp-bad" : ""}">${tot != null && zc != null ? gbp(tot - zc) : "—"}</td></tr>`; })()}</table></div>
    <h3 style="margin:14px 0 6px">From the Z report (not in Guestline)</h3><div class="f3">${Z_XF.map(([k, l]) => `<div><label class="l">${l}</label><input class="in zrx" data-k="${k}" inputmode="numeric" value="${(r.zx || {})[k] || ""}" ${locked ? "disabled" : ""}></div>`).join("")}</div>
    ${locked ? "" : `<div class="row" style="margin-top:10px"><button class="btn" onclick="zSaveFigs('${date}')">Save figures</button></div>`}</div>
   <div class="card"><h2>Uploads (${docs.length} pages)</h2>${Object.keys(groups).length ? Object.entries(groups).map(([t, g]) => `<div class="zup"><div><b>${zTillLabel(t)}</b> <span class="muted small">· ${g.length} page${g.length > 1 ? "s" : ""} · by ${[...new Set(g.map((d) => d.by))].map(esc).join(", ")}</span>${g.filter((d) => d.notes).map((d) => `<div class="small">${esc(d.notes)}</div>`).slice(0, 1).join("")}</div><div class="zthumbs">${g.map((d) => `<img src="${d.img}" onclick="zZoom(this.src)">`).join("")}</div></div>`).join("") : '<p class="muted">No Zs uploaded for this date.</p>'}</div>
