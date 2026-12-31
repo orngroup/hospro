@@ -94,7 +94,9 @@ function planModel() {
   const q = typeof alcQ1Stats === "function" ? alcQ1Stats() : null, foodShare = T.sales ? T.net / T.sales : 0.75, drinkCost = T.drinks ? T.dcost / T.drinks : (cfg0.drinkPct ?? 0.3);
   let cogsSrc = `Nov–Dec actual mix (${MODE() === "actual" ? "Xero purchases" : "menu costing"})`;
   if (q && q.costed >= 10 && q.costPct) { cogs = foodShare * q.costPct + (1 - foodShare) * drinkCost; cogsSrc = `Jan–Mar menu: food ${pct(q.costPct)} cost (${q.costed} costed dishes${q.uncosted ? ", " + q.uncosted + " not costed yet" : ""}) × ${pct(foodShare)} of sales, drinks ${pct(drinkCost)}`; }
-  return { D, b, ldB, wd, cogs, cogsSrc, spend, bkShareRoom, bkCovRoom, salWeek, salPeople, salDay, hourRate, rates, rateNote, staffNote, from, to, n: D.length, withRooms: withRooms.length, q };
+  const ldSales = T.sales - T.bk.net, drkShare = ldSales > 0 ? Math.min(0.9, T.drinks / ldSales) : 0.35;
+  const EH = typeof evData === "function" && evData() ? evSum(OPS.days(from, to)) : null, evCostShare = EH && EH.total > 100 ? EH.cost / EH.total : 0.25;
+  return { D, b, ldB, wd, cogs, cogsSrc, drkShare, evCostShare, spend, bkShareRoom, bkCovRoom, salWeek, salPeople, salDay, hourRate, rates, rateNote, staffNote, from, to, n: D.length, withRooms: withRooms.length, q };
 }
 
 /* ── one day's plan. Breakfast runs every day. Lunch and dinner each open only if their gross profit pays for the staff they need;
@@ -110,15 +112,18 @@ function planDayCalc(M, c, d, wd, rooms, W, season) {
   const barS = { chef: 1, foh: 0, bar: 1, hrs: h.dinH };
   const cost = (s, evening) => (s.chef * R.Kitchen + s.foh * R.Restaurant) * s.hrs + s.bar * R.Bar * (evening ? h.barH : s.hrs);
   const dinMinCost = cost({ chef: 1, foh: 1, bar: 1, hrs: h.dinH }, true);
-  const lunOpen = !!c.lunchOn && lun * gp >= cost(lunS) && lunCov >= (h.lunMin || 0);
-  const dinBEx = spend ? Math.ceil(dinMinCost / (gp * spend)) : 0, dinFull = din * gp - cost(dinS, true), dinBar = din * 0.45 * gp - cost(barS, true), dinMode = dinFull >= 0 && Math.round(dinCov) >= dinBEx ? "Open" : dinBar > 0 ? "Bar menu" : "Closed";
+  let lunOpen = !!c.lunchOn && lun * gp >= cost(lunS) && lunCov >= (h.lunMin || 0);
+  const dinBEx = spend ? Math.ceil(dinMinCost / (gp * spend)) : 0, dinFull = din * gp - cost(dinS, true), dinBar = din * 0.45 * gp - cost(barS, true), dinMode0 = dinFull >= 0 && Math.round(dinCov) >= dinBEx ? "Open" : dinBar > 0 ? "Bar menu" : "Closed";
+  /* a day set by hand (click it on the calendar): "closed" closes the restaurant — lunch and dinner; breakfast and events still run — "open" opens it */
+  const ov = (c.ovr || {})[d]; let dinMode = dinMode0; const lunOpen0 = lunOpen;
+  if (ov === "closed") { dinMode = "Closed"; lunOpen = false; } else if (ov === "open") { dinMode = "Open"; lunOpen = !!c.lunchOn; }
   const shifts = [["Breakfast", bkS, true], ["Lunch", lunS, lunOpen], ["Dinner", dinMode === "Bar menu" ? barS : dinS, dinMode !== "Closed"]];
   const salesKept = bk + (lunOpen ? lun : 0) + (dinMode === "Open" ? din : dinMode === "Bar menu" ? din * 0.45 : 0);
   const team = { Kitchen: 0, Restaurant: 0, Bar: 0 }; shifts.forEach(([n, s, on]) => { if (!on) return; team.Kitchen += s.chef * s.hrs; team.Restaurant += s.foh * s.hrs; team.Bar += s.bar * (n === "Dinner" ? h.barH : s.hrs); });
   const fixed = M.salDay + utilDay(d) + (sm && sm.start ? staffFoodOn(d) : 0);
   /* dinner covers that make opening worth it: to cover the smallest dinner team, and to make the margin aimed for on dinner */
   const dinBE = spend ? Math.ceil(dinMinCost / (gp * spend)) : null, dinMargin = spend && gp > c.margin ? Math.ceil(dinMinCost / ((gp - c.margin) * spend)) : null;
-  return { d, wd, rooms, sales, bk, lun, din, bkCov, lunCov, dinCov, bkS, lunS, dinS, barS, lunOpen, dinMode, shifts, salesKept, team, fixed, util: utilDay(d), dinBE, dinMargin };
+  return { d, wd, rooms, sales, bk, lun, din, bkCov, lunCov, dinCov, bkS, lunS, dinS, barS, lunOpen, dinMode, dinMode0, lunOpen0, ov: ov || null, shifts, salesKept, team, fixed, util: utilDay(d), dinBE, dinMargin };
 }
 function planFinish(days, M, c) {   /* salaried staff work first each week; then cost, profit, break-even and the margin target */
   const R = M.rates, gp = 1 - M.cogs, wk = {}; days.forEach((p) => { const k = OPS.monday(p.d); (wk[k] = wk[k] || []).push(p); });
@@ -126,17 +131,32 @@ function planFinish(days, M, c) {   /* salaried staff work first each week; then
     ["Kitchen", "Restaurant", "Bar"].forEach((t) => { const need = A.reduce((s, p) => s + p.team[t], 0), cover = Math.min(need, (M.salWeek[t] || 0) * share), left = need - cover;
       A.forEach((p) => { p.hourly = p.hourly || { Kitchen: 0, Restaurant: 0, Bar: 0 }; p.hourly[t] = need ? p.team[t] * left / need : 0; }); }); });
   days.forEach((p) => { p.hourlyHours = p.hourly.Kitchen + p.hourly.Restaurant + p.hourly.Bar; p.hourlyCost = p.hourly.Kitchen * R.Kitchen + p.hourly.Restaurant * R.Restaurant + p.hourly.Bar * R.Bar;
-    p.staffCost = M.salDay + p.hourlyCost; p.cogs = p.salesKept * M.cogs; p.cost = p.fixed + p.hourlyCost + p.cogs; p.profit = p.salesKept - p.cost; p.margin = p.salesKept ? p.profit / p.salesKept : null;
+    p.staffCost = M.salDay + p.hourlyCost; p.cogs = p.salesKept * M.cogs;
+    p.bkKept = p.bk; p.ldKept = p.salesKept - p.bk; p.drinks = p.ldKept * (M.drkShare || 0); p.food = p.ldKept - p.drinks;   // drinks: the share of lunch, dinner & bar takings drinks were in Nov–Dec
+    p.evRev = p.ev ? p.ev.nett : 0; p.evCost = p.evRev * (M.evCostShare || 0.25); p.revenue = p.salesKept + p.evRev;
+    p.cost = p.fixed + p.hourlyCost + p.cogs + p.evCost; p.profit = p.revenue - p.cost; p.margin = p.revenue ? p.profit / p.revenue : null;
     p.beFull = (p.fixed + p.hourlyCost) / gp; p.target = gp > c.margin ? (p.fixed + p.hourlyCost) / (gp - c.margin) : null;
     p.mode = p.dinMode === "Open" ? (p.lunOpen ? "Open all day" : "Dinner open") : p.dinMode === "Bar menu" ? "Bar menu evening" : "Dinner closed"; });
   return days;
 }
+/* pick-up: the share of a night's final rooms usually on the books this many days before (a standard hotel booking curve until
+   Brandon Hall's own pace is recorded). Rooms expected = on the books now ÷ that share, at most 115. */
+const PLAN_PACE = [[0, 1], [3, 0.92], [7, 0.85], [14, 0.75], [30, 0.6], [60, 0.45], [90, 0.35], [400, 0.3]];
+function paceShare(lead) { for (let i = 1; i < PLAN_PACE.length; i++) { const [l0, s0] = PLAN_PACE[i - 1], [l1, s1] = PLAN_PACE[i]; if (lead <= l1) return s0 + (s1 - s0) * (Math.max(0, lead) - l0) / (l1 - l0); } return 0.3; }
+function planEvents(d) { const E = typeof evData === "function" ? evData() : null; if (!E) return null; const A = E.bookings.filter((b) => b.d === d && !EV_GONE.test(b.st || ""));
+  return A.length ? { n: A.length, nett: A.reduce((t, b) => t + (b.nett || 0), 0), what: A.map((b) => (b.desc || "Function").slice(0, 40)) } : null; }
 function planDays() {
-  const c = planCfg(), M = planModel(), F = forwardRooms();
+  const c = planCfg(), M = planModel(), F = forwardRooms(), today = OPS.yesterday() > "" ? OPS.day(OPS.yesterday(), 1) : null;
   return planFinish(OPS.days(c.from, c.to).map((d) => { const wd = wdOf(d), W = M.wd[wd], fw = F[d], season = c.season[d.slice(5, 7)] ?? 0.8;
-    const typical = W.rooms != null ? W.rooms * season : null, onBooks = fw ? fw.rooms : null, rooms = onBooks != null ? Math.max(onBooks, typical || 0) : typical;
-    return { ...planDayCalc(M, c, d, wd, rooms, W, season), onBooks, typical }; }), M, c);
+    const typical = W.rooms != null ? W.rooms * season : null, onBooks = fw ? fw.rooms : null, lead = today ? Math.round((Date.parse(d) - Date.parse(today)) / 864e5) : 30;
+    const expected = onBooks != null ? Math.min(115, Math.max(onBooks, onBooks / paceShare(lead))) : null, rooms = expected != null ? expected : typical;
+    return { ...planDayCalc(M, c, d, wd, rooms, W, season), onBooks, typical, expected, lead, ev: planEvents(d) }; }), M, c);
 }
+async function planToggle(d) {   // click a day: set it the other way from what the plan suggests; click again to go back to the suggestion
+  const c = JSON.parse(JSON.stringify(S.docs.cfg__plan || {})); c.ovr = c.ovr || {}; const p = (window._planP || []).find((x) => x.d === d); if (!p) return;
+  if (c.ovr[d]) delete c.ovr[d]; else c.ovr[d] = p.dinMode0 === "Closed" ? "open" : "closed";
+  await OPS.put("cfg__plan", c); render(); }
+async function planResetMonth(m) { const c = JSON.parse(JSON.stringify(S.docs.cfg__plan || {})); Object.keys(c.ovr || {}).forEach((d) => { if (d.startsWith(m)) delete c.ovr[d]; }); await OPS.put("cfg__plan", c); render(); }
 /* where each salaried person usually works: their usual start time on the rota (breakfast before 10:00, dinner from 15:00) */
 function salariedShifts(M) {
   const sb = S.docs.cfg__staffbook, starts = {}, depts = {}; if (sb) OPS.days(sb.from, sb.to).forEach((d) => { const L = S.docs["labour__" + d]; (L && L.people || []).forEach((p) => { const st = shiftStart(p.shift || p.rs); if (st >= 0 && (p.h || 0) > 0) { (starts[p.n] = starts[p.n] || []).push(st); const k = (depts[p.n] = depts[p.n] || {}); k[p.dept] = (k[p.dept] || 0) + p.h; } }); });
@@ -150,15 +170,21 @@ const hhmm = (x) => { x = ((x % 24) + 24) % 24; return String(Math.floor(x)).pad
 function vPlan() {
   const c = planCfg(), M = planModel(), all = planDays(), F = S.docs.cfg__forward, m = /^plan0[123]$/.test(view) ? "2027-" + view.slice(4) : "2027-01", P = all.filter((p) => p.d.startsWith(m));
   const mon = new Date(m + "-15").toLocaleDateString("en-GB", { month: "long" }), mn = mon + " 2027", sum = (A, f) => A.reduce((t, x) => t + (f(x) || 0), 0), R = M.rates, gp = 1 - M.cogs, h = c.hours, n = P.length, mg = c.margin;
+  window._planP = P;
   const sales = sum(P, (p) => p.salesKept), profit = sum(P, (p) => p.profit), staff = sum(P, (p) => p.staffCost), beSales = sum(P, (p) => p.beFull), tgt = sum(P, (p) => p.target);
+  const rev = sum(P, (p) => p.revenue), evRev = sum(P, (p) => p.evRev), drk = sum(P, (p) => p.drinks), food = sum(P, (p) => p.food), bkR = sum(P, (p) => p.bkKept), cost = sum(P, (p) => p.cost), cogsT = sum(P, (p) => p.cogs) + sum(P, (p) => p.evCost);
+  const nOpen = P.filter((p) => p.dinMode !== "Closed").length, nSet = P.filter((p) => p.ov).length, nEv = P.filter((p) => p.ev).length, hasF = P.some((p) => p.onBooks != null);
   const W = WD.map((_, i) => { const A = P.filter((p) => p.wd === i), k = A.length || 1, a = (f) => sum(A, f) / k, dm = {}; A.forEach((p) => (dm[p.dinMode] = (dm[p.dinMode] || 0) + 1));
     const din = Object.entries(dm).sort((x, y) => y[1] - x[1])[0]?.[0] || "—", lun = A.filter((p) => p.lunOpen).length > A.length / 2, ex = A.find((p) => p.dinMode === din && p.lunOpen === lun) || A[0];
     return { i, A, a, din, lun, ex, odd: A.filter((p) => p.dinMode !== din) }; });
   const byMode = (md) => W.filter((w) => w.A.length && w.din === md).map((w) => WDL[w.i]);
   /* calendar */
   const first = P[0].d, lead = wdOf(first), cells = Array(lead).fill(null).concat(P);
-  const cal = `<div class="calg">${WD.map((d) => `<div class="calh">${d}</div>`).join("")}${cells.map((p) => !p ? "<div></div>" : `<div class="calc ${p.dinMode === "Open" ? "open" : p.dinMode === "Bar menu" ? "bar" : "shut"}" title="${esc(p.mode)} · ${Math.round(p.dinCov)} dinner covers forecast, ${p.dinBE} needed to pay for the dinner team">
-    <div class="cd">${+p.d.slice(8)}</div><div class="cm">${p.dinMode === "Open" ? "Dinner open" : p.dinMode === "Bar menu" ? "Bar menu" : "Dinner closed"}</div><div class="cs">${Math.round(p.dinCov)} / ${p.dinBE} covers</div><div class="cs">${p.rooms != null ? Math.round(p.rooms) + " rooms" : ""}${p.onBooks != null ? " · " + p.onBooks + " booked" : ""}</div></div>`).join("")}</div>`;
+  const occ = (r) => Math.round((r / 115) * 100) + "%";
+  const cal = `<div class="calg">${WD.map((d) => `<div class="calh">${d}</div>`).join("")}${cells.map((p) => !p ? "<div></div>" : `<button class="calc ${p.dinMode === "Open" ? "open" : p.dinMode === "Bar menu" ? "bar" : "shut"} ${p.ov ? "set" : ""}" onclick="planToggle('${p.d}')" title="${esc(p.mode)} · ${Math.round(p.dinCov)} dinner covers forecast, ${p.dinBE} needed to pay for the dinner team. Click to ${p.ov ? "go back to the suggestion" : p.dinMode0 === "Closed" ? "open the restaurant" : "close the restaurant (breakfast and events still run)"}.">
+    <div class="cd">${+p.d.slice(8)}${p.ov ? ' <span class="cset">set by you</span>' : ""}</div><div class="cm">${p.dinMode === "Open" ? (p.lunOpen ? "Open all day" : "Open") : p.dinMode === "Bar menu" ? "Bar menu" : "Restaurant closed"}</div>
+    <div class="cs">${p.onBooks != null ? `${occ(p.onBooks)} booked → ${occ(p.expected)}` : p.rooms != null ? `~${occ(p.rooms)} usual` : ""}</div>
+    <div class="cs">${Math.round(p.dinCov)} / ${p.dinBE} dinner covers</div>${p.ev ? `<div class="cev">${p.ev.n > 1 ? p.ev.n + " events" : esc(p.ev.what[0])} · ${gbp(p.ev.nett)}</div>` : ""}</button>`).join("")}</div>`;
   /* rota: the usual week, salaried people placed first, the rest hourly */
   const sal = salariedShifts(M), shiftDefs = [["Breakfast", "chef", "Breakfast chef", h.bkStart, h.bkH], ["Breakfast", "foh", "Breakfast FOH", h.bkStart, h.bkH], ["Lunch", "chef", "Lunch chef", h.lunStart, h.lunH], ["Lunch", "foh", "Lunch FOH", h.lunStart, h.lunH], ["Dinner", "chef", "Dinner chef", h.dinStart, h.dinH], ["Dinner", "foh", "Dinner FOH", h.dinStart, h.dinH], ["Dinner", "bar", "Bar", h.dinStart, h.barH]];
   const need = (w, shift, role) => { const e = w.ex; if (!e) return 0; if (shift === "Breakfast") return e.bkS[role] || 0; if (shift === "Lunch") return e.lunOpen ? e.lunS[role] || 0 : 0; if (e.dinMode === "Closed") return 0; return (e.dinMode === "Bar menu" ? e.barS : e.dinS)[role] || 0; };
@@ -171,18 +197,29 @@ function vPlan() {
   /* occupancy ladder: what a typical day sells and needs at each occupancy */
   const avgW = (() => { const A = M.wd.filter((w) => w.n), k = A.length || 1, f = (g) => A.reduce((t, w) => t + (w[g] || 0), 0) / k; return { sales: f("sales"), bk: f("bk"), lunch: f("lunch"), lunDrinks: f("lunDrinks"), bkCov: f("bkCov"), base: f("base"), ld: f("ld"), ldBase: f("ldBase"), rooms: A.some((w) => w.rooms != null) ? f("rooms") : null }; })();
   const season = c.season[m.slice(5)] ?? 0.8, ROOMS = 115;
-  const ladder = [20, 30, 40, 50, 60, 70, 80, 90].map((o) => { const rooms = ROOMS * o / 100, x = planFinish([planDayCalc(M, c, m + "-15", 2, rooms, avgW, season)], M, c)[0]; return { o, rooms, x }; });
-  $("#app").innerHTML = `<style>.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.calh{font-size:12px;font-weight:700;color:var(--muted);text-align:center}.calc{border-radius:10px;padding:8px;min-height:84px;font-size:12px;border:1px solid var(--line)}.calc .cd{font-weight:800;font-size:15px}.calc .cm{font-weight:700;margin-top:2px}.calc .cs{color:var(--muted)}.calc.open{background:#e3f3ee;border-color:#9fd3c4}.calc.bar{background:#e6eef8;border-color:#b5c9e6}.calc.shut{background:#fdeceb;border-color:#f2b8b3}.rota td{vertical-align:top;font-size:12.5px}.rota .nm{font-weight:700}.rota .hr{color:#8a5a00}</style>
+  const c0 = { ...c, ovr: {} }, ladder = [20, 30, 40, 50, 60, 70, 80, 90].map((o) => { const rooms = ROOMS * o / 100, x = planFinish([planDayCalc(M, c0, m + "-15", 2, rooms, avgW, season)], M, c0)[0]; return { o, rooms, x }; });
+  $("#app").innerHTML = `<style>.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.calh{font-size:12px;font-weight:700;color:var(--muted);text-align:center}.calc{border-radius:10px;padding:8px;min-height:84px;font-size:12px;border:1px solid var(--line)}.calc .cd{font-weight:800;font-size:15px}.calc .cm{font-weight:700;margin-top:2px}.calc .cs{color:var(--muted)}.calc{text-align:left;font:inherit;cursor:pointer;width:100%}.calc:hover{box-shadow:0 1px 6px rgba(0,0,0,.1)}.calc.set{outline:2px solid #1f4d3f}.cset{font-size:10px;font-weight:700;background:#1f4d3f;color:#fff;border-radius:6px;padding:1px 5px;vertical-align:2px}.cev{margin-top:3px;font-weight:700;color:#6b3fa0}.calc.open{background:#e3f3ee;border-color:#9fd3c4}.calc.bar{background:#e6eef8;border-color:#b5c9e6}.calc.shut{background:#fbeaf0;border-color:#ed93b1}.calc.shutx{background:#fdeceb;border-color:#f2b8b3}.rota td{vertical-align:top;font-size:12.5px}.rota .nm{font-weight:700}.rota .hr{color:#8a5a00}</style>
   <div class="row"><h1>${mn}</h1><span class="sp"></span>${["01", "02", "03"].map((k) => `<button class="btn ${"2027-" + k === m ? "" : "ghost"} sm" onclick="nav('plan${k}')">${new Date("2027-" + k + "-15").toLocaleDateString("en-GB", { month: "short" })}</button>`).join("")}</div>
   <p class="sub">Breakfast runs every day. The questions here: which evenings to close dinner, the leanest rota, and what each day has to sell to break even and to make a ${pct(mg)} margin.</p>
   ${freshStrip()}
-  <div class="kpis"><div class="kpi"><div class="l">Forecast sales</div><div class="v">${gbp(sales)}</div><div class="d">${gbp(sales / n)} a day on this plan</div></div>
-   <div class="kpi"><div class="l">${profit >= 0 ? "Profit" : "Loss"}</div><div class="v ${profit >= 0 ? "gp-ok" : "gp-bad"}">${gbp(profit)}</div><div class="d">${sales ? pct(profit / sales) + " margin" : ""} · aim ${pct(mg)}</div></div>
+  <h3 class="trh">The bottom line — changes as you open or close days on the calendar</h3>
+  <div class="kpis"><div class="kpi"><div class="l">Forecast revenue</div><div class="v">${gbp(rev)}</div><div class="d">${gbp(rev / n)} a day · food, drinks, breakfast & events</div></div>
+   <div class="kpi"><div class="l">Forecast costs</div><div class="v">${gbp(cost)}</div><div class="d">staff ${gbp(staff)} · food & drink ${gbp(cogsT)} · utilities & staff meals ${gbp(sum(P, (p) => p.fixed) - M.salDay * n)}</div></div>
+   <div class="kpi"><div class="l">${profit >= 0 ? "Profit" : "Loss"}</div><div class="v ${profit >= 0 ? "gp-ok" : "gp-bad"}">${gbp(profit)}</div><div class="d">${rev ? pct(profit / rev) + " margin" : ""} · aim ${pct(mg)}</div></div>
+   <div class="kpi"><div class="l">Restaurant open</div><div class="v">${nOpen} of ${n} days</div><div class="d">${n - nOpen} closed${nSet ? ` · ${nSet} set by you · <a href="#" onclick="event.preventDefault();planResetMonth('${m}')">back to suggested</a>` : " · click a day to change it"}</div></div></div>
+  <h3 class="trh">By area</h3>
+  <div class="kpis"><div class="kpi"><div class="l">Food</div><div class="v">${gbp(food)}</div><div class="d">lunch, dinner & bar food</div></div>
+   <div class="kpi"><div class="l">Drinks (estimate)</div><div class="v">${gbp(drk)}</div><div class="d">${pct(M.drkShare)} of lunch, dinner & bar takings, as in Nov–Dec</div></div>
+   <div class="kpi"><div class="l">Breakfast</div><div class="v">${gbp(bkR)}</div><div class="d">every day · inclusive at £${bkCfg().incl.toFixed(2)} + walk-in</div></div>
+   <div class="kpi"><div class="l">Events booked</div><div class="v">${evRev ? gbp(evRev) : "—"}</div><div class="d">${nEv ? `${nEv} day${nEv === 1 ? "" : "s"} with functions · cost ~${pct(M.evCostShare)}` : "none booked in Guestline for this month yet"}</div></div></div>
+  <h3 class="trh">To break even</h3>
+  <div class="kpis">
    <div class="kpi"><div class="l">Sales to break even</div><div class="v">${gbp(beSales)}</div><div class="d">${gbp(beSales / n)} a day</div></div>
    <div class="kpi"><div class="l">Sales for a ${pct(mg)} margin</div><div class="v">${tgt ? gbp(tgt) : "—"}</div><div class="d">${tgt ? gbp(tgt / n) + " a day · " + (tgt > sales ? gbp((tgt - sales) / n) + " a day more than forecast" : "forecast covers it") : ""}</div></div></div>
   <div class="card"><h2>Dinner: which evenings to open</h2>
    <p style="margin:0 0 10px"><b>Open:</b> ${byMode("Open").join(", ") || "none"} · <b>Bar menu only:</b> ${byMode("Bar menu").join(", ") || "none"} · <b>Close dinner:</b> ${byMode("Closed").join(", ") || "none"}</p>
-   <p class="muted small" style="margin:-4px 0 10px">Each day shows forecast dinner covers / the covers needed to pay for the smallest dinner team (1 chef, 1 FOH, 1 bar: ${gbp(sum([0], () => (R.Kitchen + R.Restaurant) * h.dinH + R.Bar * h.barH))}). Open when the forecast beats it; bar menu when only a bar menu pays; otherwise close. For a ${pct(mg)} margin on dinner you need ${P[0].dinMargin || "—"} covers. If a night books up, it turns green when you bring in the latest rooms.</p>
+   <p class="small" style="margin:-4px 0 6px"><b>Click any day to open or close the restaurant</b> (lunch and dinner — breakfast and events still run); the figures at the top change straight away. Click it again to go back to the suggestion. Green = open, blue = bar menu, pink = closed. Rooms: ${hasF ? "occupancy on the books now → what it's likely to reach with the usual pick-up" : "bring in rooms from Guestline (button below) to see what's on the books"}.</p>
+  <p class="muted small" style="margin:0 0 10px">Each day shows forecast dinner covers / the covers needed to pay for the smallest dinner team (1 chef, 1 FOH, 1 bar: ${gbp(sum([0], () => (R.Kitchen + R.Restaurant) * h.dinH + R.Bar * h.barH))}). Open when the forecast beats it; bar menu when only a bar menu pays; otherwise close. For a ${pct(mg)} margin on dinner you need ${P[0].dinMargin || "—"} covers. If a night books up, it turns green when you bring in the latest rooms.</p>
    ${cal}</div>
   <div class="card"><h2>Suggested rota — a usual ${mon} week</h2><p class="muted small" style="margin-top:-4px">The fewest people on each shift. Salaried staff are placed first (they're paid anyway; up to 5 shifts each): ${sal.map((p) => `${esc(p.n.split(" ")[0])} (${p.shift.toLowerCase()} ${p.role === "foh" ? "FOH" : p.role}, ~${Math.round(p.wk)}h)`).join(", ") || "upload the staffing workbook to see them"}. <span class="hr">Amber</span> = hourly staff to book.</p>
    <div class="scroll"><table class="rota"><tr><th>Shift</th><th>Times</th>${W.map((w) => `<th>${WD[w.i]}</th>`).join("")}</tr>
@@ -193,12 +230,12 @@ function vPlan() {
    <div class="scroll"><table><tr><th class="n">Occupancy</th><th class="n">Rooms</th><th class="n">Breakfasts</th><th>Dinner</th><th class="n">Dinner covers</th><th class="n">Forecast F&B sales</th><th class="n">Staff cost</th><th class="n">Break-even sales</th><th class="n">Sales for ${pct(mg)} margin</th><th class="n">Profit (margin)</th></tr>
    ${ladder.map(({ o, rooms, x }) => `<tr><td class="n"><b>${o}%</b></td><td class="n">${Math.round(rooms)}</td><td class="n">${Math.round(x.bkCov)}</td><td>${PLAN_CHIP(x.dinMode === "Open" ? "Dinner open" : x.dinMode === "Bar menu" ? "Bar menu evening" : "Dinner closed")}</td><td class="n">${Math.round(x.dinCov)}</td><td class="n"><b>${gbp(x.salesKept)}</b></td><td class="n">${gbp(x.staffCost)}</td><td class="n">${gbp(x.beFull)}</td><td class="n"><b>${x.target ? gbp(x.target) : "—"}</b></td><td class="n ${x.profit >= 0 ? "gp-ok" : "gp-bad"}">${gbp(x.profit)} (${x.margin != null ? pct(x.margin) : "—"})</td></tr>`).join("")}</table></div>
    <p class="small" style="margin-top:8px">${(() => { const be = ladder.find((l) => l.x.profit >= 0), ok = ladder.find((l) => l.x.margin != null && l.x.margin >= mg); return `${be ? `On these figures a ${mon} day stops losing money at about <b>${be.o}% occupancy</b>` : `Even at 90% occupancy a ${mon} day doesn't cover its costs on current spend`}${ok ? ` and reaches a ${pct(mg)} margin at about <b>${ok.o}%</b>` : `, and doesn't reach a ${pct(mg)} margin`}. Below that, non-resident dinner covers${c.lunchOn ? ", Sunday lunch" : ""} and events have to fill the gap.`; })()}</p></div>
-  <div class="card"><h2>${mn}: day by day</h2><div class="scroll"><table class="small"><tr><th>Day</th><th class="n">Booked</th><th class="n">Likely rooms</th><th>Evening</th><th>Breakfast</th><th>Lunch</th><th>Dinner</th><th class="n">Sales</th><th class="n">Staff £</th><th class="n">Break-even</th><th class="n">${pct(mg)} margin</th><th class="n">Profit</th></tr>
+  <div class="card"><h2>${mn}: day by day</h2><div class="scroll"><table class="small"><tr><th>Day</th><th class="n">Booked</th><th class="n">Likely rooms</th><th>Evening</th><th>Breakfast</th><th>Lunch</th><th>Dinner</th><th class="n">F&B sales</th><th class="n">of which drinks</th><th class="n">Events</th><th class="n">Staff £</th><th class="n">Break-even</th><th class="n">${pct(mg)} margin</th><th class="n">Profit</th></tr>
    ${P.map((p) => `<tr><td>${OPS.label(p.d)}</td><td class="n">${p.onBooks != null ? p.onBooks : "—"}</td><td class="n">${p.rooms != null ? Math.round(p.rooms) : "—"}</td><td>${PLAN_CHIP(p.mode)}</td><td>${shiftTxt(p.bkS)}</td><td>${p.lunOpen ? shiftTxt(p.lunS) : '<span class="muted">—</span>'}</td><td>${p.dinMode === "Open" ? shiftTxt(p.dinS) : p.dinMode === "Bar menu" ? shiftTxt(p.barS) + " (bar)" : '<span class="muted">—</span>'}</td>
-     <td class="n"><b>${gbp(p.salesKept)}</b></td><td class="n">${gbp(p.staffCost)}</td><td class="n">${gbp(p.beFull)}</td><td class="n">${p.target ? gbp(p.target) : "—"}</td><td class="n ${p.profit >= 0 ? "gp-ok" : "gp-bad"}">${gbp(p.profit)}</td></tr>`).join("")}
-   <tr class="foot"><td><b>${n} days</b></td><td colspan="6"></td><td class="n"><b>${gbp(sales)}</b></td><td class="n">${gbp(staff)}</td><td class="n">${gbp(beSales)}</td><td class="n">${tgt ? gbp(tgt) : "—"}</td><td class="n ${profit >= 0 ? "gp-ok" : "gp-bad"}"><b>${gbp(profit)}</b></td></tr></table></div></div>
+     <td class="n"><b>${gbp(p.salesKept)}</b></td><td class="n">${gbp(p.drinks)}</td><td class="n">${p.evRev ? gbp(p.evRev) : "—"}</td><td class="n">${gbp(p.staffCost)}</td><td class="n">${gbp(p.beFull)}</td><td class="n">${p.target ? gbp(p.target) : "—"}</td><td class="n ${p.profit >= 0 ? "gp-ok" : "gp-bad"}">${gbp(p.profit)}</td></tr>`).join("")}
+   <tr class="foot"><td><b>${n} days</b></td><td colspan="6"></td><td class="n"><b>${gbp(sales)}</b></td><td class="n">${gbp(drk)}</td><td class="n">${evRev ? gbp(evRev) : "—"}</td><td class="n">${gbp(staff)}</td><td class="n">${gbp(beSales)}</td><td class="n">${tgt ? gbp(tgt) : "—"}</td><td class="n ${profit >= 0 ? "gp-ok" : "gp-bad"}"><b>${gbp(profit)}</b></td></tr></table></div></div>
   <div class="card"><div class="row"><h2 style="margin:0">Rooms on the books & the Jan–Mar menu</h2><span class="sp"></span><button class="btn gold sm" onclick="planPullForward()">↻ Rooms from Guestline</button><button class="btn ghost sm" onclick="alcLoadQ1()">${S.menus["m-alacarte-2027q1"] ? "Rebuild menu" : "Load the printed menu"}</button></div>
-   <p class="muted small" style="margin:6px 0 0">${F ? `Rooms brought in ${new Date(F.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}, ${OPS.label(F.from)} to ${OPS.label(F.to)} (Guestline holds 90 nights ahead).` : "Rooms not brought in yet."} Likely rooms = the larger of rooms booked and November–December's rooms for that weekday × ${pct(season)}. ${M.q ? `Menu: ${M.q.costed} of ${M.q.costed + M.q.uncosted} dishes costed, food cost ${M.q.costPct ? pct(M.q.costPct) : "—"}.` : "Menu not loaded."}</p></div>
+   <p class="muted small" style="margin:6px 0 0">${F ? `Rooms brought in ${new Date(F.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}, ${OPS.label(F.from)} to ${OPS.label(F.to)} (Guestline holds 90 nights ahead).` : "Rooms not brought in yet."} Likely rooms = rooms on the books now plus the usual pick-up before the night (about ${pct(1 - paceShare(7))} more arrives in the last week, ${pct(1 - paceShare(30))} in the last month); nights beyond Guestline's 90 days use November–December's rooms for that weekday × ${pct(season)}. ${M.q ? `Menu: ${M.q.costed} of ${M.q.costed + M.q.uncosted} dishes costed, food cost ${M.q.costPct ? pct(M.q.costPct) : "—"}.` : "Menu not loaded."}</p></div>
   <div class="card"><h2>How the plan works — change any figure</h2>
    <table class="small" style="max-width:900px">
     <tr><td><b>History</b></td><td>${M.n} days, ${OPS.label(M.from)} to ${OPS.label(M.to)}${M.withRooms ? `, ${M.withRooms} with rooms sold` : " (upload the staffing workbook for rooms sold)"}. Each room sold brings about ${gbp(M.bkShareRoom)} of breakfast (${pct(M.bkCovRoom)} breakfasts a room) and ${gbp(M.ldB || 0)} of lunch, dinner and bar; the rest of lunch, dinner and bar is a weekday base from non-residents.</td></tr>
@@ -223,7 +260,7 @@ function vPlan() {
    added as an empty dish so it shows in "Still to cost" for David. Prices are menu prices inc VAT. */
 const ALC_Q1 = [
   ["Starters", "Soup of the Day", 7.5, ["soup", "day"], "G · GFA", "Homemade focaccia"],
-  ["Starters", "Crab Panna Cotta", null, ["crab", "pann"], "Cr · Mi · Mu · G · E · Su · GFA", "Lime-dressed white crab, dill aioli, grapefruit, orange, pickled fennel salad, sourdough croûte. DBB supplement £4.00. Price not on the menu yet."],
+  ["Starters", "Crab Panna Cotta", 14.5, ["crab", "pann"], "Cr · Mi · Mu · G · E · Su · GFA", "Lime-dressed white crab, dill aioli, grapefruit, orange, pickled fennel salad, sourdough croûte. DBB supplement £4.00."],
   ["Starters", "Pulled Braised Beef Cheek", 11.95, ["beef", "ch"], "Ce · Mi · G · E · Su · GFA", "Potato terrine, shallot purée, grated Parmesan"],
   ["Starters", "Padrón Peppers", 9.95, ["padr", "pepper"], "", "Chilli flakes, confit garlic oil"],
   ["Starters", "Potted Mackerel Pâté", 11.95, ["potted", "mackerel"], "F · Mi · G · Su · GFA", "Pickled cucumber & fennel salad, sourdough croûtes"],

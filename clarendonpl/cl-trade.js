@@ -29,21 +29,57 @@ vPL = function () {
   const app = $("#app"), D = OPS.days(PL.from, PL.to).map(plDay), T = plSum(D);
   const h1 = app.querySelector("h1"); if (h1) { h1.textContent = "Trading"; const sub = h1.parentElement && h1.parentElement.querySelector(".sub"); const hr = new Date().getHours();
     const g = `Good ${hr < 12 ? "morning" : hr < 18 ? "afternoon" : "evening"}, ${esc(S.user)}. `; if (sub) sub.innerHTML = g + sub.innerHTML; else h1.insertAdjacentHTML("afterend", `<p class="sub" style="margin:0">${g}Sales, costs and profit for The Clarendon — tap a card for the detail behind it.</p>`); }
-  /* the two Overview figures the P&L didn't have */
-  const kp = app.querySelector(".kpis");
-  if (kp && typeof evData === "function") { const yd = OPS.yesterday(), ed = OPS.days(PL.from, PL.to > yd ? yd : PL.to), E = evData() ? evSum(ed) : null;
-    /* function food (actual mode) and function drinks (if switched on) may already be in the restaurant figures: take them out so nothing is counted twice */
-    const dup = D.reduce((t, x) => t + ((x.tills || {}).Functions || 0) + ((x.drinkTills || {}).Functions || 0), 0), all = T.sales + (E ? E.total : 0) - dup;
-    kp.insertAdjacentHTML("beforeend", `<div class="kpi go" onclick="goKpi('breakdown','bd-events')"><div class="l">Events</div><div class="v">${E ? gbp(E.total) : "—"}</div><div class="d">${E ? `room hire ${gbp(E.hire)} · food ${gbp(E.food)} · drinks ${gbp(E.drinks)}` : "waiting for the first Guestline copy"}</div></div>
-     <div class="kpi"><div class="l">All F&B with events</div><div class="v">${gbp(all)}</div><div class="d">restaurant & bar ${gbp(T.sales - dup)} + events ${E ? gbp(E.total) : "—"}</div></div>`); }
-  if (kp) kp.insertAdjacentHTML("beforeend", `<div class="kpi go" onclick="goKpi('breakdown','bd-covers')"><div class="l">Breakfasts</div><div class="v">${Math.round(T.bk.incl + T.bk.walk).toLocaleString("en-GB")}</div><div class="d">${Math.round(T.bk.incl)} inclusive · ${Math.round(T.bk.walk)} walk-in · ${gbp(T.bk.net)}</div></div>
-   <div class="kpi go" onclick="goKpi('','pl-meal')"><div class="l">Dinner & lunch</div><div class="v">${gbp(T.meals.Dinner.net)}</div><div class="d">dinner, ${Math.round(T.meals.Dinner.q)} dishes · lunch ${gbp(T.meals.Lunch.net)}</div></div>`);
+  /* 31 Dec: the figure boxes are replaced by three layers of cards, read top-down — the bottom line, where the money goes, then each
+     area (food, drinks, events, breakfast) with its own sales, cost and GP. Every figure the old boxes showed is in them, once. */
+  const kp = app.querySelector(".kpis"), yd = OPS.yesterday(), ed = OPS.days(PL.from, PL.to > yd ? yd : PL.to);
+  if (kp) { kp.outerHTML = tradeTop(D, T, typeof evData === "function" && evData() ? evSum(ed) : null); }
   /* day by day straight under the dates and figures */
-  const dd = $("#pl-days"); if (dd && kp) { const after = kp.nextElementSibling && kp.nextElementSibling.classList.contains("note") ? kp.nextElementSibling : kp; after.after(dd); }
+  const dd = $("#pl-days"), top = $("#trtop"); if (dd && top) top.after(dd);
   /* the Overview's own cards: top sellers, menu items, data (its takings-by-day chart and takings-by-meal are the P&L's "Every day" chart and "By meal") */
   const extra = ovExtras(); if (extra) app.insertAdjacentHTML("beforeend", `<div class="dgrid">${extra}</div>`);
   foldCards(app, "tr", ["pl-days"]);
 };
+/* ── the Trading cards: revenue → costs → profit, then each area. Functions food/drinks rung on the restaurant tills (actual mode, or
+   function drinks switched on) are taken out of food and drinks so events aren't counted twice. In actual mode the Xero purchases
+   cover all food (and all drinks), so they're shared across the areas by their share of food (or drinks) sales. ── */
+function tradeTop(D, T, E) {
+  const cfg = OPS.plCfg(), act = MODE() === "actual", fp = cfg.evFoodPct == null ? 0.3 : cfg.evFoodPct, dp = cfg.drinkPct == null ? 0.3 : cfg.drinkPct;
+  const dupF = D.reduce((t, x) => t + ((x.tills || {}).Functions || 0), 0), dupD = D.reduce((t, x) => t + ((x.drinkTills || {}).Functions || 0), 0);
+  const ev = E || { total: 0, food: 0, drinks: 0, hire: 0, cost: 0 }, bkRev = T.bk.net, foodRev = T.net - bkRev - dupF, drkRev = T.drinks - dupD, evRev = ev.total;
+  const rev = foodRev + drkRev + bkRev + evRev;
+  let foodC, bkC, evFoodC, drkC, evDrkC;
+  if (act) { const fs = Math.max(1, foodRev + bkRev + Math.max(0, ev.food)); foodC = T.food * foodRev / fs; bkC = T.food * bkRev / fs; evFoodC = T.food * Math.max(0, ev.food) / fs; }
+  else { foodC = T.food - T.bk.cost; bkC = T.bk.cost; evFoodC = Math.max(0, ev.food) * fp; }
+  if (act) { const ds = Math.max(1, drkRev + Math.max(0, ev.drinks)); drkC = T.dcost * drkRev / ds; evDrkC = T.dcost * Math.max(0, ev.drinks) / ds; }
+  else { drkC = T.dcost; evDrkC = Math.max(0, ev.drinks) * dp; }
+  const foodAll = foodC + bkC + evFoodC, drkAll = drkC + evDrkC, costs = T.lab + foodAll + drkAll + T.sf + T.util, profit = rev - costs;
+  /* covers = main courses sold, scaled up where only part of a meal's sales is matched to a dish (as on the Covers page) */
+  let kn = 0, kt = 0; const mains = D.reduce((t, x) => t + MEALS.filter((m) => m !== "Breakfast").reduce((a, m) => { const q = x.meals[m] || {}, k = q.net ? (q.known || 0) / q.net : 1; kn += q.known || 0; kt += q.net || 0;
+    return a + (k >= 0.3 && k < 1 ? (q.mains || 0) / k : q.mains || 0); }, 0), 0), bks = T.bk.incl + T.bk.walk, covOk = !kt || kn / kt >= 0.3;
+  const P = (v) => (rev ? pct(v / rev) : "—"), G = (s, c) => (s > 0 ? pct((s - c) / s) : "—"), gc = (s, c, t) => (s > 0 ? ((s - c) / s >= t ? "gp-ok" : "gp-bad") : "");
+  const k = (go, l, v, d, cls) => `<div class="kpi ${go ? "go" : ""}" ${go ? `onclick="${go}"` : ""}><div class="l">${l}</div><div class="v ${cls || ""}">${v}</div><div class="d">${d}</div></div>`;
+  const area = (go, icon, t, rows, note) => `<div class="tarea" onclick="${go}"><div class="tah">${icon} ${t}<span class="sp"></span><span class="muted small">›</span></div>${rows.map(([l, v, c]) => `<div class="tar"><span>${l}</span><b class="${c || ""}">${v}</b></div>`).join("")}${note ? `<div class="muted small" style="margin-top:4px">${note}</div>` : ""}</div>`;
+  const tgt = S.settings.target || 0.7, staffAim = cfg.staffPctMax || 0.35;
+  return `<div id="trtop">
+   <h3 class="trh">The bottom line</h3>
+   <div class="kpis">${k("goKpi('','pl-days')", "Total revenue", gbp(rev), `food, drinks, breakfast & events${evRev ? "" : " (events waiting for Guestline)"}`)}
+    ${k("goKpi('','pl-days')", "Total costs", gbp(costs), "staff, food, drinks, staff meals & utilities")}
+    ${k("goKpi('','pl-days')", profit >= 0 ? "Profit" : "Loss", gbp(profit), `${P(profit)} of revenue`, profit >= 0 ? "gp-ok" : "gp-bad")}
+    ${k("goKpi('covers')", "Covers", covOk ? Math.round(mains).toLocaleString("en-GB") : "—", covOk ? `lunch & dinner · + ${Math.round(bks).toLocaleString("en-GB")} breakfasts${mains ? " · " + gbp(foodRev / mains) + " food a head" : ""}` : `too few till items matched to dishes to count · ${Math.round(bks).toLocaleString("en-GB")} breakfasts`)}</div>
+   <h3 class="trh">Where the money goes</h3>
+   <div class="kpis">${k("goKpi('labour')", "Staff", gbp(T.lab), `${P(T.lab)} of revenue · aim ${pct(staffAim)} of F&B sales`, rev && T.lab / rev > staffAim ? "gp-bad" : "")}
+    ${k(act ? "goKpi('buy')" : "goKpi('','pl-dish')", "Food cost" + (act ? " (Xero)" : ""), gbp(foodAll), `${G(foodRev + bkRev + Math.max(0, ev.food), foodAll)} GP on all food`)}
+    ${k("goKpi('drinks')", "Drinks cost" + (act ? " (Xero)" : ""), gbp(drkAll), `${G(drkRev + Math.max(0, ev.drinks), drkAll)} GP on all drinks${act ? "" : ` · ${pct(dp)} of sales until the stocktake`}`)}
+    ${k("goKpi('staffmenu')", "Staff meals", gbp(T.sf), act ? "inside the Xero food purchases" : "cost only")}
+    ${k("plSettings()", "Utilities", gbp(T.util), cfg.utilOn === false ? "switched off" : `F&B share: ${pct(cfg.utilShare == null ? 0.3 : cfg.utilShare)} of ${gbp(cfg.utilMonth == null ? 30000 : cfg.utilMonth)} a month`)}</div>
+   <h3 class="trh">By area — tap one for the detail</h3>
+   <div class="tareas">
+    ${area("goKpi('','pl-meal')", "🍽", "Food", [["Sales", gbp(foodRev)], ["Cost", gbp(foodC)], ["GP", G(foodRev, foodC), gc(foodRev, foodC, tgt)]], "lunch, dinner & bar food")}
+    ${area("goKpi('drinks')", "🍷", "Drinks", [["Sales", gbp(drkRev)], ["Cost", gbp(drkC)], ["GP", G(drkRev, drkC), gc(drkRev, drkC, 0.65)]], `${Math.round(T.drinkQty).toLocaleString("en-GB")} sold · cost ${act ? "from Xero drinks bills" : pct(dp) + " of sales until the stocktake"}`)}
+    ${area("goKpi('events')", "🎉", "Events", [["Sales", evRev ? gbp(evRev) : "—"], ["Cost", evRev ? gbp(evFoodC + evDrkC) : "—"], ["GP", G(evRev, evFoodC + evDrkC), gc(evRev, evFoodC + evDrkC, 0.6)]], evRev ? `room hire ${gbp(ev.hire)} · food ${gbp(ev.food)} · drinks ${gbp(ev.drinks)}` : "waiting for Guestline")}
+    ${area("goKpi('covers')", "☕", "Breakfast", [["Sales", gbp(bkRev)], ["Cost", gbp(bkC)], ["GP", G(bkRev, bkC), gc(bkRev, bkC, 0.5)]], `${Math.round(bks)} breakfasts · ${Math.round(T.bk.incl)} in the room rate at £${bkCfg().incl.toFixed(2)}, ${Math.round(T.bk.walk)} walk-in`)}
+   </div></div>`;
+}
 function ovExtras() {
   const real = $("#app"), tmp = document.createElement("div"); tmp.style.display = "none"; document.body.appendChild(tmp);
   real.id = "app-tr"; tmp.id = "app"; let html = "";
