@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Hub — Resident App</title>
+<meta name="theme-color" content="#16264c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="The Hub">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Crect width='180' height='180' rx='38' fill='%2316264c'/%3E%3Ctext x='90' y='120' font-size='96' text-anchor='middle' fill='%23fff' font-family='Arial'%3EH%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#16264c;--teal:#128a8f;--ink:#1f2b43;--mut:#6b7686;--line:#e6ebf2;--bg:#f4f7fa}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Lato,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:40px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+.hero{background:linear-gradient(135deg,#0e1f35,#16264c);color:#fff;padding:calc(env(safe-area-inset-top) + 26px) 16px 24px;text-align:center}
+.hero .badge{font:800 11px Lato;letter-spacing:1.4px;text-transform:uppercase;color:#8fb8e8}
+.hero h1{font:900 30px Lato;margin:6px 0 2px}
+.hero p{font:600 13.5px Lato;color:#c3d4ea;margin:0}
+.install{background:#eef6f5;border:1px solid #cfe7e5;border-radius:14px;padding:13px 15px;margin:16px 0;font:600 13px/1.5 Lato;color:#0e6e73;display:flex;gap:10px;align-items:flex-start}
+.install b{color:#0b5a5e}
+.install .x{margin-left:auto;cursor:pointer;color:#8aa;font-weight:900;font-size:16px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;cursor:pointer;box-shadow:0 1px 3px rgba(16,32,60,.05);transition:transform .1s}
+.tile:active{transform:scale(.98)}
+.tile .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;margin-bottom:10px}
+.tile .t{font:900 15px Lato;color:var(--navy)}
+.tile .s{font:600 12px Lato;color:var(--mut);margin-top:2px}
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:50;overflow:auto;display:none;animation:slide .22s ease}
+.sheet.on{display:block}
+@keyframes slide{from{transform:translateY(16px);opacity:.4}to{transform:none;opacity:1}}
+.sheet-top{position:sticky;top:0;background:rgba(244,247,250,.92);backdrop-filter:blur(8px);display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;border-bottom:1px solid var(--line);z-index:2}
+.sheet-top .bk{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:800 13px Lato;color:var(--navy);cursor:pointer}
+.sheet-top h2{font:900 17px Lato;color:var(--navy);margin:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+.langs{display:flex;gap:7px;flex-wrap:wrap;margin:2px 0 14px}
+.lb{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:800 12.5px Lato;color:#2a3850;cursor:pointer}
+.lb.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.ess{background:linear-gradient(135deg,#eef3fb,#eaf6f3);border:1px solid #cfe0f0;border-radius:14px;padding:17px 18px;font:600 14.5px/1.75 Lato;color:var(--ink)}
+.ess.rtl{direction:rtl;text-align:right}
+.ess .hd{font:900 12px Lato;color:#0e5fa8;text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+.sec{border-top:1px solid var(--line);padding-top:14px;margin-top:16px}
+.sec h3{font:900 15px Lato;color:var(--navy);margin:0 0 6px;display:flex;gap:8px;align-items:center}
+.sec p,.sec li{font:600 13.5px/1.6 Lato;color:#39465c;margin:4px 0}
+.sec ul{margin:4px 0 4px 18px;padding:0}
+.k{font-weight:900;color:var(--navy)}
+.emg{background:#fdeaea;border:1px solid #f3b7b7;border-radius:11px;padding:12px 14px;font:700 13px Lato;color:#a12121;margin:10px 0}
+.contact{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:13px;padding:13px 15px;margin:9px 0;text-decoration:none;color:inherit}
+.contact .ci{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:19px;background:#eef3fb}
+.contact .cn{font:900 14px Lato;color:var(--navy)}
+.contact .cd{font:700 13px Lato;color:var(--teal)}
+label.f{display:block;font:800 12.5px Lato;color:#2a3850;margin:12px 0 5px}
+input.f,select.f,textarea.f{width:100%;padding:12px;border:1px solid #d7dee8;border-radius:11px;font:600 14px Lato;background:#fff}
+.btn{display:block;width:100%;background:var(--teal);color:#fff;border:none;border-radius:12px;padding:14px;font:900 15px Lato;margin-top:16px;cursor:pointer}
+.ok{text-align:center;padding:30px 16px}
+.ok .big{font-size:54px}
+.ok h3{font:900 20px Lato;color:var(--navy);margin:8px 0 4px}
+.ok p{font:600 14px Lato;color:var(--mut)}
+.foot{text-align:center;font:600 11.5px Lato;color:#9aa6b8;margin-top:22px}
+.toc{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 2px}
+.toc a{font:700 12px Lato;color:#2f80d8;background:#f2f7fd;border:1px solid #dcebfa;border-radius:8px;padding:5px 11px;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="badge">Ealing Family Welcome Hub</div>
+  <h1>The Hub</h1>
+  <p id="hero-sub">The Barn, Ruislip · your resident app</p>
+</div>
+
+<div class="wrap">
+  <div class="install" id="install">
+    <span style="font-size:18px">📲</span>
+    <div><b>Add The Hub to your home screen</b> so it's always one tap away.<div id="install-how" style="margin-top:4px;color:#0e6e73"></div></div>
+    <span class="x" onclick="document.getElementById('install').style.display='none'">✕</span>
+  </div>
+
+  <div class="tiles">
+    <div class="tile" onclick="openSheet('repair')"><div class="ic" style="background:#fdeceb">🧰</div><div class="t">Report a repair</div><div class="s">Something not working?</div></div>
+    <div class="tile" onclick="openSheet('handbook')"><div class="ic" style="background:#eef3fb">📘</div><div class="t">Resident handbook</div><div class="s">In your language</div></div>
+    <div class="tile" onclick="openSheet('area')"><div class="ic" style="background:#e6f7f0">🗺️</div><div class="t">Local area</div><div class="s">Transport, GP, shops</div></div>
+    <div class="tile" onclick="openSheet('help')"><div class="ic" style="background:#fff3e0">☎️</div><div class="t">Get help</div><div class="s">Reception &amp; emergencies</div></div>
+  </div>
+
+  <div class="foot">The Hub · The Barn, West End Road, Ruislip HA4 6JB · managed by C&amp;R Housing<br>Reception 24 hours · 020 3972 2696 · sample app for demonstration</div>
+</div>
+
+<!-- REPAIR -->
+<div class="sheet" id="sh-repair"><div class="sheet-top"><button class="bk" onclick="closeSheet('repair')">← Back</button><h2>Report a repair</h2></div>
+  <div class="wrap" id="repair-body"></div></div>
+<!-- HANDBOOK -->
+<div class="sheet" id="sh-handbook"><div class="sheet-top"><button class="bk" onclick="closeSheet('handbook')">← Back</button><h2>Resident handbook</h2></div>
+  <div class="wrap" id="handbook-body"></div></div>
+<!-- AREA -->
+<div class="sheet" id="sh-area"><div class="sheet-top"><button class="bk" onclick="closeSheet('area')">← Back</button><h2>Local area</h2></div>
+  <div class="wrap" id="area-body"></div></div>
+<!-- HELP -->
+<div class="sheet" id="sh-help"><div class="sheet-top"><button class="bk" onclick="closeSheet('help')">← Back</button><h2>Get help</h2></div>
+  <div class="wrap" id="help-body"></div></div>
+
+<script>
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function openSheet(k){ $('sh-'+k).classList.add('on'); window.scrollTo(0,0); document.body.style.overflow='hidden'; }
+function closeSheet(k){ $('sh-'+k).classList.remove('on'); document.body.style.overflow=''; }
+
+/* install hint by platform */
+(function(){ var ua=navigator.userAgent||''; var ios=/iPhone|iPad|iPod/.test(ua); var std=window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches;
+  if(std||window.navigator.standalone){ $('install').style.display='none'; return; }
+  $('install-how').textContent = ios ? 'Tap the Share button, then “Add to Home Screen”.' : 'Open the browser menu (⋮), then “Add to Home screen”.';
+})();
+
+/* manifest (installable on Android/Chrome) */
+(function(){ try{ var m={name:'The Hub — Resident App',short_name:'The Hub',start_url:location.pathname,display:'standalone',background_color:'#16264c',theme_color:'#16264c',icons:[{src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192'%3E%3Crect width='192' height='192' rx='40' fill='%2316264c'/%3E%3Ctext x='96' y='128' font-size='104' text-anchor='middle' fill='%23fff' font-family='Arial'%3EH%3C/text%3E%3C/svg%3E",sizes:'192x192',type:'image/svg+xml'}]};
+  var b=new Blob([JSON.stringify(m)],{type:'application/manifest+json'}); var l=document.createElement('link'); l.rel='manifest'; l.href=URL.createObjectURL(b); document.head.appendChild(l); }catch(e){} })();
+
+/* ---------- HANDBOOK (essentials in 6 languages + key sections) ---------- */
+var ESS={
+ en:{name:'English',rtl:false,hd:'The most important things',txt:'Welcome to your temporary home at The Hub, managed by C&amp;R Housing. Reception is open 24 hours — call 020 3972 2696 for repairs, keys, safety or any concern. In an emergency, or if there is a fire, call 999 and leave the building immediately — go to the assembly point in the car park and do not go back inside until you are told it is safe. Please: cook only in the communal kitchen (never in your room), do not smoke or vape anywhere in the building, keep noise down between 8pm and 8am, and make sure visitors sign in and leave by 9pm. Report any repair, leak or safety problem to reception straight away. If you need this handbook explained, a copy in another language, or help to leave the building in an emergency, please tell reception.'},
+ ar:{name:'العربية',rtl:true,hd:'أهم الأمور',txt:'مرحباً بك في سكنك المؤقت في ذا هَب، الذي تديره شركة C&amp;R Housing. الاستقبال مفتوح على مدار 24 ساعة — اتصل على 2696 3972 020 للإصلاحات أو المفاتيح أو السلامة أو أي استفسار. في حالة الطوارئ أو عند نشوب حريق، اتصل بـ 999 وغادر المبنى فوراً — توجّه إلى نقطة التجمّع في موقف السيارات ولا تعد إلى الداخل حتى يُقال لك إن المكان آمن. الرجاء: الطهي في المطبخ المشترك فقط (وليس في غرفتك)، وعدم التدخين في أي مكان داخل المبنى، والحفاظ على الهدوء بين الساعة 8 مساءً و8 صباحاً، والتأكد من أن الزوار يسجّلون دخولهم ويغادرون قبل الساعة 9 مساءً. أبلغ الاستقبال فوراً عن أي إصلاح أو تسرّب أو مشكلة تتعلق بالسلامة.'},
+ so:{name:'Soomaali',rtl:false,hd:'Waxyaabaha ugu muhiimsan',txt:'Ku soo dhowow hoygaaga ku-meel-gaarka ah ee The Hub, oo ay maamusho C&amp;R Housing. Qaabilaadda waa furan tahay 24 saacadood — wac 020 3972 2696 si aad u soo sheegto dayactir, furayaal, badbaado ama wax kasta oo ku welwelsan. Xaalad degdeg ah ama haddii dab dhaco, wac 999 oo isla markiiba ka bax dhismaha — aad meesha lagu kulmo ee baarkinka, oo ha ku soo laaban gudaha ilaa lagu wargeliyo inay ammaan tahay. Fadlan: wax ku kari oo keliya jikada wadaagga ah, ha sigaar cabin meelna gudaha dhismaha, buuq yaree 8 fiidnimo ilaa 8 subaxnimo, oo hubi in martidu baxaan ka hor 9 fiidnimo. U sheeg reception si degdeg ah dayactir ama dhibaato kasta.'},
+ fa:{name:'فارسی',rtl:true,hd:'مهم‌ترین نکات',txt:'به خانهٔ موقت خود در The Hub خوش آمدید که توسط C&amp;R Housing اداره می‌شود. پذیرش ۲۴ ساعته باز است — برای تعمیرات، کلید، ایمنی یا هر نگرانی با شمارهٔ 2696 3972 020 تماس بگیرید. در شرایط اضطراری یا هنگام آتش‌سوزی با 999 تماس بگیرید و بلافاصله ساختمان را ترک کنید — به محل تجمع در پارکینگ بروید و تا زمانی که گفته نشده امن است بازنگردید. لطفاً: فقط در آشپزخانهٔ مشترک آشپزی کنید، در هیچ کجای ساختمان سیگار نکشید، بین ساعت ۸ شب تا ۸ صبح سر و صدا نکنید، و مطمئن شوید مهمانان پیش از ساعت ۹ شب خارج می‌شوند. هر مشکلی را فوراً به پذیرش اطلاع دهید.'},
+ fr:{name:'Français',rtl:false,hd:'Les points essentiels',txt:'Bienvenue dans votre logement temporaire à The Hub, géré par C&amp;R Housing. La réception est ouverte 24h/24 — appelez le 020 3972 2696 pour les réparations, les clés, la sécurité ou toute préoccupation. En cas d&#39;urgence ou d&#39;incendie, appelez le 999 et quittez immédiatement le bâtiment — rendez-vous au point de rassemblement sur le parking et n&#39;y retournez pas tant qu&#39;on ne vous a pas dit que c&#39;est sûr. Merci de : cuisiner uniquement dans la cuisine commune, ne pas fumer dans le bâtiment, limiter le bruit entre 20h et 8h, et veiller à ce que les visiteurs partent avant 21h. Signalez tout problème à la réception.'},
+ ro:{name:'Română',rtl:false,hd:'Cele mai importante lucruri',txt:'Bun venit în locuința dvs. temporară la The Hub, administrată de C&amp;R Housing. Recepția este deschisă 24 de ore — sunați la 020 3972 2696 pentru reparații, chei, siguranță sau orice nelămurire. În caz de urgență sau incendiu, sunați la 999 și părăsiți imediat clădirea — mergeți la punctul de adunare din parcare și nu reintrați până când nu vi se spune că este sigur. Vă rugăm: gătiți doar în bucătăria comună, nu fumați în clădire, păstrați liniștea între 20:00 și 8:00 și asigurați-vă că vizitatorii pleacă până la ora 21:00. Raportați orice problemă la recepție.'}
+};
+var LANG=['en','ar','so','fa','fr','ro'], HB_L='en';
+var HB=[
+ ['🔑','Your room','<ul><li>One key per room — report a lost key to reception (replacement £10, lock £150).</li><li><span class="k">No cooking in rooms</span> — use the communal kitchen. Each room has an en-suite.</li><li>Bedding and towels provided; linen changed weekly. Wi-Fi throughout.</li><li>Cots available on request for families with babies.</li></ul>'],
+ ['🏢','Facilities','<ul><li>Reception 24/7 · communal kitchen (ground floor) · laundry (tap-and-go) · garden.</li><li>Car park — register your vehicle at reception. Post is delivered to reception.</li></ul>'],
+ ['📋','House rules','<ul><li>Visitors sign in and leave by 9pm — no overnight guests.</li><li>Quiet between 8pm and 8am. No smoking or vaping anywhere.</li><li>No pets (assistance dogs welcome). Rooms may be inspected for safety.</li></ul>'],
+ ['🔥','Fire safety','<div class="emg"><b>If there is a fire:</b> leave immediately, don&#39;t stop for belongings, close doors, call 999 from outside, go to the assembly point in the car park, and don&#39;t go back inside until told it is safe.</div><ul><li>No cooking, smoking or candles in rooms. Never cover smoke alarms.</li><li>No e-bikes, e-scooters, gas cylinders or fuel heaters in the building.</li></ul>'],
+ ['🧰','Repairs','<p>Report any repair to reception straight away, or use <b>Report a repair</b> in this app. Emergencies (fire, serious leak, no heat or power) — call reception on 020 3972 2696, or 999 if there is a risk to life.</p>']
+];
+function hbLang(l){HB_L=l;renderHandbook();}
+function renderHandbook(){ var e=ESS[HB_L]||ESS.en;
+  var langs='<div class="langs">'+LANG.map(function(l){return '<button class="lb'+(HB_L===l?' on':'')+'" onclick="hbLang(\''+l+'\')">'+ESS[l].name+'</button>';}).join('')+'</div>';
+  var ess='<div class="ess'+(e.rtl?' rtl':'')+'"><div class="hd">⭐ '+e.hd+'</div>'+e.txt+'</div>';
+  var secs=HB.map(function(s){return '<div class="sec"><h3>'+s[0]+' '+s[1]+'</h3>'+s[2]+'</div>';}).join('');
+  $('handbook-body').innerHTML='<div class="card">'+langs+ess+secs+'<div class="sec"><p class="k">A full printed handbook and other languages are available at reception.</p></div></div>';
+}
+
+function renderArea(){ $('area-body').innerHTML='<div class="card"><div class="sec" style="border:none;padding:0;margin:0"><h3>🚉 Getting around</h3><ul><li>Ruislip Underground (Metropolitan &amp; Piccadilly), West Ruislip &amp; Ruislip Gardens (Central), local buses.</li></ul></div>'
+ +'<div class="sec"><h3>🏥 Health</h3><ul><li>Hillingdon Hospital &amp; Northwick Park Hospital. Urgent advice: NHS 111.</li><li>GP: Wood Lane Medical Centre. Pharmacy: Boots and others nearby.</li></ul></div>'
+ +'<div class="sec"><h3>🛒 Shops &amp; schools</h3><ul><li>Tesco, Sainsbury&#39;s, Iceland, Waitrose nearby.</li><li>Ruislip Gardens Primary &amp; Ruislip High. Library and Post Office in the town centre.</li></ul></div>'
+ +'<div class="sec"><h3>🌳 Parks</h3><ul><li>Ruislip Lido &amp; Woods for family days out.</li></ul></div></div>'; }
+
+function renderHelp(){ $('help-body').innerHTML='<div class="card" style="padding:14px">'
+ +'<a class="contact" href="tel:02039722696"><span class="ci">🛎️</span><div><div class="cn">Reception (24 hours)</div><div class="cd">020 3972 2696</div></div></a>'
+ +'<a class="contact" href="tel:999"><span class="ci" style="background:#fdeaea">🚨</span><div><div class="cn">Emergency — fire, police, ambulance</div><div class="cd">999</div></div></a>'
+ +'<a class="contact" href="tel:111"><span class="ci">➕</span><div><div class="cn">NHS — urgent medical advice</div><div class="cd">111</div></div></a>'
+ +'<a class="contact" href="tel:101"><span class="ci">👮</span><div><div class="cn">Police (non-emergency)</div><div class="cd">101</div></div></a>'
+ +'<a class="contact" href="tel:08082000247"><span class="ci">💜</span><div><div class="cn">National Domestic Abuse Helpline</div><div class="cd">0808 2000 247</div></div></a>'
+ +'<a class="contact" href="tel:116123"><span class="ci">🫂</span><div><div class="cn">Samaritans</div><div class="cd">116 123</div></div></a>'
+ +'<a class="contact" href="tel:08088004444"><span class="ci">🏠</span><div><div class="cn">Shelter (housing advice)</div><div class="cd">0808 800 4444</div></div></a>'
+ +'<div class="sec"><p>Your on-site <span class="k">Support Officer</span> can help with benefits, school places, health, English classes and your move-on plan. Ask at reception to arrange a meeting.</p></div></div>'; }
+
+function renderRepair(){ $('repair-body').innerHTML='<div class="card"><p style="font:600 13.5px/1.6 Lato;color:#39465c;margin:0 0 4px">Tell us what needs fixing and we&#39;ll log it for the maintenance team. For an emergency (fire, serious leak, no heat or power) please call reception on <b>020 3972 2696</b>.</p>'
+ +'<label class="f">Your room</label><input class="f" id="r-room" placeholder="e.g. 14-07">'
+ +'<label class="f">What&#39;s the problem?</label><select class="f" id="r-cat"><option>Heating or hot water</option><option>Leak or water</option><option>Electrics or lighting</option><option>Appliance (fridge, hob)</option><option>Door, window or lock</option><option>Damp or mould</option><option>Pest problem</option><option>Other</option></select>'
+ +'<label class="f">Describe it</label><textarea class="f" id="r-desc" rows="3" placeholder="e.g. radiator cold in the bedroom"></textarea>'
+ +'<label class="f">Add a photo (optional)</label><input class="f" type="file" accept="image/*">'
+ +'<button class="btn" onclick="submitRepair()">Send to maintenance →</button></div>'; }
+function submitRepair(){ var room=($('r-room')&&$('r-room').value||'').trim();
+  $('repair-body').innerHTML='<div class="card"><div class="ok"><div class="big">✅</div><h3>Repair reported</h3><p>Thanks — reception and the maintenance team have your report'+(room?(' for room '+esc(room)):'')+'. You’ll get an update when someone is booked to attend. For anything urgent, call reception on 020 3972 2696.</p><button class="btn" style="max-width:220px;margin:18px auto 0" onclick="closeSheet(\'repair\')">Done</button></div></div>'; }
+
+renderHandbook(); renderArea(); renderHelp(); renderRepair();
+/* property label from ?p= */
+(function(){ try{ var p=new URLSearchParams(location.search).get('p'); if(p==='slough'){ $('hero-sub').textContent='50 Windsor Road, Slough · your resident app'; } }catch(e){} })();
+</script>
+</body>
+</html>

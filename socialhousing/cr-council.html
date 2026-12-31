@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C&amp;R Housing — Council Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0e1a2b;--panel:#15243a;--panel2:#1a2c45;--bd:rgba(255,255,255,.09);--ink:#eaf0f7;--muted:#90a4bf;--teal:#3fb9c0;--teal2:#5bc4c9;--green:#39b981;--amber:#e0a33a;--red:#e2685c}
+html,body{font-family:'Lato',system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100%}
+body{min-height:100vh}
+a{color:var(--teal2);text-decoration:none}
+.wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+.mark{width:40px;height:40px;border-radius:50%;background:conic-gradient(from 210deg,#2a9da4,#1d6b8f,#2a9da4);display:grid;place-items:center;flex:0 0 40px;position:relative}
+.mark::after{content:"";position:absolute;inset:9px;border-radius:50%;border:2.5px solid #fff;border-right-color:transparent;transform:rotate(25deg)}
+.logo{display:flex;align-items:center;gap:12px}
+.logo .lt{font:900 19px Lato;letter-spacing:.5px;color:#fff;line-height:1}
+.logo .lt b{color:var(--teal2)}
+.logo .ls{font:700 8.5px Lato;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-top:3px}
+/* ===== Login ===== */
+#login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+.lg-card{background:var(--panel);border:1px solid var(--bd);border-radius:20px;padding:34px 30px;width:100%;max-width:420px;box-shadow:0 30px 70px rgba(0,0,0,.4)}
+.lg-card .logo{justify-content:center;margin-bottom:20px}
+.lg-h{font:900 22px Lato;text-align:center;margin-bottom:4px}
+.lg-s{font:600 13px Lato;color:var(--muted);text-align:center;margin-bottom:22px}
+.lg-card label{display:block;font:800 11px Lato;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:0 0 7px}
+.lg-card input{width:100%;padding:14px;border:1.5px solid var(--bd);border-radius:12px;background:#0d1826;color:var(--ink);font:700 16px Lato;letter-spacing:2px;text-align:center}
+.lg-card input:focus{outline:none;border-color:var(--teal)}
+.lg-btn{width:100%;margin-top:16px;padding:15px;border:none;border-radius:12px;background:var(--teal);color:#06212a;font:900 15px Lato;cursor:pointer}
+.lg-btn:hover{background:var(--teal2)}
+.lg-hint{font:600 12px Lato;color:var(--muted);text-align:center;margin-top:16px}
+.lg-hint b{color:var(--teal2);letter-spacing:1px}
+.lg-err{color:var(--red);font:700 13px Lato;text-align:center;margin-top:10px;min-height:16px}
+/* ===== Portal ===== */
+#portal{display:none}
+.top{border-bottom:1px solid var(--bd);background:rgba(13,22,36,.6);position:sticky;top:0;z-index:20;backdrop-filter:blur(8px)}
+.top .row{display:flex;align-items:center;gap:26px;height:74px}
+.nav{display:flex;gap:22px;margin-left:10px}
+.nav a{font:800 14px Lato;color:var(--muted);cursor:pointer;padding:6px 0;border-bottom:2px solid transparent}
+.nav a.on,.nav a:hover{color:#fff;border-bottom-color:var(--teal)}
+.who{margin-left:auto;text-align:right;font:600 12px Lato;color:var(--muted)}
+.who b{color:var(--ink)}
+.pfbar{display:flex;align-items:center;gap:12px;padding:14px 0 14px;flex-wrap:wrap}
+.pfbar .pl{font:800 11px Lato;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.pf-sel{appearance:none;-webkit-appearance:none;background:var(--panel) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235bc4c9' stroke-width='3'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 14px center;border:1px solid var(--bd);border-radius:11px;color:#fff;font:900 14px Lato;padding:11px 40px 11px 16px;cursor:pointer;min-width:260px}
+.pf-sel:focus{outline:none;border-color:var(--teal)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:8px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--panel);color:var(--muted);font:800 12.5px Lato;cursor:pointer}
+.chip:hover{color:#fff;border-color:var(--teal)}
+.chip.on{background:var(--teal);color:#06212a;border-color:var(--teal)}
+.trow{cursor:pointer}.trow:hover td{background:rgba(63,185,192,.06)}
+.pfhdr td{background:rgba(255,255,255,.03);font:900 12px Lato;color:#cdd8e6;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--bd)}
+.p-pre{background:rgba(224,163,58,.16);color:#f0bd6a}
+.p-part{background:rgba(63,185,192,.16);color:#73cfd4}
+.p-full{background:rgba(57,185,129,.16);color:#54d39d}
+.p-pending{background:rgba(224,163,58,.16);color:#f0bd6a}
+.p-signed{background:rgba(57,185,129,.16);color:#54d39d}
+.p-occ{background:rgba(57,185,129,.16);color:#54d39d}
+.p-av{background:rgba(224,163,58,.14);color:#f0bd6a}
+.sec{padding:26px 0 60px}
+.eyebrow{font:800 11px Lato;letter-spacing:2px;text-transform:uppercase;color:var(--teal2)}
+h1{font:900 30px Lato;margin:4px 0 4px}
+.lead{font:600 14px Lato;color:var(--muted);margin-bottom:22px;max-width:760px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:22px}
+.kpi{background:var(--panel);border:1px solid var(--bd);border-radius:14px;padding:16px 16px;border-top:3px solid var(--teal)}
+.kpi .v{font:900 28px Lato;color:#fff}
+.kpi .l{font:700 12px Lato;color:var(--muted);margin-top:3px}
+.kpi .s{font:600 11px Lato;color:#6f84a0;margin-top:2px}
+.kpi.flag{border-top-color:var(--amber)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:900px){.grid2,.grid3{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--bd);border-radius:16px;padding:18px 18px}
+.card h3{font:900 15px Lato;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card h3 .mu{font:700 12px Lato;color:var(--muted);margin-left:auto}
+/* chart */
+.chart{position:relative;height:200px;margin-left:30px}
+.chart .yax{position:absolute;left:-30px;top:0;bottom:22px;width:26px}
+.chart .yax span{position:absolute;right:0;transform:translateY(-50%);font:700 10px Lato;color:#6f84a0}
+.plot{position:absolute;left:0;right:0;top:0;bottom:22px}
+.svg{width:100%;height:100%;display:block}
+.gl{stroke:rgba(255,255,255,.07)}
+.ln{fill:none;stroke-width:2}
+.xax{position:absolute;left:0;right:0;bottom:0;height:18px}
+.xax span{position:absolute;transform:translateX(-50%);font:700 10px Lato;color:#6f84a0;white-space:nowrap}
+.vl{stroke:rgba(255,255,255,.045)}
+.hit{position:absolute;inset:0;cursor:crosshair;z-index:3}
+.guide{position:absolute;top:0;bottom:0;width:1px;background:var(--teal);opacity:.5;display:none;pointer-events:none;z-index:2}
+.dot{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--teal2);border:2px solid #0e1a2b;transform:translate(-50%,-50%);display:none;pointer-events:none;z-index:4}
+.tip{position:absolute;top:-6px;background:#07252f;color:#fff;font:700 10.5px Lato;padding:5px 9px;border-radius:7px;white-space:nowrap;display:none;pointer-events:none;z-index:5;transform:translateX(-50%);border:1px solid var(--bd);box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.tip b{font:900 13px Lato;display:block;color:var(--teal2)}
+/* bars */
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.bar .bl{flex:0 0 150px;font:700 12.5px Lato;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .bt{flex:1;height:14px;background:rgba(255,255,255,.06);border-radius:7px;overflow:hidden}
+.bar .bf{height:100%;background:var(--teal);border-radius:7px}
+.bar .bn{flex:0 0 72px;text-align:right;font:900 12.5px Lato;color:#fff}
+.bar .bn small{font:700 11px Lato;color:var(--muted);margin-left:4px}
+/* table */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font:800 10.5px Lato;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);padding:9px 10px;border-bottom:1px solid var(--bd)}
+td{font:700 13px Lato;color:var(--ink);padding:11px 10px;border-bottom:1px solid rgba(255,255,255,.05)}
+tr:last-child td{border-bottom:none}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font:800 11px Lato}
+.p-valid{background:rgba(57,185,129,.16);color:#54d39d}
+.p-due{background:rgba(224,163,58,.16);color:#f0bd6a}
+.p-await{background:rgba(226,104,92,.14);color:#ef8e84}
+.p-ok{background:rgba(57,185,129,.16);color:#54d39d}
+.p-long{background:rgba(224,163,58,.16);color:#f0bd6a}
+.p-vlong{background:rgba(226,104,92,.16);color:#ef8e84}
+.av{width:34px;height:34px;border-radius:9px;background:rgba(63,185,192,.16);display:grid;place-items:center;font:900 13px Lato;color:var(--teal2);flex:0 0 34px;object-fit:cover}
+.feed-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.feed-row:last-child{border-bottom:none}
+.feed-row .t{font:800 13.5px Lato;color:#fff}
+.feed-row .m{font:600 12px Lato;color:var(--muted)}
+.comp-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.comp-row:last-child{border-bottom:none}
+.comp-row .ci{font:700 13px Lato;color:var(--ink);flex:1}
+.comp-row .cd{font:600 12px Lato;color:var(--muted);flex:0 0 220px;text-align:right}
+.rep-grid{display:grid;grid-template-columns:320px 1fr;gap:18px}
+@media(max-width:900px){.rep-grid{grid-template-columns:1fr}}
+.rep-item{background:var(--panel);border:1px solid var(--bd);border-radius:14px;padding:16px;cursor:pointer;margin-bottom:12px}
+.rep-item.on{border-color:var(--teal);background:var(--panel2)}
+.rep-item .rt{font:900 15px Lato;color:#fff}
+.rep-item .rd{font:600 12.5px Lato;color:var(--muted);margin-top:5px}
+.rep-pdf{display:inline-block;margin-top:10px;background:rgba(63,185,192,.14);color:var(--teal2);border:1px solid rgba(63,185,192,.3);border-radius:8px;padding:6px 12px;font:800 11.5px Lato;text-decoration:none}
+.rep-pdf:hover{background:var(--teal);color:#06212a}
+.rep-view{background:var(--panel);border:1px solid var(--bd);border-radius:16px;padding:22px}
+.rep-view h2{font:900 20px Lato;margin-bottom:3px}
+.rep-view .rvs{font:600 13px Lato;color:var(--muted);margin-bottom:16px}
+.minis{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.mini{background:var(--panel2);border:1px solid var(--bd);border-radius:12px;padding:12px 16px;min-width:120px}
+.mini .v{font:900 22px Lato;color:#fff}.mini .l{font:700 11px Lato;color:var(--muted);margin-top:2px}
+.btn-print{background:var(--teal);color:#06212a;border:none;border-radius:10px;padding:10px 16px;font:900 13px Lato;cursor:pointer}
+.note{font:600 12px Lato;color:#6f84a0;border-top:1px solid var(--bd);padding-top:12px;margin-top:14px;line-height:1.5}
+.foot{border-top:1px solid var(--bd);padding:20px 0;color:#6f84a0;font:600 12px Lato;text-align:center}
+.hide{display:none!important}
+@media print{ body{background:#fff;color:#111} .top,.pfbar,.rep-grid>div:first-child,.foot{display:none!important} .rep-view{border:none;background:#fff;color:#111} .rep-view h2,.mini .v{color:#111} *{-webkit-print-color-adjust:exact;print-color-adjust:exact} }
+</style>
+</head>
+<body>
+  <!-- LOGIN -->
+  <div id="login">
+    <div class="lg-card">
+      <div class="logo" style="justify-content:center;margin-bottom:6px"><img src="cr-logo.png" alt="C&amp;R Housing" style="width:210px;max-width:100%;height:auto" onerror="this.outerHTML='&lt;div class=\'mark\'&gt;&lt;/div&gt;'"></div>
+      <div class="lg-h">Council Portal</div>
+      <div class="lg-s">London Borough of Ealing · The Barn, Ruislip</div>
+      <label>Access code</label>
+      <input id="c-code" type="text" placeholder="••••••" autocomplete="off" onkeydown="if(event.key==='Enter')cLogin()">
+      <button class="lg-btn" onclick="cLogin()">Sign in to portal</button>
+      <div class="lg-err" id="c-err"></div>
+      <div class="lg-hint">Demo access code: <b>EALING</b></div>
+    </div>
+  </div>
+
+  <!-- PORTAL -->
+  <div id="portal">
+    <div class="top"><div class="wrap"><div class="row">
+      <div class="logo"><span style="background:#fff;border-radius:8px;padding:6px 8px;display:inline-block;line-height:0"><img src="cr-logo.png" alt="C&amp;R Housing" style="width:104px;height:auto;display:block" onerror="this.style.display='none'"></span><div class="ls" style="margin-left:2px;align-self:center">Council Portal</div></div>
+      <nav class="nav">
+        <a class="on" data-v="overview" onclick="cView('overview')">Overview</a>
+        <a data-v="availability" onclick="cView('availability')">Availability</a>
+        <a data-v="demographics" onclick="cView('demographics')">Demographics</a>
+        <a data-v="stays" onclick="cView('stays')">Check-ins &amp; stays</a>
+        <a data-v="property" onclick="cView('property')">Property</a>
+        <a data-v="performance" onclick="cView('performance')">Performance</a>
+        <a data-v="reports" onclick="cView('reports')">Reports</a>
+      </nav>
+      <div class="who">Signed in as <b>London Borough of Ealing</b><br>Access: The Barn, Ruislip · <a onclick="cLogout()">Sign out</a></div>
+    </div>
+    <div class="pfbar"><span class="pl">Portfolio</span>
+      <select class="pf-sel" id="pf-sel" onchange="setPF(this.value)">
+        <option value="all">All portfolios</option>
+        <option value="brent">Brent — Pinnacle Portfolio</option>
+        <option value="barn" selected>Ealing — The Barn</option>
+      </select>
+      <div class="chips" id="pf-chips"></div>
+    </div>
+    </div></div>
+    <div class="wrap"><div id="c-body" class="sec"></div></div>
+    <div class="foot"><b style="color:#cdd8e6">C&amp;R Housing</b> · The Barn, West End Road, Ruislip HA4 6JB&nbsp;&nbsp;·&nbsp;&nbsp;<b style="color:#cdd8e6">Ealing Council</b> · Perceval House, 14/16 Uxbridge Road, Ealing W5 2HL<br>Figures shown are sample data for demonstration · Powered by HosPRO Social Housing</div>
+  </div>
+
+<script src="cr-data.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="barn-config.js"></script>
+<script>
+var db=null;
+try{ if(typeof firebase!=='undefined' && typeof firebaseConfig!=='undefined'){ if(!firebase.apps.length) firebase.initializeApp(firebaseConfig); db=firebase.firestore(); } }catch(e){ console.warn('fb',e); }
+var $=function(id){return document.getElementById(id);};
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function OCC(){return window.CR_OCC||[];} function RES(){return window.CR_RES||[];} function HH(){return window.CR_HH||[];} function ROOMS(){return window.CR_ROOMS||[];}
+function dec(iso){try{return new Date(iso).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}catch(e){return iso;}}
+function losText(d){ if(d>=365) return (d/365).toFixed(1)+' yr'; if(d>=30) return Math.round(d/30)+' mo'; return d+' d'; }
+function grp(a,f){const m={};a.forEach(x=>{const k=f(x);if(k==null||k==='')return;m[k]=(m[k]||0)+1;});return m;}
+function buildings(){return [...new Set(ROOMS().map(r=>r.building))];}
+var CKI=[];
+
+/* ===== PORTFOLIOS ===== */
+var BRENT=[
+ ['3 Beaconsfield Road, London','NW10 2JE',6,0,'pre','pending','plan'],
+ ['111 Walm Lane, London','NW2 4QE',10,0,'pre','pending','plan'],
+ ['39 Grove Way, Wembley','HA9 6JS',6,0,'pre','pending','plan'],
+ ['29 Essex Road, Harlesden','NW10 9PG',6,0,'pre','pending','plan'],
+ ['33 Kenwyn Drive, London','NW2 7NX',6,0,'pre','pending','plan'],
+ ['876 North Circular Road, Willesden','NW2 7TE',4,0,'pre','pending','detail'],
+ ['18 Greenwood Terrace, London','NW10 8PJ',6,0,'pre','pending','plan'],
+ ['136 Review Road, Cricklewood','NW2 7BD',6,0,'pre','pending','detail'],
+ ['20 St Julians Road, Brent','NW6 7LA',9,1,'part','signed','detail'],
+ ['403 North Circular Road, London','NW10 0HS',5,2,'part','signed','detail'],
+ ['88 Chamberlayne Road, London','NW10 3JL',8,3,'part','signed','detail'],
+ ['12 Bruce Road, London','NW10 8QP',6,3,'part','signed','detail'],
+ ['127 Review Road, Cricklewood','NW2 7BH',6,4,'part','signed','detail'],
+ ['12 Nutfield Road, Neasden','NW2 7EB',6,4,'part','signed','detail'],
+ ['806 North Circular Road, London','NW2 7TD',6,4,'part','signed','detail'],
+ ['23 Aldershot Road, London','NW6 7LF',7,4,'part','signed','detail'],
+ ['31 Tadworth Road, London','NW2 7UB',6,4,'part','signed','detail'],
+ ['103 Warren Road, Neasden','NW2 7NH',6,4,'part','signed','detail'],
+ ['12 Avondale Avenue, London','NW2 7PA',6,4,'part','signed','detail'],
+ ['118 Roundwood Road, Willesden','NW10 9LN',6,5,'part','signed','detail'],
+ ['17 Harlesden Gardens, London','NW10 4EY',8,6,'part','signed','detail'],
+ ['26 Chamberlayne Road, Kensal Rise','NW10 3JD',7,7,'full','signed','detail']
+];
+var PROPS=[];
+BRENT.forEach(function(r,i){ PROPS.push({id:'brent-'+i,pf:'brent',addr:r[0],pc:r[1],units:r[2],occ:r[3],status:r[4],signoff:r[5],link:r[6],seed:i+3}); });
+(function(){ var hh=HH().length||50, rooms=(ROOMS().length||57); PROPS.push({id:'barn',pf:'barn',addr:'The Barn, West End Road, Ruislip',pc:'HA4 6JB',units:rooms,occ:hh,status:(hh>=rooms?'full':'part'),signoff:'signed',link:'detail',seed:99,isBarn:true}); })();
+var PF_META={
+ all:{name:'All portfolios',lead:'Every property C&amp;R Housing manages across the Brent (Pinnacle) and Ealing (The Barn) portfolios — occupancy, voids and compliance sign-off at a glance.'},
+ brent:{name:'Brent — Pinnacle Portfolio',lead:'All 22 properties leased from Pinnacle Investments under the Brent agreement. Beaconsfield Road, Walm Lane, Grove Way and Essex Road are the first four onboarded and are pinned to the top; the rest follow as renovation completes.'},
+ barn:{name:'Ealing — The Barn',lead:'Family welcome centre leased in full to the London Borough of Ealing — 57 self-contained suites across four buildings.'}
+};
+var PF='barn';
+function propsFor(pf){ return pf==='all'?PROPS.slice():PROPS.filter(function(p){return p.pf===pf;}); }
+function statusLabel(s){ return s==='pre'?'Pre-handover':s==='full'?'Fully occupied':'Partially occupied'; }
+function statusPill(s){ return '<span class="pill p-'+s+'">'+statusLabel(s)+'</span>'; }
+function signPill(s){ return s==='signed'?'<span class="pill p-signed">Signed off</span>':'<span class="pill p-pending">Pending</span>'; }
+function totals(list){ var u=0,o=0; list.forEach(function(p){u+=p.units;o+=p.occ;}); return {props:list.length,units:u,occ:o,vac:u-o,pct:u?Math.round(o/u*100):0,signed:list.filter(function(p){return p.signoff==='signed';}).length,pre:list.filter(function(p){return p.status==='pre';}).length,part:list.filter(function(p){return p.status==='part';}).length,full:list.filter(function(p){return p.status==='full';}).length}; }
+var SUR=['Okafor','Ahmed','Nguyen','Patel','Santos','Begum','Mensah','Kowalski','Ali','Haddad','Osei','Dube','Rahman','Silva','Yusuf','Campbell','Darko','Hassan','Lopez','Ibrahim','Farah','Mwangi'];
+var NAT2=['Somali','Nigerian','Afghan','Eritrean','Syrian','Bangladeshi','Albanian','Sudanese','Congolese','Iranian','Kurdish','Ethiopian'];
+function seeded(n){ var x=(n*9301+49297)%233280; return function(){ x=(x*9301+49297)%233280; return x/233280; }; }
+function genUnits(p){ var out=[],rnd=seeded(p.seed||1),pfx=p.pf==='brent'?'BRT':'EAL';
+  for(var i=1;i<=p.units;i++){ var occ=i<=p.occ; var ad=1+Math.floor(rnd()*2), ch=occ?Math.floor(rnd()*3):0;
+    out.push({unit:'Flat '+i,occ:occ,ref:occ?(pfx+'-2026-0'+String(1000+Math.floor(rnd()*899)).slice(1)):'',lead:occ?SUR[Math.floor(rnd()*SUR.length)]:'',nat:occ?NAT2[Math.floor(rnd()*NAT2.length)]:'',hh:occ?(ad+' + '+ch):''}); }
+  return out; }
+var DETAIL=null;
+function setPF(pf){ PF=pf; var s=$('pf-sel'); if(s) s.value=pf; DETAIL=null; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function renderChips(){ var c=$('pf-chips'); if(!c) return; var order=['all','brent','barn'];
+  c.innerHTML=order.map(function(k){return '<span class="chip'+(PF===k?' on':'')+'" onclick="setPF(\''+k+'\')">'+PF_META[k].name+'</span>';}).join(''); }
+function pfRow(p){ var vac=p.units-p.occ, pct=p.units?Math.round(p.occ/p.units*100):0;
+  return '<tr class="trow" onclick="openPDetail(\''+p.id+'\')"><td>'+esc(p.addr)+'</td><td>'+esc(p.pc)+'</td><td>'+p.units+'</td><td>'+p.occ+'</td><td>'+vac+'</td><td>'+pct+'%</td><td>'+statusPill(p.status)+'</td><td>'+signPill(p.signoff)+'</td><td><a onclick="event.stopPropagation();openPDetail(\''+p.id+'\')">'+(p.link==='plan'?'View plan':'View detail')+'</a></td></tr>'; }
+function pfTableHead(){ return '<thead><tr><th>Property</th><th>Postcode</th><th>Units</th><th>Occupied</th><th>Vacant</th><th>Occ. %</th><th>Status</th><th>Compliance sign-off</th><th>Floor plan</th></tr></thead>'; }
+function openPDetail(id){ DETAIL=PROPS.filter(function(p){return p.id===id;})[0]||null; CUR='property'; [].forEach.call(document.querySelectorAll('.nav a'),function(a){a.classList.toggle('on',a.getAttribute('data-v')==='property');}); render(); window.scrollTo({top:0,behavior:'smooth'}); }
+
+var COMPLIANCE=[
+ {item:'Electrical Installation Condition Report (EICR)',type:'Electrical',issued:'08 Jun 2026',expires:'08 Jun 2031',status:'valid',file:'compliance/eicr.pdf'},
+ {item:'Fire Risk Assessment (FRA)',type:'Fire',issued:'01 Apr 2026',expires:'01 Apr 2027',status:'valid',file:'compliance/fire-risk-assessment.pdf'},
+ {item:'Emergency lighting',type:'Fire',issued:'01 Apr 2026',expires:'01 Apr 2027',status:'valid',file:'compliance/emergency-lighting.pdf'},
+ {item:'Portable appliance testing (PAT)',type:'Electrical',issued:'01 Apr 2026',expires:'01 Apr 2027',status:'valid',file:'compliance/pat-test.pdf'},
+ {item:'Legionella risk assessment',type:'Water',issued:'01 Apr 2026',expires:'01 Apr 2028',status:'valid',file:'compliance/legionella.pdf'},
+ {item:'Fire extinguishers',type:'Fire',issued:'01 Apr 2026',expires:'01 Apr 2027',status:'valid',file:'compliance/fire-extinguishers.pdf'},
+ {item:'Gas Installation Safety (Non-Domestic)',type:'Gas',issued:'25 Mar 2025',expires:'25 Mar 2026',status:'due',file:'compliance/gas-safety.pdf'},
+ {item:'Fire alarm &amp; detection (BS5839)',type:'Fire',issued:'06 Jan 2025',expires:'—',status:'due',file:'compliance/fire-alarm.pdf',note:'Replacement advised — system obsolete'}
+];
+function compPill(s){return s==='valid'?'<span class="pill p-valid">Valid</span>':s==='due'?'<span class="pill p-due">Renewal due</span>':'<span class="pill p-await">Awaiting</span>';}
+
+/* ---- login ---- */
+function cLogin(){ var v=($('c-code').value||'').trim().toUpperCase(); if(v==='EALING'||v==='EAL2026'){ $('login').style.display='none'; $('portal').style.display='block'; startCouncil(); } else { $('c-err').textContent='Incorrect access code.'; } }
+function cLogout(){ $('portal').style.display='none'; $('login').style.display='flex'; $('c-code').value=''; $('c-err').textContent=''; }
+function startCouncil(){ if(db){ try{ db.collection('cr_residents').onSnapshot(function(s){ CKI=s.docs.map(function(d){var o=d.data();o.id=d.id;return o;}).filter(function(r){return r&&!r.deleted;}).sort(function(a,b){return String(b.at||'').localeCompare(String(a.at||''));}); if(CUR==='overview'||CUR==='stays') render(); }, function(e){console.warn(e);}); }catch(e){} }
+  cView('overview'); }
+
+/* ---- view switch ---- */
+var CUR='overview';
+function cView(v){ CUR=v; [].forEach.call(document.querySelectorAll('.nav a'),function(a){a.classList.toggle('on',a.getAttribute('data-v')===v);}); render(); window.scrollTo({top:0,behavior:'smooth'}); }
+function render(){ var b=$('c-body'); if(!b) return; renderChips(); var s=$('pf-sel'); if(s) s.value=PF;
+  if(CUR==='overview') b.innerHTML=vOverview();
+  else if(CUR==='availability') b.innerHTML=vAvailability();
+  else if(CUR==='demographics') b.innerHTML=scopeGuard()||vDemographics();
+  else if(CUR==='stays') b.innerHTML=scopeGuard()||vStays();
+  else if(CUR==='property') b.innerHTML=vProperty();
+  else if(CUR==='performance') b.innerHTML=scopeGuard()||vPerformance();
+  else if(CUR==='reports'){ b.innerHTML=vReports(); repSel(REP); }
+}
+function scopeGuard(){ if(PF!=='brent') return ''; // resident-level views only apply where residents are in place
+  return '<div class="eyebrow">'+PF_META.brent.name+'</div><h1>Resident-level view</h1><div class="lead">The Brent — Pinnacle portfolio is mid-onboarding: 8 properties are pre-handover and the rest are filling as renovation completes. Resident demographics, length-of-stay and performance reporting switch on per property once households are placed. See <a onclick="cView(\'property\')">Properties</a> for the live occupancy position, or switch the portfolio to <a onclick="setPF(\'barn\')">Ealing — The Barn</a> for the full resident view.</div>'; }
+
+/* ---- charts / bars ---- */
+function lineChart(series,color){ var n=series.length; if(!n) return ''; var vals=series.map(function(s){return s.v;});
+  var max=Math.max.apply(null,vals.concat([1])), min=Math.min.apply(null,vals.concat([0]));
+  var X=function(i){return n<=1?50:(i/(n-1)*100);}, Y=function(v){return (1-(v-min)/((max-min)||1))*100;};
+  var poly=series.map(function(s,i){return X(i).toFixed(2)+','+Y(s.v).toFixed(2);}).join(' ');
+  window.CC_CDATA={series:series,min:min,max:max,n:n};
+  var grid=[0,.25,.5,.75,1].map(function(f){return '<line x1="0" y1="'+(f*100)+'" x2="100" y2="'+(f*100)+'" class="gl" vector-effect="non-scaling-stroke"/>';}).join('');
+  var yax=[max,(max+min)/2,min].map(function(v){return '<span style="top:'+Y(v).toFixed(1)+'%">'+Math.round(v)+'</span>';}).join('');
+  var step=Math.max(1,Math.ceil(n/8)), xl='', vg='';
+  for(var i=0;i<n;i+=step){ var gx=X(i).toFixed(2); vg+='<line x1="'+gx+'" y1="0" x2="'+gx+'" y2="100" class="vl" vector-effect="non-scaling-stroke"/>'; var d=new Date(series[i].d); var lbl=d.toLocaleDateString('en-GB',{month:'short',year:'2-digit'}); var pos=i===0?'left:0;transform:none':'left:'+X(i).toFixed(1)+'%'; xl+='<span style="'+pos+'">'+lbl+'</span>'; }
+  return '<div class="chart"><div class="yax">'+yax+'</div><div class="plot"><svg class="svg" viewBox="0 0 100 100" preserveAspectRatio="none">'+
+    '<polygon points="0,100 '+poly+' 100,100" style="fill:rgba(63,185,192,.10)"/>'+grid+vg+
+    '<polyline points="'+poly+'" class="ln" style="stroke:'+(color||'#3fb9c0')+'" vector-effect="non-scaling-stroke"/></svg>'+
+    '<div class="guide" id="cc-guide"></div><div class="dot" id="cc-dot"></div><div class="hit" onmousemove="ccHover(event)" onmouseleave="ccHoverOut()"></div><div class="tip" id="cc-tip"></div>'+
+    '<div class="xax">'+xl+'</div></div></div>';
+}
+function ccHover(ev){ var d=window.CC_CDATA; if(!d||!d.n) return; var plot=ev.currentTarget.parentNode; var r=plot.getBoundingClientRect();
+  var frac=Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width)); var i=Math.round(frac*(d.n-1)); var s=d.series[i]; if(!s) return;
+  var xP=d.n<=1?50:(i/(d.n-1)*100), yP=(1-(s.v-d.min)/((d.max-d.min)||1))*100;
+  var g=$('cc-guide'),dot=$('cc-dot'),tip=$('cc-tip');
+  if(g){g.style.left=xP+'%';g.style.display='block';}
+  if(dot){dot.style.left=xP+'%';dot.style.top=yP+'%';dot.style.display='block';}
+  if(tip){var dt=new Date(s.d);tip.innerHTML='<b>'+(Math.round(s.v*10)/10)+'%</b>'+dt.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});tip.style.left=Math.min(92,Math.max(8,xP))+'%';tip.style.display='block';}
+}
+function ccHoverOut(){ ['cc-guide','cc-dot','cc-tip'].forEach(function(id){var e=$(id);if(e)e.style.display='none';}); }
+function bars(obj,order){ var keys=order||Object.keys(obj).sort(function(a,b){return obj[b]-obj[a];}); var total=keys.reduce(function(s,k){return s+obj[k];},0)||1; var max=Math.max.apply(null,[1].concat(keys.map(function(k){return obj[k];})));
+  return keys.map(function(k){return '<div class="bar"><div class="bl" title="'+esc(k)+'">'+esc(k)+'</div><div class="bt"><div class="bf" style="width:'+Math.round(obj[k]/max*100)+'%"></div></div><div class="bn">'+obj[k]+'<small>'+Math.round(obj[k]/total*100)+'%</small></div></div>';}).join('');
+}
+
+/* ---- stays helpers ---- */
+function stayStats(){ var hh=HH(); var los=hh.map(function(h){return h.los;}); var avg=los.reduce(function(s,x){return s+x;},0)/(los.length||1);
+  var sorted=los.slice().sort(function(a,b){return a-b;}); var med=sorted[Math.floor(sorted.length/2)]||0;
+  var over6=hh.filter(function(h){return h.los>42;}).length; var over1y=hh.filter(function(h){return h.los>365;}).length;
+  var longest=Math.max.apply(null,los.concat([0]));
+  return {avg:avg,med:med,over6:over6,over1y:over1y,longest:longest}; }
+function losBand(d){ var y=d/365; return y<0.5?'Under 6 months':y<1?'6–12 months':y<2?'1–2 years':y<5?'2–5 years':'5+ years'; }
+
+/* ---- views ---- */
+function pfOverview(){ var m=PF_META[PF]; var list=propsFor(PF); var t=totals(list);
+  var kpi=[
+    ['','Properties',t.props,PF==='all'?'across 2 portfolios':'in this portfolio'],
+    ['','Units / rooms',t.units,t.occ+' occupied · '+t.vac+' void'],
+    ['v','Occupancy',t.pct+'%',t.occ+' of '+t.units],
+    ['','Void units',t.vac,'ready / in renovation'],
+    ['v','Compliance signed off',t.signed+' / '+t.props,'properties cleared'],
+    ['flag','Pre-handover',t.pre,'awaiting first sign-off']
+  ].map(function(k){return '<div class="kpi '+(k[0]==='flag'?'flag':'')+'"><div class="v">'+k[2]+'</div><div class="l">'+k[1]+'</div><div class="s">'+k[3]+'</div></div>';}).join('');
+  var occObj={}; list.slice().sort(function(a,b){return (b.units?b.occ/b.units:0)-(a.units?a.occ/a.units:0);}).slice(0,10).forEach(function(p){ occObj[p.addr.split(',')[0]]=p.units?Math.round(p.occ/p.units*100):0; });
+  var statusParts=[['Fully occupied',t.full,'#39b981'],['Partially occupied',t.part,'#3fb9c0'],['Pre-handover',t.pre,'#e0a33a']].filter(function(x){return x[1]>0;});
+  var signParts=[['Signed off',t.signed,'#39b981'],['Pending',t.props-t.signed,'#e0a33a']].filter(function(x){return x[1]>0;});
+  var pfSummary='';
+  if(PF==='all'){ pfSummary='<div class="card" style="margin-top:16px"><h3>🗂️ By portfolio</h3><table><thead><tr><th>Portfolio</th><th>Properties</th><th>Units</th><th>Occupied</th><th>Void</th><th>Occupancy</th><th>Signed off</th></tr></thead><tbody>'+
+    ['brent','barn'].map(function(k){var tt=totals(propsFor(k));return '<tr class="trow" onclick="setPF(\''+k+'\')"><td>'+PF_META[k].name+'</td><td>'+tt.props+'</td><td>'+tt.units+'</td><td>'+tt.occ+'</td><td>'+tt.vac+'</td><td>'+tt.pct+'%</td><td>'+tt.signed+'/'+tt.props+'</td></tr>';}).join('')+'</tbody></table></div>'; }
+  return '<div class="eyebrow">Portfolio overview</div><h1>'+m.name.replace('—','·')+'</h1><div class="lead">'+m.lead+'</div>'+
+    '<div class="kpis">'+kpi+'</div>'+
+    '<div class="grid2"><div class="card"><h3>🏠 Status breakdown</h3>'+shDonutP(statusParts,t.props,'sites')+'</div>'+
+    '<div class="card"><h3>🛡️ Compliance sign-off</h3>'+shDonutP(signParts,t.signed,'cleared')+'</div></div>'+
+    '<div class="card" style="margin-top:16px"><h3>📊 Occupancy by property <span class="mu">top sites</span></h3>'+bars(occObj,Object.keys(occObj))+'</div>'+
+    pfSummary+
+    '<div style="margin-top:16px"><a onclick="cView(\'property\')">View full property portfolio ›</a></div>';
+}
+function vOverview(){ if(PF!=='barn') return pfOverview();
+  var all=RES(), hh=HH(), occ=OCC(); var last=occ[occ.length-1]||{}; var kids=all.filter(function(r){return r.child;}).length;
+  var st=stayStats(); var nats=grp(all,function(r){return r.nationality;});
+  var cv=COMPLIANCE.filter(function(c){return c.status==='valid';}).length, ca=COMPLIANCE.filter(function(c){return c.status!=='valid';}).length;
+  var kpi=[
+    ['v',all.length,'Residents in house',(all.length-kids)+' adults · '+kids+' children'],
+    ['v',hh.length,'Households',hh.filter(function(h){return h.children>0;}).length+' with children'],
+    ['v',(last.p!=null?last.p.toFixed(0)+'%':'—'),'Occupancy',(last.oc||'—')+' of '+(last.av||'—')+' rooms'],
+    ['v',losText(Math.round(st.avg)),'Average length of stay',Math.round(st.avg)+' days'],
+    ['flag',st.over6,'Households over 6 weeks',st.over1y+' over 1 year'],
+    ['v',Object.keys(nats).length,'Nationalities','recorded']
+  ].map(function(k){return '<div class="kpi '+(k[0]==='flag'?'flag':'')+'"><div class="v">'+k[1]+'</div><div class="l">'+k[2]+'</div><div class="s">'+k[3]+'</div></div>';}).join('');
+  var occByB=grp(hh,function(h){return h.building;}), roomsByB=grp(ROOMS(),function(r){return r.building;});
+  var bb=buildings().map(function(bn){return [bn+' ('+(occByB[bn]||0)+'/'+(roomsByB[bn]||0)+')',occByB[bn]||0];});
+  var bbObj={}; bb.forEach(function(x){bbObj[x[0]]=x[1];});
+  var compMini=COMPLIANCE.slice(0,5).map(function(c){return '<div class="comp-row"><div class="ci">'+c.item+'</div><div class="cd">'+compPill(c.status)+'</div></div>';}).join('');
+  return '<div class="eyebrow">Portfolio overview</div><h1>The Barn, Ruislip</h1><div class="lead">Live temporary-accommodation summary for the London Borough of Ealing. Occupancy is from the daily report; resident demographics are sample data for the demo.</div>'+
+    '<div class="kpis">'+kpi+'</div>'+
+    '<div class="grid2"><div class="card"><h3>📈 Occupancy — last 12 months</h3>'+lineChart(occ.map(function(x){return {d:x.d,v:x.p};}))+'</div>'+
+    '<div class="card"><h3>🏠 Occupancy by building</h3>'+bars(bbObj,Object.keys(bbObj))+'</div></div>'+
+    '<div class="grid2" style="margin-top:16px"><div class="card"><h3>🛡️ Compliance &amp; safety <span class="mu">'+cv+' valid · '+ca+' to action</span></h3>'+compMini+'<div style="margin-top:12px"><a onclick="cView(\'reports\')">View full compliance report ›</a></div></div>'+
+    '<div class="card"><h3>🆕 Recent check-ins <span class="mu">live</span></h3>'+feedHtml(6)+'</div></div>';
+}
+function feedHtml(n){ var rows=CKI.filter(function(r){return r.type!=='out';}).slice(0,n);
+  if(!rows.length) return '<div style="color:#6f84a0;font:600 13px Lato;padding:14px 0">No self check-ins yet. Residents check in by scanning the QR code on arrival.</div>';
+  return rows.map(function(r){ var nm=r.name||((r.first||'')+' '+(r.last||'')); return '<div class="feed-row"><div class="av">'+esc((r.first||r.name||'?').charAt(0))+'</div><div style="flex:1"><div class="t">'+esc(nm)+'</div><div class="m">'+esc(r.room||'—')+(r.nat?(' · '+esc(r.nat)):'')+(r.party?(' · household of '+esc(r.party)):'')+'</div></div><div class="m">'+ckTime(r.at)+'</div></div>'; }).join('');
+}
+function ckTime(iso){ try{ var d=new Date(iso); var t=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); var today=new Date().toDateString()===d.toDateString(); return today?('Today '+t):d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}); }catch(e){return '';} }
+
+function vDemographics(){ var all=RES(), hh=HH(); var adults=all.filter(function(r){return !r.child;}), kids=all.filter(function(r){return r.child;});
+  var eth=grp(all,function(r){return r.ethnicity;}), nat=grp(all,function(r){return r.nationality;}), gender=grp(all,function(r){return r.gender;});
+  var ageA=grp(adults,function(r){return r.ageBand;}), ageC=grp(kids,function(r){return r.ageBand;});
+  var los=grp(hh,function(h){return losBand(h.los);});
+  var topNat={}; Object.keys(nat).sort(function(a,b){return nat[b]-nat[a];}).slice(0,10).forEach(function(k){topNat[k]=nat[k];});
+  var AO=['18-24','25-34','35-44','45-54','55-64','65-74'].filter(function(k){return ageA[k];});
+  var CO=['0-2','3-5','6-8','9-11','12-14','15-17'].filter(function(k){return ageC[k];});
+  var LO=['Under 6 months','6–12 months','1–2 years','2–5 years','5+ years'].filter(function(k){return los[k];});
+  return '<div class="eyebrow">Resident demographics</div><h1>Who we are housing</h1><div class="lead">The demographic breakdown the council requires for its temporary-accommodation returns. Sample data for the demo.</div>'+
+    '<div class="grid2"><div class="card"><h3>🌍 Ethnicity</h3>'+bars(eth)+'</div><div class="card"><h3>🏳️ Top nationalities</h3>'+bars(topNat)+'</div></div>'+
+    '<div class="grid2" style="margin-top:16px"><div class="card"><h3>👤 Gender</h3>'+bars(gender)+'</div><div class="card"><h3>⏳ Length of stay (households)</h3>'+bars(los,LO)+'</div></div>'+
+    '<div class="grid2" style="margin-top:16px"><div class="card"><h3>🎂 Age of adults</h3>'+bars(ageA,AO)+'</div><div class="card"><h3>🧒 Age of children</h3>'+bars(ageC,CO)+'</div></div>';
+}
+
+function vStays(){ var hh=HH().slice().sort(function(a,b){return b.los-a.los;}); var st=stayStats();
+  var minis=[['Average stay',losText(Math.round(st.avg))],['Median stay',losText(Math.round(st.med))],['Longest stay',losText(st.longest)],['Over 6 weeks',st.over6+' households'],['Over 1 year',st.over1y+' households']]
+    .map(function(m){return '<div class="mini"><div class="v">'+m[1]+'</div><div class="l">'+m[0]+'</div></div>';}).join('');
+  var rows=hh.map(function(h){ var band=h.los>365?'<span class="pill p-vlong">Over 1 year</span>':h.los>42?'<span class="pill p-long">Over 6 weeks</span>':'<span class="pill p-ok">Within 6 weeks</span>';
+    return '<tr><td>'+esc(h.code)+'</td><td>'+esc(h.lead)+'</td><td>'+esc(h.room)+'</td><td>'+esc(h.building)+'</td><td>'+h.adults+' + '+(h.children||0)+'</td><td>'+dec(h.checkIn)+'</td><td>'+losText(h.los)+'</td><td>'+band+'</td></tr>'; }).join('');
+  return '<div class="eyebrow">Check-ins &amp; length of stay</div><h1>Actual time in accommodation</h1><div class="lead">Live resident check-ins and how long each household has actually been placed — the figures the council tracks against the statutory limits.</div>'+
+    '<div class="minis">'+minis+'</div>'+
+    '<div class="grid2"><div class="card"><h3>🆕 Recent check-ins <span class="mu">live from QR</span></h3>'+feedHtml(8)+'</div>'+
+    '<div class="card"><h3>⚠️ Longest current stays</h3><table><thead><tr><th>HH</th><th>Lead</th><th>Room</th><th>Stay</th></tr></thead><tbody>'+
+      hh.slice(0,8).map(function(h){return '<tr><td>'+esc(h.code)+'</td><td>'+esc(h.lead)+'</td><td>'+esc(h.room)+'</td><td>'+losText(h.los)+'</td></tr>';}).join('')+'</tbody></table></div></div>'+
+    '<div class="card" style="margin-top:16px"><h3>🏠 All households — actual stay</h3><table><thead><tr><th>HH</th><th>Lead contact</th><th>Room</th><th>Building</th><th>Household</th><th>Placed</th><th>Stay</th><th>Status</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+
+function clearDetail(){ DETAIL=null; render(); }
+function vProperty(){ if(DETAIL) return pDetail(DETAIL); if(PF==='barn') return barnProperty(); return pfProperty(); }
+function vAvailability(){ var list=propsFor(PF); var now=new Date();
+  var ready=list.filter(function(p){return p.status!=='pre' && (p.units-p.occ)>0;}).sort(function(a,b){return (b.units-b.occ)-(a.units-a.occ);});
+  var soon=list.filter(function(p){return p.status==='pre';});
+  var availTotal=list.filter(function(p){return p.status!=='pre';}).reduce(function(s,p){return s+Math.max(0,p.units-p.occ);},0);
+  var t=totals(list);
+  var kpi=[
+    ['Available now',availTotal,'ready to allocate'],
+    ['Properties with space',ready.length,'of '+t.props+' in view'],
+    ['Portfolio occupancy',t.pct+'%',t.occ+' of '+t.units],
+    ['Register updated','Live','syncs within 2h of any change']
+  ].map(function(k){return '<div class="kpi"><div class="v">'+k[1]+'</div><div class="l">'+k[0]+'</div><div class="s">'+k[2]+'</div></div>';}).join('');
+  var rows=ready.map(function(p){ var vac=p.units-p.occ; return '<tr class="trow" onclick="openPDetail(\''+p.id+'\')"><td>'+esc(p.addr)+'</td><td>'+esc(p.pc)+'</td><td>'+esc(PF_META[p.pf]?PF_META[p.pf].name:'')+'</td><td><b>'+vac+'</b> available</td><td>'+statusPill(p.status)+'</td><td><a onclick="event.stopPropagation();openPDetail(\''+p.id+'\')">View</a></td></tr>'; }).join('');
+  var soonRows=soon.map(function(p){ return '<tr><td>'+esc(p.addr)+'</td><td>'+esc(p.pc)+'</td><td>'+p.units+' units</td><td>'+statusPill(p.status)+'</td></tr>'; }).join('');
+  return '<div class="eyebrow">Live availability register</div><h1>What’s available now</h1>'+
+    '<div class="lead">Rooms and units ready to allocate right now across '+esc(PF_META[PF].name)+'. Placement officers can check this at any time; it updates within 2 hours of any check-in, check-out or room becoming ready (Schedule X).</div>'+
+    '<div class="kpis">'+kpi+'</div>'+
+    (rows? '<div class="card"><h3>🔑 Available now <span class="mu">most availability first</span></h3><table><thead><tr><th>Property</th><th>Postcode</th><th>Portfolio</th><th>Available</th><th>Status</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '<div class="card"><div class="lead" style="margin:0">No units available right now across '+esc(PF_META[PF].name)+'. The register updates live — check back shortly.</div></div>')+
+    (soonRows? '<div class="card" style="margin-top:16px"><h3>🏗️ Coming soon <span class="mu">pre-handover / in renovation</span></h3><table><thead><tr><th>Property</th><th>Postcode</th><th>Size</th><th>Status</th></tr></thead><tbody>'+soonRows+'</tbody></table></div>':'')+
+    '<div style="margin-top:12px;font:600 12px system-ui;color:var(--muted)">Updated '+now.toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · sample data for demonstration.</div>';
+}
+function pfProperty(){ var m=PF_META[PF]; var list=propsFor(PF); var t=totals(list);
+  var minis=[['Properties',t.props],['Units',t.units],['Occupied',t.occ],['Void',t.vac],['Occupancy',t.pct+'%']].map(function(x){return '<div class="mini"><div class="v">'+x[1]+'</div><div class="l">'+x[0]+'</div></div>';}).join('');
+  var body;
+  if(PF==='all'){ body='<table>'+pfTableHead()+'<tbody>'+['brent','barn'].map(function(k){var sub=propsFor(k),tt=totals(sub);return '<tr class="pfhdr"><td colspan="9">'+PF_META[k].name+' — '+tt.props+' propert'+(tt.props===1?'y':'ies')+' · '+tt.units+' units · '+tt.pct+'% occupied</td></tr>'+sub.map(pfRow).join('');}).join('')+'</tbody></table>'; }
+  else body='<table>'+pfTableHead()+'<tbody>'+list.map(pfRow).join('')+'</tbody></table>';
+  var note=PF==='brent'?'<div class="note">Beaconsfield Road, Walm Lane, Grove Way and Essex Road are the first four properties onboarded and are pinned to the top of this list; the rest follow as renovation completes. Compliance sign-off is a C&amp;R-appointed compliance officer\'s visit confirming each unit is fit for occupation and all HMO certification is in place — required before a property is put forward to the council, and repeated every time.</div>':'<div class="note">All properties across the Brent (Pinnacle) and Ealing (The Barn) portfolios. Click any property for its unit schedule.</div>';
+  return '<div class="eyebrow">Portfolio list</div><h1>Property portfolio</h1><div class="lead">'+m.lead+'</div><div class="minis">'+minis+'</div><div class="card">'+body+note+'</div>';
+}
+function pDetail(p){ if(p.isBarn){ return barnProperty(); }
+  var vac=p.units-p.occ, pct=p.units?Math.round(p.occ/p.units*100):0;
+  var minis=[['Units',p.units],['Occupied',p.occ],['Void',vac],['Occupancy',pct+'%']].map(function(x){return '<div class="mini"><div class="v">'+x[1]+'</div><div class="l">'+x[0]+'</div></div>';}).join('');
+  var rows=genUnits(p).map(function(u){ return '<tr><td>'+u.unit+'</td><td>'+(u.occ?'<span class="pill p-occ">Occupied</span>':'<span class="pill p-av">Available</span>')+'</td><td>'+(u.ref||'—')+'</td><td>'+(u.lead?esc(u.lead)+' household':'—')+'</td><td>'+(u.hh||'—')+'</td><td>'+(u.nat||'—')+'</td></tr>'; }).join('');
+  return '<a class="back" style="font:800 13px Lato;color:var(--teal2);display:inline-block;margin-bottom:12px" onclick="clearDetail()">‹ Back to portfolio</a>'+
+    '<div class="eyebrow">Property detail · '+esc(PF_META[p.pf].name)+'</div><h1>'+esc(p.addr)+'</h1>'+
+    '<div class="lead">'+esc(p.pc)+' · leased from Pinnacle Investments under the Brent agreement · '+statusLabel(p.status)+'. '+(p.signoff==='signed'?'Compliance signed off by the C&amp;R compliance officer.':'Awaiting compliance sign-off before units are put forward to the council.')+'</div>'+
+    '<div style="display:flex;gap:10px;margin-bottom:16px">'+statusPill(p.status)+signPill(p.signoff)+'</div>'+
+    '<div class="minis">'+minis+'</div>'+
+    '<div class="card"><h3>🛏️ Unit schedule <span class="mu">'+p.units+' units · sample data</span></h3><table><thead><tr><th>Unit</th><th>Status</th><th>Placement ref</th><th>Lead contact</th><th>Household</th><th>Nationality</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<div class="note">HMO licensed. Occupancy and placement references are sample data for the demo. Compliance sign-off is recorded per unit at the C&amp;R compliance officer\'s visit; the whole-property audit report is filed against this address.</div></div>';
+}
+function barnProperty(){ var rooms=ROOMS().slice().sort(function(a,b){return (a.building+a.room).localeCompare(b.building+b.room);}); var hh=HH();
+  var occByB=grp(hh,function(h){return h.building;}), roomsByB=grp(ROOMS(),function(r){return r.building;});
+  var cap=rooms.reduce(function(s,r){return s+(r.cap||0);},0);
+  var minis=[['Suites',rooms.length],['Total capacity',cap+' (est.)'],['Buildings',buildings().length],['Occupied',hh.length+' rooms']]
+    .map(function(m){return '<div class="mini"><div class="v">'+m[1]+'</div><div class="l">'+m[0]+'</div></div>';}).join('');
+  var bRows=buildings().map(function(bn){var r=roomsByB[bn]||0,oc=occByB[bn]||0;return '<tr><td>'+esc(bn)+'</td><td>'+r+'</td><td>'+oc+'</td><td>'+(r?Math.round(oc/r*100):0)+'%</td></tr>';}).join('');
+  var invRows=rooms.map(function(r){ var occ=hh.some(function(h){return h.room===r.room;}); return '<tr><td>'+esc(r.building)+'</td><td>'+esc(r.room)+'</td><td>'+esc(r.floor||'—')+'</td><td>'+(r.cap||'—')+'</td><td>'+(occ?'<span class="pill p-valid">Occupied</span>':'<span class="pill p-due">Available</span>')+'</td></tr>'; }).join('');
+  return '<div class="eyebrow">Property detail</div><h1>The Barn, Ruislip</h1><div class="lead">Family welcome centre · leased in full to the London Borough of Ealing. Room schedule from the Base Associates layout (proposed, 59 suites).</div>'+
+    '<div class="minis">'+minis+'</div>'+
+    '<div class="card"><h3>🏘️ Occupancy by building</h3><table><thead><tr><th>Building</th><th>Rooms</th><th>Occupied</th><th>Occupancy</th></tr></thead><tbody>'+bRows+'</tbody></table></div>'+
+    '<div class="card" style="margin-top:16px"><h3>🛏️ Room inventory <span class="mu">'+rooms.length+' suites</span></h3><table><thead><tr><th>Building</th><th>Room</th><th>Floor</th><th>Capacity (est.)</th><th>Status</th></tr></thead><tbody>'+invRows+'</tbody></table></div>';
+}
+
+/* ---- reports ---- */
+var REP='occupancy';
+var REPORT_FILES={occupancy:'reports/CR-01-Occupancy-Void-Report.pdf',quarterly:'reports/CR-02-Quarterly-Performance-KPI-Report.pdf',moveon:'reports/CR-03-Resident-Move-On-Analysis.pdf',support:'reports/CR-04-Support-Officer-Monthly-Report.pdf',compliance:'reports/CR-05-Compliance-Safety-Report.pdf'};
+function vReports(){ var items=[
+  ['occupancy','Monthly Occupancy &amp; Void Report','Occupancy, voids and room-turnaround against the 5-day SLA.'],
+  ['quarterly','Quarterly Performance &amp; KPI Report','KPIs vs target — move-ons, length of stay, turnaround.'],
+  ['moveon','Resident Move-On Analysis','Which household types move on fastest vs stay longest — and why.'],
+  ['support','Support Officer Monthly Report','Family meetings, outcomes, welfare &amp; safeguarding.'],
+  ['compliance','Compliance &amp; Safety Report','Certificate status and expiry dates across the property.']];
+  var list=items.map(function(it){return '<div class="rep-item" id="rep-'+it[0]+'" onclick="repSel(\''+it[0]+'\')"><div class="rt">'+it[1]+'</div><div class="rd">'+it[2]+'</div><a class="rep-pdf" href="'+REPORT_FILES[it[0]]+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">📄 Open PDF ›</a></div>';}).join('');
+  return '<div class="eyebrow">Reporting suite</div><h1>Reports</h1><div class="lead">Occupancy, performance, move-on, support-officer and compliance reports shared with the London Borough of Ealing. Select a report to preview, open the branded PDF, or print/save.</div>'+
+    '<div class="rep-grid"><div>'+list+'</div><div class="rep-view" id="rep-view"></div></div>';
+}
+function vPerformance(){ var all=RES(),hh=HH(); var st=stayStats(); var withKids=hh.filter(function(h){return h.children>0;}).length;
+  var segs=[['Single adult, no children',4.2,'#1aa260'],['Couple, no children',8.9,'#2f80d8'],['Family, pre-school children',11.6,'#3fb9c0'],['Family, school-age children',14.2,'#e8912a'],['Larger family (5+)',16.8,'#e5533d']];
+  var maxSeg=Math.max.apply(null,segs.map(function(s){return s[1];}));
+  var kpi=[['v','88%','Room turnaround within SLA','target ≥ 85%'],['flag',Math.round(st.avg/30.44*10)/10+' mo','Average length of stay','target ≤ 12 months'],['v','38','Families moved on (12m)','target 40'],['v','100%','Onboarded within 24h','target 100%'],['v','42','Family meetings (Oct)','support officer'],['flag',st.over6,'Households over 6 weeks','statutory watch']]
+    .map(function(k){return '<div class="kpi '+(k[0]==='flag'?'flag':'')+'"><div class="v">'+k[1]+'</div><div class="l">'+k[2]+'</div><div class="s">'+k[3]+'</div></div>';}).join('');
+  var segBars=segs.map(function(s){return '<div class="bar"><div class="bl">'+esc(s[0])+'</div><div class="bt"><div class="bf" style="width:'+Math.round(s[1]/maxSeg*100)+'%;background:'+s[2]+'"></div></div><div class="bn">'+s[1]+' mo</div></div>';}).join('');
+  var turn=[['Within SLA (≤5 days)',14,'#1aa260'],['Over SLA',2,'#e5533d']];
+  var so=[['Family meetings held',42],['New families onboarded',6],['Welfare referrals',9],['Safeguarding escalations',2]];
+  return '<div class="eyebrow">Performance &amp; KPIs</div><h1>Performance dashboard</h1><div class="lead">Live KPI view built from the monthly and quarterly reports — delivery against the Service Agreement targets.</div>'+
+    '<div class="kpis">'+kpi+'</div>'+
+    '<div class="grid2"><div class="card"><h3>⏳ Average length of stay by household type <span class="mu">move-on analysis</span></h3>'+segBars+'<div style="font:600 11.5px Lato;color:#90a4bf;margin-top:8px">Families with school-age children stay ~3× longer than single adults — schooling and 4-bed+ supply are the main drivers.</div></div>'+
+    '<div class="card"><h3>🚪 Room turnaround (this month)</h3>'+shDonutP(turn,'16','rooms')+'<div style="font:600 11.5px Lato;color:#90a4bf;margin-top:8px">14 of 16 rooms returned to use within the 5-working-day SLA.</div></div></div>'+
+    '<div class="grid2" style="margin-top:16px"><div class="card"><h3>👥 Support Officer activity (October)</h3><table><tbody>'+so.map(function(x){return '<tr><td>'+x[0]+'</td><td style="text-align:right;font-weight:900">'+x[1]+'</td></tr>';}).join('')+'</tbody></table></div>'+
+    '<div class="card"><h3>🏠 Household composition</h3><table><tbody><tr><td>Households with children</td><td style="text-align:right;font-weight:900">'+withKids+'</td></tr><tr><td>Single / no children</td><td style="text-align:right;font-weight:900">'+(hh.length-withKids)+'</td></tr><tr><td>Total residents</td><td style="text-align:right;font-weight:900">'+all.length+'</td></tr><tr><td>Children (under 18)</td><td style="text-align:right;font-weight:900">'+all.filter(function(r){return r.child;}).length+'</td></tr></tbody></table></div></div>'+
+    '<div style="margin-top:16px"><a class="rep-pdf" style="font-size:13px;padding:10px 16px" href="'+REPORT_FILES.quarterly+'" target="_blank" rel="noopener">📄 Open the full Quarterly Performance &amp; KPI Report (PDF) ›</a></div>';
+}
+function shDonutP(parts,center,label){ var total=parts.reduce(function(s,p){return s+p[1];},0)||0; var R=52,C=2*Math.PI*R; var off=0;
+  var segs=parts.map(function(p){var dash=p[1]/total*C;var s='<circle cx="75" cy="75" r="'+R+'" fill="none" stroke="'+p[2]+'" stroke-width="20" stroke-dasharray="'+dash.toFixed(2)+' '+(C-dash).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 75 75)"/>';off+=dash;return s;}).join('');
+  var leg=parts.map(function(p){return '<div class="bar" style="margin-bottom:6px"><span style="width:10px;height:10px;border-radius:3px;background:'+p[2]+';display:inline-block;margin-right:8px"></span><span style="font:700 12.5px Lato;color:#eaf0f7;flex:1">'+esc(p[0])+'</span><b style="font:900 13px Lato;color:#fff">'+p[1]+'</b></div>';}).join('');
+  return '<div class="donut-wrap" style="display:flex;align-items:center;gap:18px"><div class="donut" style="position:relative;width:150px;height:150px"><svg viewBox="0 0 150 150" width="150" height="150">'+segs+'</svg><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="font:900 24px Lato;color:#fff">'+center+'</div><div style="font:700 10px Lato;color:#90a4bf;text-transform:uppercase">'+label+'</div></div></div><div style="flex:1">'+leg+'</div></div>';
+}
+function repSel(which){ REP=which; [].forEach.call(document.querySelectorAll('.rep-item'),function(el){el.classList.toggle('on',el.id==='rep-'+which);});
+  var v=$('rep-view'); if(!v) return; v.innerHTML=repBody(which); }
+function repBody(which){ var all=RES(), hh=HH(), occ=OCC(); var last=occ[occ.length-1]||{}; var st=stayStats(); var kids=all.filter(function(r){return r.child;}).length;
+  var head='<div style="display:flex;align-items:flex-start"><div style="flex:1">';
+  var printBtn='</div><div style="display:flex;gap:8px">'+(REPORT_FILES[which]?'<a class="btn-print" style="text-decoration:none;display:inline-flex;align-items:center" href="'+REPORT_FILES[which]+'" target="_blank" rel="noopener">📄 Open PDF</a>':'')+'<button class="btn-print" onclick="window.print()">🖨 Print</button></div></div>';
+  if(which==='occupancy'){ var occByB=grp(hh,function(h){return h.building;}), roomsByB=grp(ROOMS(),function(r){return r.building;});
+    return head+'<h2>Portfolio Occupancy Report</h2><div class="rvs">The Barn, Ruislip · for the London Borough of Ealing · as at '+dec(last.d)+'</div>'+printBtn+
+      '<div class="minis"><div class="mini"><div class="v">'+(last.av||'—')+'</div><div class="l">Rooms available</div></div><div class="mini"><div class="v">'+(last.oc||'—')+'</div><div class="l">Rooms occupied</div></div><div class="mini"><div class="v">'+(last.p!=null?last.p.toFixed(1)+'%':'—')+'</div><div class="l">Occupancy</div></div><div class="mini"><div class="v">'+(last.g||'—')+'</div><div class="l">Residents in house</div></div></div>'+
+      '<table><thead><tr><th>Building</th><th>Rooms</th><th>Occupied</th><th>Households</th><th>Occupancy</th></tr></thead><tbody>'+buildings().map(function(bn){var r=roomsByB[bn]||0,oc=occByB[bn]||0;return '<tr><td>'+esc(bn)+'</td><td>'+r+'</td><td>'+oc+'</td><td>'+oc+'</td><td>'+(r?Math.round(oc/r*100):0)+'%</td></tr>';}).join('')+'</tbody></table>'+
+      '<div class="note">All suites meet HMO licensing standards. Capacity figures are illustrative pending the confirmed room schedule. Generated automatically by HosPRO Social Housing from live occupancy data.</div>';
+  }
+  if(which==='compliance'){ var cv=COMPLIANCE.filter(function(c){return c.status==='valid';}).length;
+    return head+'<h2>Compliance &amp; Safety Report</h2><div class="rvs">The Barn, Ruislip · for the London Borough of Ealing · as at '+dec(last.d)+'</div>'+printBtn+
+      '<div class="minis"><div class="mini"><div class="v">'+cv+'/'+COMPLIANCE.length+'</div><div class="l">Certificates valid</div></div><div class="mini"><div class="v">'+COMPLIANCE.filter(function(c){return c.status==='due';}).length+'</div><div class="l">Renewal due</div></div><div class="mini"><div class="v">'+COMPLIANCE.filter(function(c){return c.status==='await';}).length+'</div><div class="l">Awaiting</div></div></div>'+
+      '<table><thead><tr><th>Certificate</th><th>Type</th><th>Issued</th><th>Expires</th><th>Status</th><th>Document</th></tr></thead><tbody>'+COMPLIANCE.map(function(c){return '<tr><td>'+c.item+(c.note?'<div style="font:700 11px Lato;color:#f0bd6a;margin-top:2px">⚠ '+c.note+'</div>':'')+'</td><td>'+(c.type||'')+'</td><td>'+(c.issued||'')+'</td><td>'+(c.expires||'')+'</td><td>'+compPill(c.status)+'</td><td><a href="'+c.file+'" target="_blank" rel="noopener">View ›</a></td></tr>';}).join('')+'</tbody></table>'+
+      '<div class="note">Whole-facility compliance documents, shared with the London Borough of Ealing. Certificates are attached and viewable. No resident personal data is included in this report.</div>';
+  }
+  if(which==='moveon'){ var segs=[['Single adult, no children','4.2','Highest'],['Couple, no children','8.9','Medium'],['Family, pre-school children','11.6','Lower'],['Family, school-age children','14.2','Lowest'],['Larger family (5+)','16.8','Lowest']];
+    return head+'<h2>Resident Move-On Analysis</h2><div class="rvs">The Barn, Ruislip · for the London Borough of Ealing · rolling 12 months</div>'+printBtn+
+      '<table><thead><tr><th>Household type</th><th>Avg stay (months)</th><th>Move-on likelihood</th></tr></thead><tbody>'+segs.map(function(s){return '<tr><td>'+s[0]+'</td><td>'+s[1]+'</td><td>'+(s[2]==='Highest'||s[2]==='Medium'?'<span class="pill p-ok">'+s[2]+'</span>':'<span class="pill p-long">'+s[2]+'</span>')+'</td></tr>';}).join('')+'</tbody></table>'+
+      '<div class="note">Indicative, AI-assisted analysis on sample data. Families with school-age children stay ~3× longer than single adults; onward supply of 4-bed+ homes is the binding constraint for larger families. Open the full PDF for drivers and recommendations.</div>';
+  }
+  if(which==='support'){ var so=[['Family meetings held','42'],['New families onboarded','6'],['Welfare referrals made','9'],['Safeguarding concerns escalated','2']];
+    return head+'<h2>Support Officer Monthly Report</h2><div class="rvs">The Barn, Ruislip · Support Officer: Grace Mensah · October 2026</div>'+printBtn+
+      '<div class="minis">'+so.map(function(x){return '<div class="mini"><div class="v">'+x[1]+'</div><div class="l">'+x[0]+'</div></div>';}).join('')+'</div>'+
+      '<div class="note">Regular welfare check-ins across all four buildings. Themes: school places, ESOL access, GP registration and benefits. Two households are now move-on ready. Open the full PDF for meeting-level outcomes and recommendations.</div>';
+  }
+  // quarterly
+  var eth=grp(all,function(r){return r.ethnicity;}), gender=grp(all,function(r){return r.gender;});
+  return head+'<h2>Quarterly Report to Council</h2><div class="rvs">The Barn, Ruislip · for the London Borough of Ealing · Q'+(Math.floor(new Date().getMonth()/3)+1)+' '+new Date().getFullYear()+'</div>'+printBtn+
+    '<div class="minis"><div class="mini"><div class="v">'+hh.length+'</div><div class="l">Households</div></div><div class="mini"><div class="v">'+all.length+'</div><div class="l">Residents</div></div><div class="mini"><div class="v">'+kids+'</div><div class="l">Children</div></div><div class="mini"><div class="v">'+losText(Math.round(st.avg))+'</div><div class="l">Avg stay</div></div><div class="mini"><div class="v">'+st.over6+'</div><div class="l">Over 6 weeks</div></div></div>'+
+    '<div class="grid2"><div><h3 style="font:900 14px Lato;margin:6px 0 10px">Ethnicity</h3>'+bars(eth)+'</div><div><h3 style="font:900 14px Lato;margin:6px 0 10px">Gender</h3>'+bars(gender)+'</div></div>'+
+    '<div class="note">Summary prepared for the London Borough of Ealing. Occupancy from live data; demographics recorded at check-in. Sample data shown for demonstration.</div>';
+}
+</script>
+</body>
+</html>
