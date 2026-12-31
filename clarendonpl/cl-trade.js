@@ -127,3 +127,31 @@ function bdRender(fn, el) {
   try { BD_ORIG[fn](); } catch (e) { console.warn(fn, e); el.innerHTML = `<p class="muted small">Couldn't show this here — use “Full page”.</p>`; }
   finally { BD_IN = false; el.id = ""; real.id = "app"; }
 }
+
+/* ── 31 Dec: tidy page tops. On every page the intro paragraph, the "Data last brought in" strip and the "days in" line move into an
+   "About these figures" pop-up beside the title, and the Refresh button goes (sales come in automatically at 06:20; the pop-up keeps a
+   "fetch now" link). So the figure cards sit at the top of the page. ── */
+let TIDY_BUSY = false;
+function tidyTop() {
+  const app = $("#app"); if (!app || TIDY_BUSY) return; TIDY_BUSY = true;
+  try {
+    const h1 = app.querySelector("h1"); if (!h1 || app.querySelector(".aboutbtn")) return;
+    const parts = [], take = (el) => { if (el) { parts.push(el.outerHTML.replace(/id="plmsg"/, 'id="plmsg-x"')); el.remove(); } };
+    const head = h1.closest(".row") || h1.parentElement;
+    const firstCard = app.querySelector(".card, .kpis, #trtop, .pstrip"), before = (el) => !firstCard || (el.compareDocumentPosition(firstCard) & Node.DOCUMENT_POSITION_FOLLOWING);
+    Array.from(app.querySelectorAll("p.sub")).filter((p) => (p.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_PRECEDING) && before(p) && !p.closest(".card")).forEach(take);
+    take(Array.from(app.querySelectorAll(".note.small")).find((n) => /Data last brought in/.test(n.textContent)));
+    const per = app.querySelector(".card.period");
+    if (per) { per.classList.add("slim"); const rb = per.querySelector('button[onclick="plRefresh()"]'); if (rb) rb.remove(); const msg = per.querySelector("#plmsg"); if (msg) { parts.push(`<p class="small">${msg.innerHTML}</p>`); msg.remove(); } }
+    if (!parts.length) return;
+    window._about = parts.join("");
+    h1.insertAdjacentHTML("afterend", `<button class="btn ghost sm aboutbtn noprint" onclick="aboutOpen()" title="How these figures are worked out and when the data last came in">ⓘ About these figures</button>`);
+    if (h1.parentElement && !h1.parentElement.classList.contains("row")) { const w = document.createElement("div"); w.className = "row"; w.style.cssText = "gap:10px;align-items:center;margin-bottom:8px"; h1.before(w); w.append(h1, w.nextSibling && w.nextSibling.classList && w.nextSibling.classList.contains("aboutbtn") ? w.nextSibling : app.querySelector(".aboutbtn")); }
+  } finally { TIDY_BUSY = false; }
+}
+function aboutOpen() {
+  modal(`<h2 style="margin-top:0">About these figures</h2>${window._about || ""}
+   <p class="small muted" style="margin-top:12px">Sales, breakfasts and staff cost come in from Guestline automatically every morning at 06:20. ${typeof plRefresh === "function" ? `<a href="#" onclick="event.preventDefault();closeModal();plRefresh()">Fetch the latest now</a> · ` : ""}<a href="#" onclick="event.preventDefault();closeModal();nav('settings')">Where the figures come from ›</a></p>
+   <div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" onclick="closeModal()">Close</button></div>`);
+}
+(function () { const go = () => { const app = document.getElementById("app"); if (!app || typeof $ !== "function") return setTimeout(go, 300); new MutationObserver(() => { if (!TIDY_BUSY) requestAnimationFrame(tidyTop); }).observe(app, { childList: true }); }; go(); })();

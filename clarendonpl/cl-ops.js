@@ -467,7 +467,7 @@ function periodBar(redraw) {
 }
 /* one button, no sign-in: asks the HosPRO cloud function to fetch any missing days now, then reloads */
 async function plRefresh() {
-  const m = $("#plmsg"); if (m) m.textContent = "Fetching the latest from Guestline… this can take a minute or two the first time.";
+  const m = $("#plmsg") || $("#plmsg-x"); if (m) m.textContent = "Fetching the latest from Guestline… this can take a minute or two the first time."; else toast("Fetching the latest from Guestline…");
   try { const r = await fetch(GL.BASE + "clarendonRunNow", { method: "POST" }); const j = await r.json().catch(() => ({}));
     if (!j.ok) throw new Error(j.error || "Not available yet");
     toast(j.sales ? `Updated ${j.sales} day${j.sales === 1 ? "" : "s"}` : "Already up to date"); setTimeout(() => location.reload(), 600); }
