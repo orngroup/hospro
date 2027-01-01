@@ -23,7 +23,7 @@ const SB_UNPACK = (A) => A && A.map((r) => r.map((v) => (typeof v === "string" &
 /* lowest hourly rate used when the rota has no rate (National Living Wage, April 2026) */
 const SB_MIN_RATE = 12.71;
 /* bump when the costing rules change: the staff days are then rebuilt once from the saved workbook */
-const SB_VER = 2;
+const SB_VER = 3;   // 3: November & December use the full payroll cost from Veronica's payroll reports (cfg__payroll_full)
 async function staffBookUpload(rebuild) {
   let f = !rebuild && $("#sbf") && $("#sbf").files[0], rotaA, empA, monA, dayA, depA, hrsA;
   if (rebuild) { const R = S.docs.cfg__sbraw; if (!R || !R.json) return toast("Upload the staffing workbook once first"); let J; try { J = JSON.parse(R.json); } catch (e) { return toast("The saved workbook couldn't be read — upload it again"); }
@@ -47,10 +47,20 @@ async function staffBookUpload(rebuild) {
   /* Xero pay by department, and itemised → account totals (employer costs) */
   const mi = hdr(monA, "Department"), mh = monA[mi], mCols = mh.map((c, i) => [i, monthKey(c)]).filter(([, k]) => k), xdept = {}; let hotelTot = {};
   for (const r of monA.slice(mi + 1)) { const name = String(r[0]).trim(); if (!name) break; if (/^total/i.test(name)) { mCols.forEach(([i, k]) => (hotelTot[k] = +r[i] || 0)); break; } mCols.forEach(([i, k]) => ((xdept[k] = xdept[k] || {})[name] = +r[i] || 0)); }
+  /* payroll override (31 Dec): for months in cfg__payroll_full, each person's pay is their full payroll cost — gross pay incl. holiday +
+     employer NI + employer pension, from Veronica's payroll reports — and the department totals are the payroll's. People in the payroll
+     but not in the workbook are added; people in the workbook but not in that month's payroll are paid nothing that month. */
+  const PF = (() => { try { return S.docs.cfg__payroll_full ? JSON.parse(S.docs.cfg__payroll_full.monthsJson) : null; } catch (e) { return null; } })(), pfMonths = [];
+  if (PF) Object.entries(PF).forEach(([m, M]) => {
+    pfMonths.push(m); const seen = new Set(), dsum = {};
+    M.people.forEach(([n, dept, cost]) => { let e = sbMatch(n, emps); if (!e || seen.has(e)) { const raw = n; e = { raw, disp: n, dept, tok: sbTok(raw), pay: {}, fromPayroll: true }; emps.push(e); }
+      seen.add(e); e.pay[m] = cost; if (dept) e.dept = dept; dsum[dept] = (dsum[dept] || 0) + cost; });
+    emps.forEach((e) => { if (!seen.has(e)) e.pay[m] = 0; });
+    xdept[m] = dsum; hotelTot[m] = M.total; });
   /* like for like: Xero's month can run to a different day from the rota (December pay to the 28th, rota to the 27th) — scale the Xero month to the rota's days */
   const xEnd = {}, note = monA.slice(0, mi).flat().join(" ");
   months.forEach((m) => { const dim = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate(), name = new Date(m + "-15").toLocaleDateString("en-GB", { month: "long" });
-    const hit = new RegExp(name + "\\s+to\\s+(\\d{1,2})", "i").exec(note); xEnd[m] = hit ? Math.min(dim, +hit[1]) : dim; });
+    const hit = new RegExp(name + "\\s+to\\s+(\\d{1,2})", "i").exec(note); xEnd[m] = pfMonths.includes(m) ? dim : hit ? Math.min(dim, +hit[1]) : dim; });
   const scale = {}; months.forEach((m) => { const last = +days.filter((d) => d.startsWith(m)).pop().slice(8), first = +days.filter((d) => d.startsWith(m))[0].slice(8); scale[m] = Math.min(1, (last - first + 1) / xEnd[m]); });
   months.forEach((m) => { if (scale[m] < 1) { emps.forEach((e) => { e.full = e.full || {}; e.full[m] = e.pay[m] || 0; e.pay[m] = (e.pay[m] || 0) * scale[m]; }); Object.keys(xdept[m] || {}).forEach((k) => { xdept["full_" + m] = xdept["full_" + m] || {}; xdept["full_" + m][k] = xdept[m][k]; xdept[m][k] *= scale[m]; }); } });
   /* salaried = shown as salary on the rota in any month */
@@ -147,7 +157,7 @@ async function staffBookUpload(rebuild) {
     const hrs = {}; if (hrsA) { const hi = hdr(hrsA, "Date"), hh = hrsA[hi], ti = hh.findIndex((c) => /total/i.test(String(c))); hrsA.slice(hi + 1).forEach((r) => { if (r[0] instanceof Date) hrs[ymd(r[0])] = +r[ti] || 0; }); }
     dayA.slice(di + 1).forEach((r) => { if (!(r[0] instanceof Date)) return; const d = ymd(r[0]); hotel.push([d, +r[ix(/occ/i)] || 0, +r[ix(/rooms/i)] || 0, +r[ix(/revenue/i)] || 0, +r[ix(/staff cost/i)] || 0, hrs[d] || 0, dep[d] || {}]); }); }
   const htInfo = htRows ? { file: hf ? hf.name : (S.docs.cfg__hostime || {}).file, from: htRows.map((r) => r[2]).sort()[0], to: htRows.map((r) => r[2]).sort().pop(), lost: Object.entries(clockLost).map(([n, ds]) => ({ n, days: ds.length })) } : null;
-  await OPS.put("cfg__staffbook", { ver: SB_VER, at: Date.now(), by: S.user, file: f.name, hostime: htInfo, from: days[0], to: days[days.length - 1], months: summary, xdept, hotelTot, hotelUp, direct, item });
+  await OPS.put("cfg__staffbook", { ver: SB_VER, payroll: pfMonths, at: Date.now(), by: S.user, file: f.name, hostime: htInfo, from: days[0], to: days[days.length - 1], months: summary, xdept, hotelTot, hotelUp, direct, item });
   if (hotel.length) await OPS.put("cfg__hotelday", { at: Date.now(), file: f.name, rowsJson: JSON.stringify(hotel) });
   weekdayAvg._k = null; if (typeof xpayFor === "function") xpayFor._c = {};
   if (rebuild === "auto") { toast(`Staff days updated with the latest HosTIME clock-ins`); if (typeof render === "function") render(); } else { toast(`Staff cost from the rota and Xero pay: ${n} days`); vLabour(); }
@@ -177,7 +187,7 @@ function sbSections(mon) {
   const deptRow = (name, x) => `<tr><td><b>${name}</b></td><td class="n">${gbp(x.named)}</td><td class="n">${gbp(x.xero - x.named)}</td><td class="n"><b>${gbp(x.xero)}</b></td><td class="n">${x.moved ? "+" + gbp(x.moved) : "—"}</td><td class="n">${x.est ? "+" + gbp(x.est) : "—"}</td><td class="n">${Math.abs(x.timing || 0) > 0.5 ? ((x.timing > 0 ? "−" : "+") + gbp(Math.abs(x.timing))) : "—"}</td><td class="n">${Math.abs(x.cost - x.xero + (x.timing || 0) - x.moved - x.est) > 0.5 ? (x.cost - x.xero + (x.timing || 0) - x.moved - x.est > 0 ? "+" : "−") + gbp(Math.abs(x.cost - x.xero + (x.timing || 0) - x.moved - x.est)) : "—"}</td><td class="n"><b>${gbp(x.cost)}</b></td><td class="n">${Math.round(x.hours).toLocaleString("en-GB")}</td><td class="n">${x.hours ? gbp(x.cost / x.hours) : "—"}</td><td class="n">${x.people}</td></tr>`;
   const ppl = M.people.filter((p) => SB_DEPTF === "All" || p.dept === SB_DEPTF).sort((a, b) => D.indexOf(a.dept) - D.indexOf(b.dept) || b.cost - a.cost);
   const hourlyPlan = M.people.filter((p) => p.type === "hourly" && p.pay > 0).reduce((t, p) => t + p.plan, 0), hourlyPaid = M.people.filter((p) => p.type === "hourly" && p.pay > 0).reduce((t, p) => t + p.pay, 0);
-  return `<div class="card"><div class="row"><h2 style="margin:0">${nm(m)}: F&B staff cost by department</h2><span class="sp"></span>${months.map((k) => `<button class="btn ${k === m ? "" : "ghost"} sm" onclick="SB_M='${k}';vLabour()">${nm(k)}</button>`).join("")}</div>
+  return `<div class="card"><div class="row"><h2 style="margin:0">${nm(m)}: F&B staff cost by department</h2><span class="sp"></span>${months.map((k) => `<button class="btn ${k === m ? "" : "ghost"} sm" onclick="SB_M='${k}';vLabour()">${nm(k)}</button>`).join("")}</div>${(sb.payroll || []).includes(m) ? `<div class="note small" style="margin:8px 0 0">Pay for ${nm(m)} is the <b>full payroll cost</b> from Veronica's payroll report (gross pay incl. holiday + employer NI + employer pension) — hotel total ${gbp((sb.hotelTot || {})[m] || 0)}. Zero-hours staff are paid 19th to 18th, salaried staff by calendar month; any difference with the days worked shows as pay-run timing.</div>` : ""}
    <p class="muted small" style="margin:6px 0 10px">Ties to Xero: each department's actual pay (account 477, employer costs included), plus F&B shifts worked by people Xero pays under another department. <b>Hourly staff are costed at their own hourly rate</b> (all their Xero pay ÷ all their rota hours, never below the National Living Wage, plus employer costs) for the hours they actually worked, so a day's cost doesn't depend on when the pay run fell; the gap to Xero shows as <b>pay-run timing</b> (hours not yet paid, holiday pay, or pay for shifts with no clock-in). ${M.daysCovered} days on the rota${M.scale < 1 ? `. <b>Like for like:</b> Xero's ${nm(m)} runs to the ${M.xEnd}th but the rota ends ${OPS.label(M.rotaTo)}, so Xero's ${nm(m)} figures are scaled × ${M.daysCovered}/${M.xEnd} to the same days` : ""}.</p>
    <div class="kpis"><div class="kpi"><div class="l">F&B staff cost</div><div class="v">${gbp(totCost)}</div><div class="d">${gbp(totCost / Math.max(1, M.daysCovered))} a day</div></div>
     <div class="kpi"><div class="l">Food & drink sales</div><div class="v">${gbp(sales)}</div><div class="d">${salesDays} days with sales in</div></div>
